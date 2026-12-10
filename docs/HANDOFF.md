@@ -1,3 +1,10 @@
+# Next generation modernization review-only taskbook - December 10, 2026 UTC
+
+F22 / #132 (related #138/#267): compact deterministic JSON handoff generated from caller-admitted checkpoint and decision metadata. Bound to owner/project/client/workspace/repository, observed revision and state digest; flags stale observations and requires manual review. Source reconstruction detects a rehashed altered summary when independently admitted source records are supplied. No raw conversation, notes, paths, commands, credentials, permissions, dispatch or restoration. Fifteen new fixtures and 57 previous tests passed (72/72 compiled JS on verified pinned Windows Node 24.21.0). Caller still owns actual tenant/repository/checkpoint-ID admission; matching pins do not establish authenticity or current authorization. File export, MCP/host integration, independent review and full package/platform qualification remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f22-taskbook.json`.
+
+---
+
+
 # Next generation modernization metadata capacity hardening - December 10, 2026 UTC
 
 F01/F21/F28: added atomic per-scope and per-table record-count limits to existing offline metadata stores, retaining existing immutable history and duplicate/conflict behavior. Prototype limits: workspace 128 per tenant, receipts/checkpoints 256 per workspace, checkpoints 64 per task; 4096 per table. Nine frozen capacity fixtures fail on baseline (six limit checks and three two-connection last-slot races), then all 57 compiled continuity cases pass on verified Windows Node 24.21.0. No production DB, authorization, dispatch, deletion or runtime integration. These are store-mediated counts, not disk quotas; global concurrency/crash, fairness, migration, independent review and package qualification remain pending. CLI-200/240/243/266 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-continuity-capacity.json`.

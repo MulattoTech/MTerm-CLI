@@ -1,3 +1,10 @@
+# Next generation modernization tool-surface register - December 10, 2026 UTC
+
+F40 / #268: added bounded, hash-pinned historical tool-surface observations to the existing development capability register, preserving its distinct axes. Rechecked both original source hashes/blobs and literal sets: 49 standalone registrations, 28 managed engineering registrations, zero shared names across these two lexical subsets. Historical host advertisement counts only (53 total, 10 standalone overlaps, 28 managed engineering overlaps); private list not published. Contract parity NOT_COMPARED, invocation/deployment NOT_VERIFIED. 52/52 capability-register/delivery tests passed (6 new cases) on verified Windows Node 24.21.0. One pure comparator benchmark: 1000 iterations after 100 warmups, 11.7859 ms elapsed, no I/O or discovery. No production inventory script, authorization, tool dispatch or acceptance changes. CLI-265/240 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f40-tool-surface-evidence.json`.
+
+---
+
+
 # Next generation modernization review-only taskbook - December 10, 2026 UTC
 
 F22 / #132 (related #138/#267): compact deterministic JSON handoff generated from caller-admitted checkpoint and decision metadata. Bound to owner/project/client/workspace/repository, observed revision and state digest; flags stale observations and requires manual review. Source reconstruction detects a rehashed altered summary when independently admitted source records are supplied. No raw conversation, notes, paths, commands, credentials, permissions, dispatch or restoration. Fifteen new fixtures and 57 previous tests passed (72/72 compiled JS on verified pinned Windows Node 24.21.0). Caller still owns actual tenant/repository/checkpoint-ID admission; matching pins do not establish authenticity or current authorization. File export, MCP/host integration, independent review and full package/platform qualification remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f22-taskbook.json`.

@@ -1,3 +1,10 @@
+# Next generation modernization Phase 2 review metadata - December 10, 2026 UTC
+
+F03/F24/F25 / #272/#273/#274: three closely related review-only components in one candidate. F03 root-to-leaf report over explicitly supplied instruction-document metadata only; F24 exact arithmetic with reported measured/estimated/unknown values and stale observations; F25 source-reconstructed snapshot reference comparison, conflicts and partial-coverage labels. No filesystem discovery, provider calls, quota/routing change, automatic context retrieval, permission grant, task execution or restoration. 26 new cases, 118/118 compiled continuity, 13/13 existing root-policy, 52/52 capability evidence tests on verified Windows Node 24.21.0. Full dependency admission, independent review, actual host integration and cross-platform/package qualification remain pending. CLI-107/203/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-phase2-metadata-review.json`.
+
+---
+
+
 # Next generation modernization scoped discovery and integrated recovery - December 10, 2026 UTC
 
 F01/F02 / #87/#86, related #130/#132/#267: existing workspace metadata store now exposes bounded historical summaries within its caller-admitted tenant (workspace ID, revision, observed time only). Five new discovery cases and three separate-process integration cases plus 84 prior tests passed (92/92 compiled JS on verified Windows Node 24.21.0). The existing unchanged root-policy alias suite also passed 13/13 without skips. Disposable SQLite fixtures verify reopening, handoff source consistency, stale observations, cross-scope separation and corrupted checkpoint refusal. Existing trusted-root guard remains unchanged; metadata listing confers no permission. No new MCP interface, actual host authentication, task restore, execution, provider calls or production changes. Full package admission, independent review and deployed parity remain pending. CLI-197/240/243/266 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-workspace-discovery-recovery.json`.

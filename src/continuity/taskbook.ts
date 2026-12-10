@@ -279,3 +279,77 @@ export function verifyTaskbookSources(
   }
   return review;
 }
+
+export interface TaskbookReferenceChange {
+  id: string;
+  change: 'only_before' | 'only_after' | 'unchanged' | 'changed_reference' | 'conflicting_reference';
+}
+/** Offline report over two explicitly admitted, source-reconstructed snapshots.
+ * Absence from a bounded snapshot is not proof of addition/deletion, and changed
+ * reference labels do not establish progress, actual effects, or permission.
+ */
+export function compareTaskbookSnapshots(
+  beforeInput: unknown,
+  afterInput: unknown,
+  current: TaskbookContext,
+) {
+  function review(input: unknown) {
+    const d = fields(input, ['json', 'sha256', 'source']);
+    if (typeof d.json !== 'string') return invalid();
+    return verifyTaskbookSources(d.json, pin(d.sha256), current, d.source);
+  }
+  const before = review(beforeInput);
+  const after = review(afterInput);
+  const a = before.taskbook,
+    b = after.taskbook;
+  if (
+    a.recordedAt > b.recordedAt ||
+    (a.recordedAt === b.recordedAt && JSON.stringify(a) !== JSON.stringify(b))
+  ) {
+    throw new Error('TASKBOOK_OBSERVATION_ORDER');
+  }
+  function compareRows<T>(
+    left: T[],
+    right: T[],
+    key: (item: T) => string,
+    immutableId: (item: T) => string,
+  ): TaskbookReferenceChange[] {
+    const l = new Map(left.map((item) => [key(item), item]));
+    const r = new Map(right.map((item) => [key(item), item]));
+    return [...new Set([...l.keys(), ...r.keys()])].sort(compare).map((id) => {
+      const x = l.get(id),
+        y = r.get(id);
+      const change =
+        x === undefined
+          ? 'only_after'
+          : y === undefined
+            ? 'only_before'
+            : JSON.stringify(x) === JSON.stringify(y)
+              ? 'unchanged'
+              : immutableId(x) === immutableId(y)
+                ? 'conflicting_reference'
+                : 'changed_reference';
+      return { id, change };
+    });
+  }
+  return {
+    coverage: 'partial_observations_only' as const,
+    manualReviewRequired: true as const,
+    beforeFreshness: before.freshness,
+    afterFreshness: after.freshness,
+    sourceRevisionChanged: a.sourceRevision !== b.sourceRevision,
+    stateDigestChanged: a.stateSha256 !== b.stateSha256,
+    tasks: compareRows(
+      a.tasks,
+      b.tasks,
+      (x) => x.taskId,
+      (x) => x.checkpointId,
+    ),
+    decisions: compareRows(
+      a.decisions,
+      b.decisions,
+      (x) => x.decisionId,
+      (x) => x.decisionId,
+    ),
+  };
+}

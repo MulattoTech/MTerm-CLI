@@ -1,0 +1,106 @@
+{
+  "change_id": "2026-12-10-ngm-f30-f36-verification-summary",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation and synthetic fixtures.",
+  "updated_at": "2026-12-10T22:22:30.0182544Z",
+  "base_sha": "cde35d86040b0bb6f5778ecedfe8843cf0574ce4",
+  "issues": [
+    278,
+    279,
+    275,
+    277
+  ],
+  "requirements": [
+    "CLI-092",
+    "CLI-200",
+    "CLI-240",
+    "CLI-253",
+    "CLI-259"
+  ],
+  "files": [
+    "scripts/verification-summary.mjs",
+    "tests/verification-summary.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f30-f36-verification-summary.json"
+  ],
+  "decisions": [
+    "Reuse existing flat Node TAP receipt consistency verifier. Fixed focused suite slots and explicit unobserved reasons, canonical bounded diagnostic summary with exact source/environment and receipt pins; no raw diagnostic text, execution instructions, paths, prompts, credentials, quota or provider data in derived output.",
+    "Convert reported decimal milliseconds to integer nanoseconds (at most six decimal places); sum only observed suites; unknown counts and durations remain null. Sum of reported suite elapsed is not total wall-clock time. No actual full-package observation may be inferred from these focused receipts.",
+    "Verify a persisted summary by reconstructing from independently admitted supplied source receipts. Store the two actual summaries in owner-private campaign evidence with exact pins; no new runtime database, telemetry collection, provider calls, automatic restoration, dispatch, or authority.",
+    "Four narrow review/display/QA issue scopes F09/F10/F11/F34 created after related issue inspection and exact-scope searches. No execution expansion, host enumeration or automated change application."
+  ],
+  "tests": [
+    {
+      "command": "Initial focused baseline before new module",
+      "result": "RED missing module; capability gap only",
+      "sha256": "6075260AA94A9E29A07B903966EB7146380A60A94BB513529AC034872C13A64D"
+    },
+    {
+      "command": "Focused verification summary fixtures",
+      "result": "PASS 10/10 on verified pinned Windows Node24.21.0",
+      "sha256": "5A7549CE0C18DB4D6FB1631EB7525F8E9A5936EF0D8070124C1F9B96FA7A7233"
+    },
+    {
+      "command": "Compiled continuity focused suite",
+      "result": "PASS 118/118",
+      "sha256": "54B0738986830D59A501CA314D7BBDBD33037AC00298C3B7870AEA81E5D23EC1"
+    },
+    {
+      "command": "Existing root-policy regression",
+      "result": "PASS 13/13",
+      "sha256": "B57795D170841633607E5591D6C03432156C0BBC4257951A12E731DEA3801211"
+    },
+    {
+      "command": "Capability, quality, artifact and summary verification suites",
+      "result": "PASS 86/86 (52 capability + 13 quality + 11 artifact + 10 summary); 217/217 focused total; no failures or skips",
+      "sha256": "B405E68313B175678D808ED4323C84A7BF3255528CF17A11B8702A2E2123FCC7"
+    },
+    {
+      "command": "Actual historical and current receipt summary creation, persistence and exact reconstruction; 100 in-memory constructions per input set",
+      "result": "PASS 207/207 historical (6.6498097s summed reported suite duration), 217/217 current (11.1663466s summed reported suite duration). Single measured comparator runs 44.3103ms and 35.9767ms for 100 constructions; no file I/O in timed section, not comparative performance qualification.",
+      "sha256": "F2C1AD1BD42D941F3B90B5DBB87CAA1D0F19428DA66B37515F8C96AF1B1FA7E0"
+    },
+    {
+      "command": "Pinned Prettier and strict focused TypeScript compilation",
+      "result": "PASS; existing tooling read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-092",
+      "stage_change": false,
+      "reason": "Derived report excludes raw content; no comprehensive source or credential redaction proof."
+    },
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "Development-only fixed report schema, not all normal/debug/support diagnostic paths."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Partial verification evidence; no whole runtime acceptance."
+    },
+    {
+      "id": "CLI-253",
+      "stage_change": false,
+      "reason": "Focused receipt summary, not complete final release evidence."
+    },
+    {
+      "id": "CLI-259",
+      "stage_change": false,
+      "reason": "Bounded summary inputs, no process/log runtime changes."
+    }
+  ],
+  "limitations": [
+    "Fixed focused suite slots, limited flat Node TAP v13 and environment descriptor; supplied source/test selection/exit observations and receipt provenance require separate admission. Matching reconstructed evidence is not authenticity or independent review.",
+    "No live diagnostics, general redaction, authenticated host integration, persistent metrics database, retention workflow, provider/billing metrics or full installed-package claim.",
+    "Full npm installation blocked EALLOWREMOTE; allow-remote=none reconfirmed. Missing Acorn 8.19.0 in known installations leaves existing refinement reporting defect unqualified/unmodified. Independent review and deployed/cross-platform/package qualification remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Continue eligible read-only review evidence and exact issue reconciliation, and supported independent/package qualification without expanding tool execution or permissions."
+}

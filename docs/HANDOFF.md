@@ -1,3 +1,10 @@
+# Next generation modernization diagnostic verification summary - December 10, 2026 UTC
+
+F30/F36 / #278/#279: added a bounded development-only verification summary from explicitly admitted, pinned flat test receipts. Fixed focused suite slots, explicit unobserved/blocked states, exact integer-nanosecond conversion of reported suite durations, no raw diagnostic names/messages or executable instructions. Historical V35 and current candidate summaries persisted privately and reconstructed from the original bytes. Ten new fixtures; 118/118 compiled continuity, 13/13 root-policy, 86/86 capability/quality/artifact/summary cases (217 total). Summed reported suite durations 6.6498097s historical and 11.1663466s current; not wall-clock or a comparable performance regression. No live diagnostics/telemetry, actual redaction of arbitrary content, provider metrics, persistent metrics database, execution, restoration, permission or production changes. Independent review and full installed package/deployed parity pending. npm allow-remote=none preserved. See `docs/ai/changes/2026-12-10-ngm-f30-f36-verification-summary.json`.
+
+---
+
+
 # Next generation modernization artifact manifest review - December 10, 2026 UTC
 
 F13 / #119: added a bounded development-only manifest consistency checker over exact pinned bytes and caller-supplied entry hash/size observations. Eleven synthetic tests passed; actual owner-private V32 archive re-read with 152/152 data-entry hashes matching and zero missing, unexpected or mismatched entries. No extraction or import authority, signature or provenance claim. Fresh focused tests: 118/118 continuity, 13/13 root-policy, 76/76 capability/quality/artifact (207 total), on verified Windows Node 24.21.0. F32 reused #247; F30/#278 and F36/#279 mapped separately. Existing refine skipped-check reporting remains unresolved: required Acorn 8.19.0 absent and full install blocked EALLOWREMOTE; allow-remote=none preserved. No authorization, production, main, model-cost or package-admission changes. Independent and full package/platform qualification pending. See `docs/ai/changes/2026-12-10-ngm-f13-artifact-manifest-review.json`.

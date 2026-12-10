@@ -31,7 +31,7 @@ function fields(input, keys) {
   return result;
 }
 function string(value, pattern) {
-  if (typeof value !== 'string' || !pattern.test(value)) invalid();
+  if (typeof value !== 'string' || pattern.exec(value)?.[0] !== value) invalid();
   return value;
 }
 function integer(value, min, max) {
@@ -80,6 +80,7 @@ export function reviewFlatTestReceipt(receiptInput, expectedInput, evidenceBytes
   }
   if (text.includes('\0')) invalid();
   const lines = text.replace(/\r\n/g, '\n').split('\n');
+  if (lines.some((line) => line.includes('\r'))) invalid();
   if (lines.at(-1) === '') lines.pop();
   if (lines.length < 11 || lines[0] !== 'TAP version 13') invalid();
   const tail = lines.slice(-9);
@@ -91,20 +92,46 @@ export function reviewFlatTestReceipt(receiptInput, expectedInput, evidenceBytes
   const cancelled = numberLine(tail[5], '# cancelled ');
   const skipped = numberLine(tail[6], '# skipped ');
   const todo = numberLine(tail[7], '# todo ');
-  if (!/^# duration_ms (?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(tail[8])) invalid();
+  const duration = /^# duration_ms (0|[1-9][0-9]{0,7})(?:\.([0-9]{1,6}))?$/.exec(tail[8]);
+  if (!duration || duration[0] !== tail[8]) invalid();
+  const durationNs = Number(duration[1]) * 1000000 + Number((duration[2] ?? '').padEnd(6, '0'));
+  if (!Number.isSafeInteger(durationNs) || durationNs > 86400000000000) invalid();
   if (passed + failed + cancelled + skipped + todo !== tests) conflict();
   let rows = 0,
     p = 0,
     f = 0,
     s = 0,
     t = 0;
+  let diagnosticOpen = false;
+  let mayOpenDiagnostic = false;
   for (const line of lines.slice(1, -9)) {
-    if (line === '' || /^# (?!tests |suites |pass |fail |cancelled |skipped |todo |duration_ms )/.test(line))
+    if (line === '  ---') {
+      if (diagnosticOpen || !mayOpenDiagnostic) invalid();
+      diagnosticOpen = true;
+      mayOpenDiagnostic = false;
       continue;
+    }
+    if (line === '  ...') {
+      if (!diagnosticOpen) invalid();
+      diagnosticOpen = false;
+      continue;
+    }
     if (/^\s*(?:Bail out!|TAP version |1\.\.)/.test(line) || /^\s+(?:ok|not ok)\b/.test(line)) invalid();
-    if (/^\s/.test(line)) continue;
+    if (diagnosticOpen) {
+      if (line !== '' && !line.startsWith('  ')) invalid();
+      continue;
+    }
+    if (
+      line === '' ||
+      /^# (?!tests |suites |pass |fail |cancelled |skipped |todo |duration_ms )/.test(line)
+    ) {
+      mayOpenDiagnostic = false;
+      continue;
+    }
+    if (/^\s/.test(line)) invalid();
     const match = /^(ok|not ok) ([1-9][0-9]{0,3}) - (.+)$/.exec(line);
     if (!match) invalid();
+    mayOpenDiagnostic = true;
     rows++;
     if (Number(match[2]) !== rows || rows > MAX_TESTS) conflict();
     const directive = / # (SKIP|TODO)(?:\s.*)?$/i.exec(match[3]);
@@ -113,6 +140,7 @@ export function reviewFlatTestReceipt(receiptInput, expectedInput, evidenceBytes
     else if (match[1] === 'ok') p++;
     else f++;
   }
+  if (diagnosticOpen) invalid();
   if (rows !== tests || p !== passed || f !== failed + cancelled || s !== skipped || t !== todo) conflict();
   if ((exitCode === 0) !== (failed + cancelled === 0)) conflict();
   return {

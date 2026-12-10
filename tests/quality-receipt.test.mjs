@@ -218,3 +218,47 @@ test('identity and digest fields reject trailing line terminators; ambiguous CR 
     /QUALITY_RECEIPT/,
   );
 });
+
+test('diagnostic sections must be complete and attached to a test result', () => {
+  const invalidLayouts = [
+    ['  ---', '  duration_ms: 1', '  ...', 'ok 1 - first', 'ok 2 - second'],
+    ['ok 1 - first', '  ---', '  duration_ms: 1', 'ok 2 - second'],
+    ['ok 1 - first', '  ...', 'ok 2 - second'],
+    ['ok 1 - first', '  duration_ms: 1', 'ok 2 - second'],
+    ['ok 1 - first', '  ---', '  ...', '  ---', '  ...', 'ok 2 - second'],
+  ];
+  for (const lines of invalidLayouts) assert.throws(() => review(tap(lines)), /QUALITY_RECEIPT/);
+});
+test('supported diagnostic blocks may contain nested diagnostic text without exposing it', () => {
+  const result = review(
+    tap([
+      'ok 1 - first',
+      '  ---',
+      '  duration_ms: 1',
+      '  message: |-',
+      '    synthetic diagnostic line',
+      '  ...',
+      '# Subtest: second',
+      'ok 2 - second',
+    ]),
+  );
+  assert.equal(result.status, 'all_passed_observed');
+  assert.equal(JSON.stringify(result).includes('synthetic diagnostic line'), false);
+});
+test('receipt diagnostic text rejects isolated carriage returns but permits valid CRLF', () => {
+  const raw = tap(['ok 1 - first', '  ---', '  message: synthetic\rvalue', '  ...', 'ok 2 - second']);
+  assert.throws(() => review(raw), /QUALITY_RECEIPT/);
+  assert.equal(
+    review(Buffer.from(tap().toString().replace('synthetic first\n', 'synthetic first\r\n'))).status,
+    'all_passed_observed',
+  );
+});
+test('receipt duration is bounded and has supported decimal precision', () => {
+  for (const elapsed of ['86400001', '0.1234567', '86400000.000001'])
+    assert.throws(() => review(Buffer.from(tap().toString().replace('4.25', elapsed))), /QUALITY_RECEIPT/);
+  for (const elapsed of ['0', '86400000', '0.123456'])
+    assert.equal(
+      review(Buffer.from(tap().toString().replace('4.25', elapsed))).status,
+      'all_passed_observed',
+    );
+});

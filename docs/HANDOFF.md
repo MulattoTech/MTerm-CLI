@@ -1,3 +1,10 @@
+# Next generation modernization evidence receipt structural hardening - December 10, 2026 UTC
+
+F20/F39 (related F30/F36/F34): corrected confirmed gaps in the existing offline flat test receipt validator. Require attached complete diagnostic sections, strict line formatting and duration bounds aligned with the verification summary. The corrected baseline reproduces three failures (14/17 pass), then 27/27 receipt/summary cases pass. Both retained summaries (207 and 217 historical test observations) reconstruct exactly; retained failed receipt remains failed. Fresh 118 continuity + 13 root-policy + 90 evidence tests = 221/221 on verified Windows Node24.21.0. No whole-feature acceptance, execution or policy change. GitHub modernization branch workflow query returned zero runs; local focused evidence is not hosted CI. Independent review and full installed-package/deployed qualification remain pending; npm allow-remote=none preserved. See `docs/ai/changes/2026-12-10-ngm-quality-receipt-structure.json`.
+
+---
+
+
 # Next generation modernization diagnostic verification summary - December 10, 2026 UTC
 
 F30/F36 / #278/#279: added a bounded development-only verification summary from explicitly admitted, pinned flat test receipts. Fixed focused suite slots, explicit unobserved/blocked states, exact integer-nanosecond conversion of reported suite durations, no raw diagnostic names/messages or executable instructions. Historical V35 and current candidate summaries persisted privately and reconstructed from the original bytes. Ten new fixtures; 118/118 compiled continuity, 13/13 root-policy, 86/86 capability/quality/artifact/summary cases (217 total). Summed reported suite durations 6.6498097s historical and 11.1663466s current; not wall-clock or a comparable performance regression. No live diagnostics/telemetry, actual redaction of arbitrary content, provider metrics, persistent metrics database, execution, restoration, permission or production changes. Independent review and full installed package/deployed parity pending. npm allow-remote=none preserved. See `docs/ai/changes/2026-12-10-ngm-f30-f36-verification-summary.json`.

@@ -1,3 +1,10 @@
+# Next generation modernization checkpoint archive - December 10, 2026 UTC
+
+F21 / #267 (related #130/#151): added scoped, bounded immutable SQLite checkpoint history using the existing versioned codec and an already admitted database handle. Eight new cases and 27 previous continuity cases passed (35/35 compiled JavaScript on verified pinned Windows Node 24.21.0). Single-statement insertion, 64 records per task, exact-source reads, no silent replacement or purge, and integrity/scope rejection are fixture-qualified. No permission restoration, action replay, task dispatch or production changes. Host admission, authenticated scope, global quotas, fault/concurrency qualification, full package checks and independent review remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f21-checkpoint-archive.json`.
+
+---
+
+
 # Next generation modernization receipt foundation - December 10, 2026 UTC
 
 F28 / #269 (related #89/#130): added strict retrospective audit receipt metadata and an immutable SQLite fixture store on caller-admitted handles. No live MCP wiring, command or credential payload, permission decisions, automatic replay or execution deduplication. Identical receipt IDs are archival duplicates; conflicting bytes fail without replacement, and multiple observations may refer to one operation. Eleven new cases and 16 previous continuity cases passed (27/27 source and 27/27 compiled JavaScript) on verified pinned Windows Node 24.21.0, with focused type and format checks. Full package installation remains blocked by EALLOWREMOTE; no override. Independent review and actual operation reconciliation remain pending; CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f28-audit-receipt.json`. Main and production remain untouched.

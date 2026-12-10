@@ -169,9 +169,20 @@ export class CheckpointArchive {
           FROM mterm_checkpoint_archive_v1
           WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ? AND task_id = ?
           HAVING COUNT(*) < 64
+          AND (SELECT COUNT(*) FROM mterm_checkpoint_archive_v1
+            WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ?) < 256
+          AND (SELECT COUNT(*) FROM mterm_checkpoint_archive_v1) < 4096
           ON CONFLICT(owner_id, project_id, client_id, workspace_id, task_id, checkpoint_id) DO NOTHING`,
       )
-      .run(...taskKey, key, record.sourceRevision, encoded.json, encoded.sha256, ...taskKey);
+      .run(
+        ...taskKey,
+        key,
+        record.sourceRevision,
+        encoded.json,
+        encoded.sha256,
+        ...taskKey,
+        ...taskKey.slice(0, 4),
+      );
     if (result.changes === 1 || result.changes === 1n) return 'created';
     const row = this.#row(record.taskId, key);
     if (!row) throw new Error('CHECKPOINT_ARCHIVE_LIMIT');

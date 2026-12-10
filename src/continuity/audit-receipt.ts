@@ -206,7 +206,12 @@ export class AuditReceiptStore {
     const encoded = encodeReceipt(record);
     const result = this.#db
       .prepare(
-        'INSERT INTO mterm_audit_receipts_v1 (owner_id, project_id, client_id, workspace_id, receipt_id, json, digest) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (owner_id, project_id, client_id, workspace_id, receipt_id) DO NOTHING',
+        `INSERT INTO mterm_audit_receipts_v1 (owner_id, project_id, client_id, workspace_id, receipt_id, json, digest)
+          SELECT ?, ?, ?, ?, ?, ?, ?
+          WHERE (SELECT COUNT(*) FROM mterm_audit_receipts_v1
+            WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ?) < 256
+          AND (SELECT COUNT(*) FROM mterm_audit_receipts_v1) < 4096
+          ON CONFLICT (owner_id, project_id, client_id, workspace_id, receipt_id) DO NOTHING`,
       )
       .run(
         record.ownerId,
@@ -216,10 +221,15 @@ export class AuditReceiptStore {
         record.receiptId,
         encoded.json,
         encoded.sha256,
+        record.ownerId,
+        record.projectId,
+        record.clientId,
+        record.workspaceId,
       );
     if (result.changes === 1 || result.changes === 1n) return 'created';
     const current = this.get(record.receiptId);
-    if (!current || encodeReceipt(current).json !== encoded.json) throw new Error('AUDIT_RECEIPT_CONFLICT');
+    if (!current) throw new Error('AUDIT_RECEIPT_LIMIT');
+    if (encodeReceipt(current).json !== encoded.json) throw new Error('AUDIT_RECEIPT_CONFLICT');
     return 'existing';
   }
 }

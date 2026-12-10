@@ -162,7 +162,12 @@ export class WorkspaceMetadataStore {
     const encoded = encodeWorkspace(record);
     const result = this.#db
       .prepare(
-        'INSERT INTO mterm_workspace_records_v1 (owner_id, project_id, client_id, workspace_id, json, digest) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (owner_id, project_id, client_id, workspace_id) DO NOTHING',
+        `INSERT INTO mterm_workspace_records_v1 (owner_id, project_id, client_id, workspace_id, json, digest)
+          SELECT ?, ?, ?, ?, ?, ?
+          WHERE (SELECT COUNT(*) FROM mterm_workspace_records_v1
+            WHERE owner_id = ? AND project_id = ? AND client_id = ?) < 128
+          AND (SELECT COUNT(*) FROM mterm_workspace_records_v1) < 4096
+          ON CONFLICT (owner_id, project_id, client_id, workspace_id) DO NOTHING`,
       )
       .run(
         record.ownerId,
@@ -171,11 +176,14 @@ export class WorkspaceMetadataStore {
         record.workspaceId,
         encoded.json,
         encoded.sha256,
+        record.ownerId,
+        record.projectId,
+        record.clientId,
       );
     if (result.changes === 1 || result.changes === 1n) return 'created';
     const current = this.get(record.workspaceId);
-    if (!current || encodeWorkspace(current).json !== encoded.json)
-      throw new Error('WORKSPACE_RECORD_CONFLICT');
+    if (!current) throw new Error('WORKSPACE_RECORD_LIMIT');
+    if (encodeWorkspace(current).json !== encoded.json) throw new Error('WORKSPACE_RECORD_CONFLICT');
     return 'existing';
   }
 }

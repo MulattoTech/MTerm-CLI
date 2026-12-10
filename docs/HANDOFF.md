@@ -1,3 +1,10 @@
+# Next generation modernization metadata capacity hardening - December 10, 2026 UTC
+
+F01/F21/F28: added atomic per-scope and per-table record-count limits to existing offline metadata stores, retaining existing immutable history and duplicate/conflict behavior. Prototype limits: workspace 128 per tenant, receipts/checkpoints 256 per workspace, checkpoints 64 per task; 4096 per table. Nine frozen capacity fixtures fail on baseline (six limit checks and three two-connection last-slot races), then all 57 compiled continuity cases pass on verified Windows Node 24.21.0. No production DB, authorization, dispatch, deletion or runtime integration. These are store-mediated counts, not disk quotas; global concurrency/crash, fairness, migration, independent review and package qualification remain pending. CLI-200/240/243/266 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-continuity-capacity.json`.
+
+---
+
+
 # Next generation modernization project decision metadata - December 10, 2026 UTC
 
 F23 / #138 and #110: added scoped immutable project-decision metadata and exact source/note/evidence checksum checks on caller-admitted SQLite handles. Observation, model summary and hypothesis remain distinct. No raw note or evidence contents stored; no fetch, interpretation, permission or execution. Thirteen new cases and 35 earlier continuity cases passed (48/48 compiled JavaScript on verified pinned Windows Node 24.21.0). Table-only limits: 128 entries per workspace, 4096 overall; no automatic eviction. Full package install remains blocked by EALLOWREMOTE; npm allow-remote=none confirmed and unchanged. Host admission, source authenticity/redaction, export/delete, full package/platform and independent review remain pending. CLI-128/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f23-project-decisions.json`.

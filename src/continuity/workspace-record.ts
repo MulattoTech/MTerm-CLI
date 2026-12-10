@@ -156,6 +156,27 @@ export class WorkspaceMetadataStore {
     return verifyWorkspace(row.json, row.digest, scope);
   }
 
+  /** Historical summaries only, within the caller-admitted tenant. Not an access grant. */
+  listObservations(): Array<Pick<WorkspaceRecordV1, 'workspaceId' | 'sourceRevision' | 'observedAt'>> {
+    const tenant = this.#tenant;
+    const rows = this.#db
+      .prepare(
+        `SELECT workspace_id,
+      CASE WHEN length(CAST(json AS BLOB)) <= 4096 THEN json END AS json,
+      CASE WHEN length(digest) = 64 THEN digest END AS digest
+      FROM mterm_workspace_records_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ?
+      ORDER BY workspace_id LIMIT 129`,
+      )
+      .all(tenant.ownerId, tenant.projectId, tenant.clientId);
+    if (rows.length > 128) throw new Error('WORKSPACE_RECORD_LIMIT');
+    return rows.map((row) => {
+      if (typeof row.json !== 'string' || typeof row.digest !== 'string') return invalid();
+      const workspaceId = value(row.workspace_id, 36, ID);
+      const record = verifyWorkspace(row.json, row.digest, { ...tenant, workspaceId });
+      return { workspaceId, sourceRevision: record.sourceRevision, observedAt: record.observedAt };
+    });
+  }
+
   record(input: unknown): 'created' | 'existing' {
     const record = validate(input);
     checkTenant(record, this.#tenant);

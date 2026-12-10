@@ -1,3 +1,10 @@
+# Next generation modernization scoped discovery and integrated recovery - December 10, 2026 UTC
+
+F01/F02 / #87/#86, related #130/#132/#267: existing workspace metadata store now exposes bounded historical summaries within its caller-admitted tenant (workspace ID, revision, observed time only). Five new discovery cases and three separate-process integration cases plus 84 prior tests passed (92/92 compiled JS on verified Windows Node 24.21.0). The existing unchanged root-policy alias suite also passed 13/13 without skips. Disposable SQLite fixtures verify reopening, handoff source consistency, stale observations, cross-scope separation and corrupted checkpoint refusal. Existing trusted-root guard remains unchanged; metadata listing confers no permission. No new MCP interface, actual host authentication, task restore, execution, provider calls or production changes. Full package admission, independent review and deployed parity remain pending. CLI-197/240/243/266 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-workspace-discovery-recovery.json`.
+
+---
+
+
 # Next generation modernization observation consistency review - December 10, 2026 UTC
 
 F27/F29 / #270/#271: added review-only comparison of caller-admitted checkpoint and audit receipt metadata plus bounded supplied evidence bytes. Exact scope, source, contract, operation/session/task IDs and digests; explicit unknown/denied/nonterminal/missing/conflicting observations. Every result requires manual review and accepted=false. Twelve new cases and 72 earlier continuity cases passed (84/84 compiled JS on verified pinned Windows Node 24.21.0). No actual completion, cancellation, cleanup, permission or safe replay claim; caller owns authentication and operation-to-task mapping. No dispatch, process control, restoration or production changes. Independent review, actual acceptance criteria, host admission and full package qualification remain pending. CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f27-f29-observation-review.json`.

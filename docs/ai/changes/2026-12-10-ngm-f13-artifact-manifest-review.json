@@ -1,0 +1,100 @@
+{
+  "change_id": "2026-12-10-ngm-f13-artifact-manifest-review",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation and synthetic fixtures.",
+  "updated_at": "2026-12-10T21:54:09.6466987Z",
+  "base_sha": "f4bb481e1f2eb22411c4ae9cd7f25ccf378203d7",
+  "issues": [
+    119,
+    151,
+    278
+  ],
+  "requirements": [
+    "CLI-092",
+    "CLI-179",
+    "CLI-240",
+    "CLI-253"
+  ],
+  "files": [
+    "scripts/artifact-manifest-review.mjs",
+    "tests/artifact-manifest-review.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f13-artifact-manifest-review.json"
+  ],
+  "decisions": [
+    "Development-only review of the existing strict path/sha256 handoff manifest shape, exact manifest byte digest and separately supplied archive-entry digest/size observations.",
+    "Reject duplicate or case-folded entry identity, file/ancestor conflicts, unsupported labels or schema, reserved manifest identity, invalid digests and excessive record/byte counts. Report missing, unexpected and mismatched entries distinctly. Limits selected for handoff fixtures: 512 entries, 256 KiB manifest, 2 MiB per observed member, 16 MiB total.",
+    "No extraction, import, path admission, authentication, signature or permission grant. Caller supplies independently admitted observations. Matching digests are consistency evidence only.",
+    "Rechecked owner-private V32 ZIP exact prior pin and all 152 data-entry stream hashes, plus manifest pin; no extraction, public export or raw content transfer.",
+    "Existing refine reporting omission defect remains deferred because required Acorn 8.19.0 is absent from known checkouts and npm admission blocks full install. No dependency substitution or override."
+  ],
+  "tests": [
+    {
+      "command": "Artifact validator baseline fixture",
+      "result": "RED missing module; capability gap",
+      "sha256": "69B03EEF47FF37584683B8206B7E2D983473F17AF46E956690B254C7EE0F7B50"
+    },
+    {
+      "command": "Artifact manifest focused fixtures",
+      "result": "PASS 11/11 on verified Windows Node24.21.0",
+      "sha256": "AF9C6733064ED86980C038906AEDC2742A46A4D089832D90CA0A44915E902088"
+    },
+    {
+      "command": "Actual V32 archive manifest and stream digest review",
+      "result": "152/152 data entries match; 0 missing/unexpected/mismatched, 3384436 observed member bytes",
+      "sha256": "D6935DF1D58DAEEC3A0B0E750B781AE049B429E9B6D60CCC02A0E15727FE8F63"
+    },
+    {
+      "command": "Compiled continuity focused suite on pinned Windows Node24",
+      "result": "PASS 118/118",
+      "sha256": "2B69C104231921A95BAE72D5C7BDCA6264BD548BBC5A4CF347FC890AC273A36F"
+    },
+    {
+      "command": "Existing root-policy tests",
+      "result": "PASS 13/13",
+      "sha256": "C911D548F17A2A03ABB0A2305619633819957AD7F723093B126A04C980FA679E"
+    },
+    {
+      "command": "Capability, quality, artifact validation suite",
+      "result": "PASS 76/76 (52 capability + 13 quality + 11 artifact); total 207/207; no skips or failures",
+      "sha256": "C057FC8198FC3AE35F6B77CC2312AD15702D524F7BFC8494F6308C006451122E"
+    },
+    {
+      "command": "Pinned Prettier and focused strict compilation",
+      "result": "PASS; existing tooling read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-092",
+      "stage_change": false,
+      "reason": "Strict metadata shape, not independent secret scanning or redaction proof."
+    },
+    {
+      "id": "CLI-179",
+      "stage_change": false,
+      "reason": "Manifest consistency only; not actual artifact import/export or provenance acceptance."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Development-only verification, not host runtime."
+    },
+    {
+      "id": "CLI-253",
+      "stage_change": false,
+      "reason": "Focused evidence, not full release evidence."
+    }
+  ],
+  "limitations": [
+    "Manifest grammar intentionally restricted to existing handoff format; counts and sizes are provisional. No general ZIP parser, archive path admission, safe extraction, signatures, source authenticity, actual content redaction or native artifact integration.",
+    "Full installed package remains blocked EALLOWREMOTE, allow-remote=none. Acorn 8.19.0 unavailable in known local installations; real refinement change not qualified or implemented.",
+    "Independent review, authenticated host admission, platform/package and deployed parity remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Continue defensive diagnostic evidence and metrics, reconcile remaining exact scopes, resolve supported package admission and independent review before actual integration."
+}

@@ -1,3 +1,10 @@
+# Next generation modernization artifact manifest review - December 10, 2026 UTC
+
+F13 / #119: added a bounded development-only manifest consistency checker over exact pinned bytes and caller-supplied entry hash/size observations. Eleven synthetic tests passed; actual owner-private V32 archive re-read with 152/152 data-entry hashes matching and zero missing, unexpected or mismatched entries. No extraction or import authority, signature or provenance claim. Fresh focused tests: 118/118 continuity, 13/13 root-policy, 76/76 capability/quality/artifact (207 total), on verified Windows Node 24.21.0. F32 reused #247; F30/#278 and F36/#279 mapped separately. Existing refine skipped-check reporting remains unresolved: required Acorn 8.19.0 absent and full install blocked EALLOWREMOTE; allow-remote=none preserved. No authorization, production, main, model-cost or package-admission changes. Independent and full package/platform qualification pending. See `docs/ai/changes/2026-12-10-ngm-f13-artifact-manifest-review.json`.
+
+---
+
+
 # Next generation modernization quality receipt verification - December 10, 2026 UTC
 
 F20/F39 / #275/#277: development-only bounded flat Node TAP v13 consistency validator. Verifies caller-admitted exact byte digest, source/suite/environment identity, row numbering, summary counts and exit status. Missing/failed/skipped/ambiguous evidence does not qualify; every result manualReviewRequired=true and accepted=false. 13 new tests; 118/118 compiled continuity, 13/13 existing root-policy, 65/65 capability and quality tests (196 total) on verified Windows Node 24.21.0. Retained V27 receipts (183 tests) and V31 candidate receipts (196 tests) checked for internal consistency; no independent attestation. Initial missing-module red; added line-ending fixture passed without a source change. #276 cache qualification tracked; cache remains disabled. No live execution, refinement-pipeline integration, actual authorization, provider or production change. Full install EALLOWREMOTE, independent and cross-platform qualification remain pending. See `docs/ai/changes/2026-12-10-ngm-quality-receipt-review.json`.

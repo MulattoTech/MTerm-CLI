@@ -1,3 +1,10 @@
+# Next generation modernization project decision metadata - December 10, 2026 UTC
+
+F23 / #138 and #110: added scoped immutable project-decision metadata and exact source/note/evidence checksum checks on caller-admitted SQLite handles. Observation, model summary and hypothesis remain distinct. No raw note or evidence contents stored; no fetch, interpretation, permission or execution. Thirteen new cases and 35 earlier continuity cases passed (48/48 compiled JavaScript on verified pinned Windows Node 24.21.0). Table-only limits: 128 entries per workspace, 4096 overall; no automatic eviction. Full package install remains blocked by EALLOWREMOTE; npm allow-remote=none confirmed and unchanged. Host admission, source authenticity/redaction, export/delete, full package/platform and independent review remain pending. CLI-128/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f23-project-decisions.json`.
+
+---
+
+
 # Next generation modernization checkpoint archive - December 10, 2026 UTC
 
 F21 / #267 (related #130/#151): added scoped, bounded immutable SQLite checkpoint history using the existing versioned codec and an already admitted database handle. Eight new cases and 27 previous continuity cases passed (35/35 compiled JavaScript on verified pinned Windows Node 24.21.0). Single-statement insertion, 64 records per task, exact-source reads, no silent replacement or purge, and integrity/scope rejection are fixture-qualified. No permission restoration, action replay, task dispatch or production changes. Host admission, authenticated scope, global quotas, fault/concurrency qualification, full package checks and independent review remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f21-checkpoint-archive.json`.

@@ -1,3 +1,10 @@
+# Next generation modernization quality receipt verification - December 10, 2026 UTC
+
+F20/F39 / #275/#277: development-only bounded flat Node TAP v13 consistency validator. Verifies caller-admitted exact byte digest, source/suite/environment identity, row numbering, summary counts and exit status. Missing/failed/skipped/ambiguous evidence does not qualify; every result manualReviewRequired=true and accepted=false. 13 new tests; 118/118 compiled continuity, 13/13 existing root-policy, 65/65 capability and quality tests (196 total) on verified Windows Node 24.21.0. Retained V27 receipts (183 tests) and V31 candidate receipts (196 tests) checked for internal consistency; no independent attestation. Initial missing-module red; added line-ending fixture passed without a source change. #276 cache qualification tracked; cache remains disabled. No live execution, refinement-pipeline integration, actual authorization, provider or production change. Full install EALLOWREMOTE, independent and cross-platform qualification remain pending. See `docs/ai/changes/2026-12-10-ngm-quality-receipt-review.json`.
+
+---
+
+
 # Next generation modernization Phase 2 review metadata - December 10, 2026 UTC
 
 F03/F24/F25 / #272/#273/#274: three closely related review-only components in one candidate. F03 root-to-leaf report over explicitly supplied instruction-document metadata only; F24 exact arithmetic with reported measured/estimated/unknown values and stale observations; F25 source-reconstructed snapshot reference comparison, conflicts and partial-coverage labels. No filesystem discovery, provider calls, quota/routing change, automatic context retrieval, permission grant, task execution or restoration. 26 new cases, 118/118 compiled continuity, 13/13 existing root-policy, 52/52 capability evidence tests on verified Windows Node 24.21.0. Full dependency admission, independent review, actual host integration and cross-platform/package qualification remain pending. CLI-107/203/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-phase2-metadata-review.json`.

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { encodeCheckpoint, verifyCheckpoint } from '../src/continuity/checkpoint-format.ts';
+import { encodeCheckpoint, verifyCheckpoint } from '../dist/continuity/checkpoint-format.js';
 
 const scope = {
   workspaceId: '12345678-1234-4234-8234-123456789abc',

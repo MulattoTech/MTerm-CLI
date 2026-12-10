@@ -19,14 +19,18 @@ export interface RefinePipelineOptions {
 }
 
 export interface RefinePipelineReport {
+  /** Existing selected-check admission result, not full quality qualification. */
   ok: boolean;
   path: string;
   stagesPassed: string[];
   finalContent: string;
   changed: boolean;
   syntaxValid: boolean;
-  lintClean: boolean;
-  typeCheckClean: boolean;
+  /** Null means no clean/dirty observation is available. */
+  lintClean: boolean | null;
+  lintStatus: 'not_requested' | 'not_reached' | 'passed' | 'failed';
+  typeCheckClean: boolean | null;
+  typeCheckStatus: 'not_requested' | 'not_applicable' | 'not_reached' | 'unavailable' | 'passed' | 'failed';
   lintDiagnostics: LintDiagnostic[];
   typeCheckDiagnostics: TypeCheckDiagnostic[];
   diffPreview?: string;
@@ -91,11 +95,13 @@ export class RefineEngine {
 
     // PASS 4: Linting & Static Analysis
     let lintDiagnostics: LintDiagnostic[] = [];
-    let lintClean = true;
+    let lintClean: boolean | null = null;
+    let lintStatus: RefinePipelineReport['lintStatus'] = 'not_requested';
     if (options.runLinter !== false) {
       const lintReport = await CodeLinter.lintFile(options.path, workingContent);
       lintDiagnostics = lintReport.diagnostics;
       lintClean = lintReport.clean;
+      lintStatus = lintClean ? 'passed' : 'failed';
       if (lintClean) {
         stagesPassed.push('pass-4:lint-clean');
       } else {
@@ -105,14 +111,25 @@ export class RefineEngine {
 
     // PASS 5: TypeScript TypeCheck
     let typeCheckDiagnostics: TypeCheckDiagnostic[] = [];
-    let typeCheckClean = true;
+    let typeCheckClean: boolean | null = null;
+    let typeCheckStatus: RefinePipelineReport['typeCheckStatus'] = options.runTypeCheck
+      ? 'not_applicable'
+      : 'not_requested';
+    // Keep the pre-existing admission behavior; an unavailable requested check
+    // must still refuse the proposed change. No execution permission is added.
+    let typeCheckAllowsProceed = true;
     if (options.runTypeCheck && options.path.endsWith('.ts')) {
       const typeReport = await TypeChecker.checkProject();
       typeCheckDiagnostics = typeReport.diagnostics.filter(
         (d) => d.file.endsWith(options.path) || options.path.endsWith(d.file),
       );
-      typeCheckClean = typeReport.clean && typeCheckDiagnostics.length === 0;
-      if (typeCheckClean) {
+      typeCheckAllowsProceed = typeReport.clean && typeCheckDiagnostics.length === 0;
+      const unavailable = typeReport.diagnostics.some((d) =>
+        ['NO_TSCONFIG', 'EXEC_PERMISSION_REQUIRED', 'TSC_UNAVAILABLE', 'TSC_FAILED'].includes(d.code),
+      );
+      typeCheckClean = unavailable ? null : typeCheckAllowsProceed;
+      typeCheckStatus = unavailable ? 'unavailable' : typeCheckClean ? 'passed' : 'failed';
+      if (typeCheckAllowsProceed) {
         stagesPassed.push('pass-5:typecheck-clean');
       } else {
         stagesPassed.push(`pass-5:typecheck-errors-${typeCheckDiagnostics.length}`);
@@ -126,14 +143,16 @@ export class RefineEngine {
       : undefined;
 
     return {
-      ok: lintClean && typeCheckClean,
+      ok: lintClean !== false && typeCheckAllowsProceed,
       path: options.path,
       stagesPassed,
       finalContent: workingContent,
       changed,
       syntaxValid: true,
       lintClean,
+      lintStatus,
       typeCheckClean,
+      typeCheckStatus,
       lintDiagnostics,
       typeCheckDiagnostics,
       diffPreview,
@@ -154,8 +173,10 @@ export class RefineEngine {
       finalContent: content,
       changed: false,
       syntaxValid: false,
-      lintClean: false,
-      typeCheckClean: false,
+      lintClean: null,
+      lintStatus: 'not_reached',
+      typeCheckClean: null,
+      typeCheckStatus: 'not_reached',
       lintDiagnostics: [],
       typeCheckDiagnostics: [],
       attemptsUsed: 1,

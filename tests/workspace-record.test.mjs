@@ -10,7 +10,7 @@ import {
   encodeWorkspace,
   verifyWorkspace,
   WorkspaceMetadataStore,
-} from '../src/continuity/workspace-record.ts';
+} from '../dist/continuity/workspace-record.js';
 
 const id = (n) => '12345678-1234-4234-8234-' + String(n).padStart(12, '0');
 const tenant = { ownerId: id(1), projectId: id(2), clientId: id(3) };

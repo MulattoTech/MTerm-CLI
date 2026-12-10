@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { encodeReceipt, verifyReceipt, AuditReceiptStore } from '../src/continuity/audit-receipt.ts';
+import { encodeReceipt, verifyReceipt, AuditReceiptStore } from '../dist/continuity/audit-receipt.js';
 
 const id = (n) => '12345678-1234-4234-8234-' + String(n).padStart(12, '0');
 const scope = { ownerId: id(1), projectId: id(2), clientId: id(3), workspaceId: id(4) };

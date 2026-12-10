@@ -4,7 +4,7 @@ import { SyntaxValidator } from '../editing/syntax-validator.js';
 import { parseUnifiedDiff, applyHunks, createDiffPreview } from '../editing/semantic-editor.js';
 import { CodeFormatter } from './formatter.js';
 import { CodeLinter, type LintDiagnostic } from './linter.js';
-import { TypeChecker, type TypeCheckDiagnostic } from './typecheck.js';
+import type { TypeCheckDiagnostic } from './typecheck.js';
 
 export interface RefinePipelineOptions {
   path: string;
@@ -110,30 +110,19 @@ export class RefineEngine {
     }
 
     // PASS 5: TypeScript TypeCheck
-    let typeCheckDiagnostics: TypeCheckDiagnostic[] = [];
-    let typeCheckClean: boolean | null = null;
-    let typeCheckStatus: RefinePipelineReport['typeCheckStatus'] = options.runTypeCheck
-      ? 'not_applicable'
-      : 'not_requested';
-    // Keep the pre-existing admission behavior; an unavailable requested check
-    // must still refuse the proposed change. No execution permission is added.
-    let typeCheckAllowsProceed = true;
-    if (options.runTypeCheck && options.path.endsWith('.ts')) {
-      const typeReport = await TypeChecker.checkProject();
-      typeCheckDiagnostics = typeReport.diagnostics.filter(
-        (d) => d.file.endsWith(options.path) || options.path.endsWith(d.file),
-      );
-      typeCheckAllowsProceed = typeReport.clean && typeCheckDiagnostics.length === 0;
-      const unavailable = typeReport.diagnostics.some((d) =>
-        ['NO_TSCONFIG', 'EXEC_PERMISSION_REQUIRED', 'TSC_UNAVAILABLE', 'TSC_FAILED'].includes(d.code),
-      );
-      typeCheckClean = unavailable ? null : typeCheckAllowsProceed;
-      typeCheckStatus = unavailable ? 'unavailable' : typeCheckClean ? 'passed' : 'failed';
-      if (typeCheckAllowsProceed) {
-        stagesPassed.push('pass-5:typecheck-clean');
-      } else {
-        stagesPassed.push(`pass-5:typecheck-errors-${typeCheckDiagnostics.length}`);
-      }
+    // This interface never admits compiler execution. Do not discover a project
+    // or invoke TypeChecker merely to learn that permission is unavailable.
+    // Preserve the existing .ts applicability and selected-check write refusal.
+    const typeCheckRequired = Boolean(options.runTypeCheck && options.path.endsWith('.ts'));
+    const typeCheckClean = null;
+    const typeCheckDiagnostics: TypeCheckDiagnostic[] = [];
+    const typeCheckStatus: RefinePipelineReport['typeCheckStatus'] = typeCheckRequired
+      ? 'unavailable'
+      : options.runTypeCheck
+        ? 'not_applicable'
+        : 'not_requested';
+    if (typeCheckRequired) {
+      stagesPassed.push('pass-5:typecheck-unavailable');
     }
 
     attemptsUsed = 1;
@@ -143,7 +132,7 @@ export class RefineEngine {
       : undefined;
 
     return {
-      ok: lintClean !== false && typeCheckAllowsProceed,
+      ok: lintClean !== false && !typeCheckRequired,
       path: options.path,
       stagesPassed,
       finalContent: workingContent,
@@ -157,6 +146,12 @@ export class RefineEngine {
       typeCheckDiagnostics,
       diffPreview,
       attemptsUsed,
+      ...(typeCheckRequired
+        ? {
+            failureReason:
+              'Typechecking was not performed because this refinement interface does not grant process-execution permission.',
+          }
+        : {}),
     };
   }
 

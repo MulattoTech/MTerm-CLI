@@ -153,6 +153,9 @@ test('FileService refinement reports omitted checks and preserves the file when 
     assert.equal(denied.lintStatus, 'not_requested');
     assert.equal(denied.typeCheckClean, null);
     assert.equal(denied.typeCheckStatus, 'unavailable');
+    assert.ok(denied.stagesPassed.includes('pass-5:typecheck-unavailable'));
+    assert.match(denied.failureReason, /not performed.*permission/i);
+    assert.equal(JSON.parse(JSON.stringify(denied)).typeCheckClean, null);
     assert.equal(await fs.readFile(file, 'utf8'), initial);
     const observed = await service.refine({
       path: 'fixture.ts',

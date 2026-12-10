@@ -1,3 +1,10 @@
+# Next generation modernization observation consistency review - December 10, 2026 UTC
+
+F27/F29 / #270/#271: added review-only comparison of caller-admitted checkpoint and audit receipt metadata plus bounded supplied evidence bytes. Exact scope, source, contract, operation/session/task IDs and digests; explicit unknown/denied/nonterminal/missing/conflicting observations. Every result requires manual review and accepted=false. Twelve new cases and 72 earlier continuity cases passed (84/84 compiled JS on verified pinned Windows Node 24.21.0). No actual completion, cancellation, cleanup, permission or safe replay claim; caller owns authentication and operation-to-task mapping. No dispatch, process control, restoration or production changes. Independent review, actual acceptance criteria, host admission and full package qualification remain pending. CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f27-f29-observation-review.json`.
+
+---
+
+
 # Next generation modernization tool-surface register - December 10, 2026 UTC
 
 F40 / #268: added bounded, hash-pinned historical tool-surface observations to the existing development capability register, preserving its distinct axes. Rechecked both original source hashes/blobs and literal sets: 49 standalone registrations, 28 managed engineering registrations, zero shared names across these two lexical subsets. Historical host advertisement counts only (53 total, 10 standalone overlaps, 28 managed engineering overlaps); private list not published. Contract parity NOT_COMPARED, invocation/deployment NOT_VERIFIED. 52/52 capability-register/delivery tests passed (6 new cases) on verified Windows Node 24.21.0. One pure comparator benchmark: 1000 iterations after 100 warmups, 11.7859 ms elapsed, no I/O or discovery. No production inventory script, authorization, tool dispatch or acceptance changes. CLI-265/240 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f40-tool-surface-evidence.json`.

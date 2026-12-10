@@ -1,3 +1,9 @@
+# Next generation modernization - December 10, 2026 UTC
+
+Campaign F21 / issue #267 (related #130), candidate based on `ae13ea5bbf0a797e20a4ea9b17763306ef66468e`. Added a standalone strict checkpoint metadata format and focused fixtures. Six source-only tests, focused TypeScript and exact-pinned formatting passed on the observed Windows Node 27 alpha runtime. The preimplementation failure was a missing module, not a behavioral regression. No operation dispatch, authorization, persistence, live MCP registration, deployment or full acceptance is implied. Normal dependency installation refused the pinned remote tarball (`EALLOWREMOTE`); do not bypass this restriction. Full Node 24 qualification, package tests and independent review remain pending. CLI-240 and CLI-243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f21-checkpoint-format.json`. Preserve historical checkouts and production; no main merge without fresh owner approval.
+
+---
+
 # Compatibility preflight cancellation — November 20, 2026 UTC
 
 The current engineering session resumed the paused issue #243 in a fresh ordinary

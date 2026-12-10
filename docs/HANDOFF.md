@@ -1,3 +1,10 @@
+# Next generation modernization receipt foundation - December 10, 2026 UTC
+
+F28 / #269 (related #89/#130): added strict retrospective audit receipt metadata and an immutable SQLite fixture store on caller-admitted handles. No live MCP wiring, command or credential payload, permission decisions, automatic replay or execution deduplication. Identical receipt IDs are archival duplicates; conflicting bytes fail without replacement, and multiple observations may refer to one operation. Eleven new cases and 16 previous continuity cases passed (27/27 source and 27/27 compiled JavaScript) on verified pinned Windows Node 24.21.0, with focused type and format checks. Full package installation remains blocked by EALLOWREMOTE; no override. Independent review and actual operation reconciliation remain pending; CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f28-audit-receipt.json`. Main and production remain untouched.
+
+---
+
+
 # Next generation modernization continuation - December 10, 2026 UTC
 
 F01 / #87: a strict, immutable workspace metadata schema and caller-admitted SQLite metadata table have been added. The record's opaque identifiers and observed source revision are not permissions, paths or current authority. No production, MCP, process, provider or authorization integration. Ten new tests plus six existing checkpoint tests passed on Node 27 alpha and archive-verified pinned Windows Node 24.21.0. The same 16 focused tests passed against compiled JavaScript with import-only fixture adaptation. Full install is still blocked by the prior EALLOWREMOTE; no admission policy changes. Independent review, host database admission and runtime qualification remain pending. No CLI-266/240/243 stage uplift. See `docs/ai/changes/2026-12-10-ngm-f01-workspace-metadata.json`. Preserve current branches and no-main-merge gate.

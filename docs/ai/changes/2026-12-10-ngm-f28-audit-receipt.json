@@ -1,0 +1,79 @@
+{
+  "change_id": "2026-12-10-ngm-f28-audit-receipt",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation, no external code reused.",
+  "updated_at": "2026-12-10T19:48:13.1861410Z",
+  "base_sha": "a3cbcab716c5135a6056add41705058976b94b1c",
+  "issues": [
+    89,
+    130,
+    269
+  ],
+  "requirements": [
+    "CLI-200",
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/audit-receipt.ts",
+    "tests/audit-receipt.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f28-audit-receipt.json"
+  ],
+  "decisions": [
+    "Existing MCP audit is in-memory with capacity 256; preserve live handlers and permissions.",
+    "Strict retrospective metadata schema with opaque scoped identities, source/contract/evidence hashes and explicit observed outcomes; no raw args/results, grants, secrets, paths, or execution payloads.",
+    "Unknown observations remain unknown. Canonical SHA-256 validates pinned bytes, not authenticity, authority, redaction or truthful outcome.",
+    "Caller-admitted SQLite handle only, immutable receipt identity and exact byte duplicate recognition. Multiple observations may refer to the same operation. This is archival deduplication, not action prevention.",
+    "Do not alter production, tool execution, authorization, replay or host admission."
+  ],
+  "tests": [
+    {
+      "command": "Pinned Node 24 before source implementation",
+      "result": "RED: module absent, capability gap only",
+      "sha256": "811936C27D03AD1D707590276B9BDA427E2C11873C3E47C04263F45029623D4D"
+    },
+    {
+      "command": "Pinned Node 24.21.0 focused source tests",
+      "result": "PASS 27/27 combined, 11 new receipt tests",
+      "sha256": "BD1BB83B37EBFC318CD89C658C355BCC3F38C80B89B9D4A290416E91782C3FA7"
+    },
+    {
+      "command": "Focused strict TypeScript and compiled JS tests with import-only fixture adaptation",
+      "result": "PASS 27/27 on pinned Node 24.21.0",
+      "sha256": "C57C15E62A3C8FE529551448CE33AA5750BA4CE5C88143BAF8C9A43091135E85"
+    },
+    {
+      "command": "Prettier 3.9.9 and TypeScript 7.0.2 focused validation",
+      "result": "PASS using previously pinned tools read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "Receipt shape excludes raw content; not comprehensive diagnostic redaction."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Fixture-level immutable metadata store, no host-admitted production runtime."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "No replay, execution enforcement, or reconciliation of actual operations."
+    }
+  ],
+  "limitations": [
+    "No live MCP integration, retention quotas, actual evidence retrieval or verification of redaction, authorization, runtime admission, or action deduplication.",
+    "Full dependency installation still EALLOWREMOTE; no bypass or substitute dependency tree.",
+    "Independent review, full package/regression/cross-platform tests remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Add scoped read-only checkpoint history/metadata persistence and independent review; qualify full package through supported admission."
+}

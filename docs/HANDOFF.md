@@ -1,3 +1,10 @@
+# Next generation modernization continuation - December 10, 2026 UTC
+
+F01 / #87: a strict, immutable workspace metadata schema and caller-admitted SQLite metadata table have been added. The record's opaque identifiers and observed source revision are not permissions, paths or current authority. No production, MCP, process, provider or authorization integration. Ten new tests plus six existing checkpoint tests passed on Node 27 alpha and archive-verified pinned Windows Node 24.21.0. The same 16 focused tests passed against compiled JavaScript with import-only fixture adaptation. Full install is still blocked by the prior EALLOWREMOTE; no admission policy changes. Independent review, host database admission and runtime qualification remain pending. No CLI-266/240/243 stage uplift. See `docs/ai/changes/2026-12-10-ngm-f01-workspace-metadata.json`. Preserve current branches and no-main-merge gate.
+
+---
+
+
 # Next generation modernization - December 10, 2026 UTC
 
 Campaign F21 / issue #267 (related #130), candidate based on `ae13ea5bbf0a797e20a4ea9b17763306ef66468e`. Added a standalone strict checkpoint metadata format and focused fixtures. Six source-only tests, focused TypeScript and exact-pinned formatting passed on the observed Windows Node 27 alpha runtime. The preimplementation failure was a missing module, not a behavioral regression. No operation dispatch, authorization, persistence, live MCP registration, deployment or full acceptance is implied. Normal dependency installation refused the pinned remote tarball (`EALLOWREMOTE`); do not bypass this restriction. Full Node 24 qualification, package tests and independent review remain pending. CLI-240 and CLI-243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f21-checkpoint-format.json`. Preserve historical checkouts and production; no main merge without fresh owner approval.

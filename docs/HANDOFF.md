@@ -1,3 +1,9 @@
+# JSON diagnostic privacy - December 11, 2026
+
+PR #289 passed six post-merge checks; PR #290 merged after all six candidate checks passed, main e7349245b4f57d9d7f228b030f99e6fd3597e629. Follow-up replaces raw JSON parser diagnostic messages with fixed descriptions, preserving recognized bounded numeric coordinates and existing JSON validity decisions. Four baseline assertions failed; 48/48 affected compiled local tests pass, including five new tests. This is a JSON diagnostic-message correction, not full response redaction. Other languages, content-returning fields, file permissions, dependency policy and production remain unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-json-diagnostic-privacy.json.
+
+---
+
 # Bounded lint diagnostic reports - December 11, 2026
 
 PR #288 passed six post-merge checks; PR #289 merged after six candidate successes, main a42e10c0fc6b4cf44f81a7c0da34fb66cccfb1a4. Follow-up bounds returned lint details to 200 entries, reports total and omitted counts, and propagates counts into refinement while preserving unknown/unperformed checks and all observed error status. Five new failing contract tests corrected; 36/36 affected local compiled tests pass. This bounds retained entries, not total serialized bytes or parser resources. Existing authorization, selected-check admission, dependency policy and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-bounded-lint-diagnostics.json.

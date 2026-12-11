@@ -1,3 +1,9 @@
+# Bounded display diff previews - December 11, 2026
+
+PR #291 passed all six post-merge checks; PR #292 merged after six candidate successes, main 5e86f7df1839a7a118d6a2441fce076a4f9be0a3. Follow-up bounds display-only diff previews to 65536 UTF-8 bytes and omits oversized previews explicitly. Four reproduced baseline failures corrected; 31/31 affected compiled local tests passed including five new tests. Small previews, parsing, patch application, refinement admission, file permissions, dependencies and production unchanged. This is not a total response or memory bound. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-bounded-diff-preview.json.
+
+---
+
 # ECMAScript diagnostic privacy - December 11, 2026
 
 PR #290 passed all six post-merge checks; PR #291 merged after all six candidate checks passed, main fd4130ec423ed8d32aba825bdeb2692e243abb62. Follow-up replaces raw JS/TS diagnostic messages with fixed descriptions, retains bounded numeric coordinates, and preserves the distinct unsupported TypeScript strip-only and JSX/TSX limitations. Four baseline assertions failed; 53/53 affected compiled local tests pass including five new tests. Parser decisions, selected-check admission, content-returning fields, permissions, dependencies and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-ecmascript-diagnostic-privacy.json.

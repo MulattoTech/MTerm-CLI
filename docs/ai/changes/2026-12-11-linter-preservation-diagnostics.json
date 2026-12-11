@@ -1,0 +1,61 @@
+{
+  "change_id": "2026-12-11-linter-preservation-diagnostics",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT local diagnostic correctness and shared preservation predicate.",
+  "updated_at": "2026-12-11T10:12:58.3383591Z",
+  "base_sha": "b576b793e284ce825396e91fad8377bc541344e4",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/quality/formatter.ts",
+    "src/quality/linter.ts",
+    "tests/linter-preservation-diagnostics.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-linter-preservation-diagnostics.json"
+  ],
+  "decisions": [
+    "Share the existing textual normalization eligibility conditions with the linter. Both still require actual syntax validation; preserve all previous formatting behavior.",
+    "Mark trailing ASCII whitespace warnings fixable only when the existing built-in normalization is supported. Retain warning severity and clean/error semantics. Locate the actual ASCII whitespace match rather than counting all trimEnd whitespace.",
+    "No new fix operation, tool registration, execution, write permission, dependency or deployment. Local registry-only fixture uses unchanged locked Acorn/Zod and admission policy; full hosted qualification remains required."
+  ],
+  "tests": [
+    {
+      "command": "Exact registry-only fixture offline npm ci under existing policy",
+      "result": "PASS 2 dependencies",
+      "sha256": "FC153EDFB6477A481D6FF36B686DF7D096385FD387BCD45734053FA8D86B6399"
+    },
+    {
+      "command": "New linter preservation diagnostics on original compiled source",
+      "result": "RED 1/3; incorrect fixability and diagnostic column assertions fail; supported normalization control passes",
+      "sha256": "61E85A89CB7BB60BC5CAC0E45EC87F0AB387D495B9471016311F80ADD66ED688"
+    },
+    {
+      "command": "Corrected compiled linter/formatter/FileService/refinement affected regression tests",
+      "result": "PASS 27/27, zero failures/skips",
+      "sha256": "071F96CD7E16C0746F992EDCDB462DFACAEF7FF3E724AA8AD66F913A7C0CDE4E"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused diagnostic correctness regression; no broader quality, release or deployment acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Fixable indicates existing built-in normalization applicability for the supplied content, not an authorization or proof of semantic equivalence for arbitrary input.",
+    "Line diagnostics retain the existing LF/CRLF splitting; unsupported separators remain preserved. No new language-aware parser or external formatter.",
+    "Author review only, local subset compile not full package qualification. No independent review, deployed-client qualification or production rollout."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify normal exact-head hosted CI before ordinary owner-authorized merge."
+}

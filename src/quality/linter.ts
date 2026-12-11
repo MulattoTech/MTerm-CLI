@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Module: MTerm-CLI safe deterministic syntax/style diagnostics
 import { SyntaxValidator } from '../editing/syntax-validator.js';
+import { supportsBuiltinNormalization } from './formatter.js';
 
 export interface LintDiagnostic {
   file: string;
@@ -49,6 +50,7 @@ export class CodeLinter {
     }
     const diagnostics: LintDiagnostic[] = [];
     const syntax = SyntaxValidator.validate(content, filePath);
+    const normalizationSupported = syntax.valid && supportsBuiltinNormalization(content, syntax.language);
     for (const diagnostic of syntax.diagnostics) {
       diagnostics.push({
         file: filePath,
@@ -73,15 +75,16 @@ export class CodeLinter {
           message: `Line exceeds 140 characters (${line.length} chars). Consider breaking it up.`,
         });
       }
-      if (/[ \t]+$/.test(line)) {
+      const trailingWhitespace = /[ \t]+$/.exec(line);
+      if (trailingWhitespace) {
         diagnostics.push({
           file: filePath,
           line: i + 1,
-          column: line.trimEnd().length + 1,
+          column: trailingWhitespace.index + 1,
           severity: 'warning',
           ruleId: 'no-trailing-whitespace',
           message: 'Trailing whitespace found at end of line.',
-          fixable: true,
+          fixable: normalizationSupported,
         });
       }
     }

@@ -110,7 +110,66 @@ test('result has no routing, authorization or execution decision', () => {
   const r = review();
   assert.deepEqual(
     Object.keys(r).sort(),
-    ['basis', 'freshness', 'manualReviewRequired', 'remainingTokens', 'status', 'totalTokens'].sort(),
+    [
+      'basis',
+      'freshness',
+      'manualReviewRequired',
+      'remainingTokens',
+      'status',
+      'totalTokens',
+      'totalBasis',
+    ].sort(),
   );
   assert.equal(review().manualReviewRequired, true);
+});
+
+test('historical total provenance is independent of the reported window provenance', () => {
+  const estimatedWindow = review({ window: estimated(1000) });
+  assert.equal(estimatedWindow.totalBasis, 'measured');
+  assert.equal(estimatedWindow.basis, 'estimated');
+  for (const key of ['input', 'reserved']) {
+    const r = review({ [key]: estimated(observation[key].count) });
+    assert.equal(r.totalTokens, 800);
+    assert.equal(r.totalBasis, 'estimated');
+    assert.equal(r.basis, 'estimated');
+  }
+});
+
+test('known historical totals retain their supplied provenance without a known window', () => {
+  for (const input of [measured(700), estimated(700)]) {
+    const r = review({ window: unknown, input });
+    assert.equal(r.totalTokens, 800);
+    assert.equal(r.totalBasis, input.basis);
+    assert.equal(r.remainingTokens, null);
+    assert.equal(r.basis, 'unknown');
+    assert.equal(r.status, 'unknown');
+  }
+});
+
+test('stale observations retain historical total provenance but never current remaining capacity', () => {
+  for (const reserved of [measured(100), estimated(100)]) {
+    const r = review({ reserved }, { asOf: '2026-12-10T19:01:00.001Z' });
+    assert.equal(r.totalTokens, 800);
+    assert.equal(r.totalBasis, reserved.basis);
+    assert.equal(r.freshness, 'stale');
+    assert.equal(r.remainingTokens, null);
+    assert.equal(r.basis, 'unknown');
+    assert.equal(r.status, 'unknown');
+  }
+});
+
+test('unknown totals stay unknown while measured and estimated zero remain distinguishable', () => {
+  for (const key of ['input', 'reserved']) {
+    const r = review({ [key]: unknown });
+    assert.equal(r.totalTokens, null);
+    assert.equal(r.totalBasis, 'unknown');
+    assert.equal(r.remainingTokens, null);
+  }
+  for (const input of [measured(0), estimated(0)]) {
+    const r = review({ input, reserved: measured(0) });
+    assert.equal(r.totalTokens, 0);
+    assert.equal(r.totalBasis, input.basis);
+    assert.equal(r.remainingTokens, 1000);
+    assert.equal(r.manualReviewRequired, true);
+  }
 });

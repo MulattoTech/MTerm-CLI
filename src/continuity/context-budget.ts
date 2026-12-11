@@ -12,6 +12,8 @@ export interface ContextBudgetReview {
   freshness: 'current_observation' | 'stale';
   status: 'within_reported_limit' | 'at_reported_limit' | 'over_reported_limit' | 'unknown';
   totalTokens: number | null;
+  /** Supplied provenance of the historical input-plus-reserve total, independent of the window. */
+  totalBasis: Basis;
   remainingTokens: number | null;
   manualReviewRequired: true;
 }
@@ -95,6 +97,12 @@ export function reviewContextBudget(observation: unknown, expected: unknown): Co
     reserved = count(d.reserved);
   const stale = asOf - observedAt > maxAge;
   const total = input.count === null || reserved.count === null ? null : input.count + reserved.count;
+  const totalBasis: Basis =
+    total === null
+      ? 'unknown'
+      : input.basis === 'estimated' || reserved.basis === 'estimated'
+        ? 'estimated'
+        : 'measured';
   const remaining = stale || window.count === null || total === null ? null : window.count - total;
   const basis =
     remaining === null
@@ -114,6 +122,7 @@ export function reviewContextBudget(observation: unknown, expected: unknown): Co
             ? 'over_reported_limit'
             : 'within_reported_limit',
     totalTokens: total,
+    totalBasis,
     remainingTokens: remaining,
     manualReviewRequired: true,
   };

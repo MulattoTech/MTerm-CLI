@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-12-11-bounded-diff-preview",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT bounded display-only preview correction and synthetic tests.",
+  "updated_at": "2026-12-11T16:29:21.1496828Z",
+  "base_sha": "5e86f7df1839a7a118d6a2441fce076a4f9be0a3",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/editing/semantic-editor.ts",
+    "tests/bounded-diff-preview.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-bounded-diff-preview.json"
+  ],
+  "decisions": [
+    "Bound display-only diff previews at 65536 UTF-8 bytes, including header, prefixes and separators. If the limit would be exceeded, omit the entire preview and return a fixed explanatory message rather than a partial patch.",
+    "Preserve existing small-preview representation, parsing, patch application, refinement decisions, file permissions and dry-run behavior. No new execution or write capability.",
+    "Synthetic tests only; use exact locked registry-only dependencies in the local fixture under unchanged admission policy."
+  ],
+  "tests": [
+    {
+      "command": "Offline exact locked Acorn/Zod subset installation under unchanged admission policy",
+      "result": "PASS; two original locked dependencies",
+      "sha256": "556D8D029AFFC000943CD01F742997C51F7351F52F177E777935EFF271DC9159"
+    },
+    {
+      "command": "Five new display preview tests against original compiled source",
+      "result": "RED 1/5; four expected bound/omission assertions failed; small-preview control passed",
+      "sha256": "BF6F54A96FBA230A191FF90CA8D7F1967A44FCB33BEA04B645F8BCB3CED3575F"
+    },
+    {
+      "command": "Corrected compiled preview, semantic-editor, FileService and refinement affected regression tests",
+      "result": "PASS 31/31; five new tests; no failures/skips",
+      "sha256": "C3FE1BB8D9DD55673DF22731188F7D75E8B8A593C5929B1045B1917CD4462827"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused display preview bound and regression qualification; not broader release or feature acceptance."
+    }
+  ],
+  "limitations": [
+    "64 KiB is a preview-string UTF-8 bound, not a bound on input splitting, all response fields, JSON serialization or total parser memory. Existing small previews still include full-file context and are not intended as reusable patches.",
+    "Author review only. Local subset compile is not full-package qualification; normal hosted checks required. No production, permission, dependency or model-cost changes."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify normal exact-head hosted CI before ordinary owner-authorized merge."
+}

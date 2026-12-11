@@ -239,24 +239,37 @@ export function applyHunks(originalText: string, hunks: DiffHunk[]): PatchResult
 
 /**
  * Computes a simple unified diff between two text versions for preview.
+ * Oversized previews are omitted entirely; the result is display text, not a patch.
  */
 export function createDiffPreview(filePath: string, oldText: string, newText: string): string {
-  const lineEnding = detectLineEnding(oldText);
+  const maxPreviewBytes = 64 * 1024;
+  const omitted = 'Diff preview omitted: exceeds the 65536-byte UTF-8 preview limit.';
   const oldLines = oldText.split(/\r?\n/);
   const newLines = newText.split(/\r?\n/);
   const header = `--- a/${filePath}\n+++ b/${filePath}\n@@ -1,${oldLines.length} +1,${newLines.length} @@\n`;
 
+  let previewBytes = Buffer.byteLength(header, 'utf8');
+  if (previewBytes > maxPreviewBytes) return omitted;
+
   const diffLines: string[] = [];
+  const append = (prefix: string, line: string): boolean => {
+    const separatorBytes = diffLines.length === 0 ? 0 : 1;
+    const nextBytes = previewBytes + separatorBytes + 1 + Buffer.byteLength(line, 'utf8');
+    if (nextBytes > maxPreviewBytes) return false;
+    diffLines.push(prefix + line);
+    previewBytes = nextBytes;
+    return true;
+  };
   const maxLines = Math.max(oldLines.length, newLines.length);
 
   for (let i = 0; i < maxLines; i++) {
     const o = oldLines[i];
     const n = newLines[i];
     if (o === n) {
-      if (o !== undefined) diffLines.push(` ${o}`);
+      if (o !== undefined && !append(' ', o)) return omitted;
     } else {
-      if (o !== undefined) diffLines.push(`-${o}`);
-      if (n !== undefined) diffLines.push(`+${n}`);
+      if (o !== undefined && !append('-', o)) return omitted;
+      if (n !== undefined && !append('+', n)) return omitted;
     }
   }
 

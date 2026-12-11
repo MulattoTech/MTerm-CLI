@@ -1,0 +1,60 @@
+{
+  "change_id": "2026-12-11-taskbook-reference-consistency",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT offline metadata reporting correction and synthetic regression tests.",
+  "updated_at": "2026-12-11T23:43:55.5404306Z",
+  "base_sha": "8c44796a27bdef1480884f9e7f76e10eddaf12da",
+  "issues": [
+    274
+  ],
+  "requirements": [
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/taskbook.ts",
+    "tests/taskbook-comparison.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-taskbook-reference-consistency.json"
+  ],
+  "decisions": [
+    "Detect conflicts in the association between immutable checkpoint IDs and task IDs across two independently source-reconstructed snapshots. Mark all affected task rows conflicting_reference, taking precedence over ordinary per-task reference changes.",
+    "Preserve deterministic ordering, partial-observation semantics, ordinary unchanged/changed/only-before/only-after labels, existing input and scope validation, and manualReviewRequired. No retrieval, restoration, admission or execution capability added.",
+    "Prepare in an isolated dependency-free fixture with the existing pinned Node, TypeScript and type declarations. Transfer only exact repository-formatted tested files."
+  ],
+  "tests": [
+    {
+      "command": "Strict focused TypeScript compile and taskbook/comparison tests against original source",
+      "result": "RED 24/27; three cross-snapshot reference-consistency assertions fail; unaffected and new ordinary-change control pass",
+      "sha256": "1FBCB3C6A433F14385A79C9D1A98FEB0573895112744488F917C032E6C9FC119"
+    },
+    {
+      "command": "Strict focused TypeScript compile and taskbook/comparison tests after correction",
+      "result": "PASS 27/27; four new tests; no failures or skips; no dependencies installed",
+      "sha256": "CC0A727E1D6F85D60806E59011419BAD002B270D10DD4FC46AF1D217274CB121"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Scoped source and test evidence only; no broader runtime acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Offline reference-consistency review is not observed runtime reconciliation or task restoration."
+    }
+  ],
+  "limitations": [
+    "Comparison covers only the two supplied, source-reconstructed, bounded snapshots. No global archive history, source authenticity, actual task completion, creation/deletion, or present authorization is established.",
+    "Existing result shape and change labels are preserved; conflicting rows now receive the more accurate existing conflict label. Author review only; normal hosted qualification required. No production, dependency-policy, authorization or model-cost changes."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify exact-head normal hosted checks before ordinary owner-authorized merge."
+}

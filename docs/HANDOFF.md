@@ -1,3 +1,9 @@
+# Cross-snapshot taskbook reference consistency - December 11, 2026
+
+PR #297 passed all six post-merge checks; PR #298 merged after six candidate successes at main 8c44796a27bdef1480884f9e7f76e10eddaf12da. The scoped follow-up identifies conflicting immutable checkpoint associations across task rows in the two supplied snapshots. Three baseline failures reproduced; all 27 affected compiled tests passed, including four new cases. Existing partial-observation semantics, validation and manual-review requirements remain. No dependency install, retrieval, runtime integration, permissions, production or model API changes. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-taskbook-reference-consistency.json.
+
+---
+
 # Historical context-budget provenance - December 11, 2026
 
 PR #296 passed all six post-merge checks; PR #297 merged after six candidate successes at main 76ef53a38e1f4e7c049e82b7ee8c1bf3031b6c08. The follow-up adds totalBasis for the historical input-plus-reserve total independently of remaining capacity. Four new tests and the exact-key contract failed before the fix; all 14 focused tests pass after strict compilation. No dependency installation, provider calls, authorization, billing, quota or dispatch changes. Source-only, author review; normal hosted qualification pending. See docs/ai/changes/2026-12-11-context-budget-total-provenance.json.

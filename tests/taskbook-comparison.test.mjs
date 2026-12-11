@@ -150,3 +150,71 @@ test('bounded sources, strict wrappers and digest mismatch fail closed', () => {
     /INVALID_TASKBOOK/,
   );
 });
+
+test('checkpoint identity conflicts remain explicit across different task observations', () => {
+  const r = compare(
+    source({ checkpoints: [task(10, 1010), task(30, 1030)] }),
+    source({ recordedAt: b, checkpoints: [task(11, 1010), task(30, 1030)] }),
+  );
+  assert.deepEqual(r.tasks, [
+    { id: id(10), change: 'conflicting_reference' },
+    { id: id(11), change: 'conflicting_reference' },
+    { id: id(30), change: 'unchanged' },
+  ]);
+  assert.equal(r.coverage, 'partial_observations_only');
+  assert.equal(r.manualReviewRequired, true);
+});
+
+test('checkpoint identity conflicts take precedence over ordinary per-task changes', () => {
+  const r = compare(
+    source({ checkpoints: [task(10, 1010), task(11, 1011), task(30, 1030)] }),
+    source({
+      recordedAt: b,
+      checkpoints: [task(10, 2010), task(11, 1010), task(30, 1030)],
+    }),
+  );
+  assert.deepEqual(r.tasks, [
+    { id: id(10), change: 'conflicting_reference' },
+    { id: id(11), change: 'conflicting_reference' },
+    { id: id(30), change: 'unchanged' },
+  ]);
+});
+
+test('multiple cross-task checkpoint conflicts are deterministic and identify each affected task', () => {
+  const before = source({ checkpoints: [task(11, 1011), task(10, 1010), task(30, 1030)] });
+  const after = source({
+    recordedAt: b,
+    checkpoints: [task(30, 1030), task(11, 1010), task(10, 1011)],
+  });
+  const r = compare(before, after);
+  assert.deepEqual(r.tasks, [
+    { id: id(10), change: 'conflicting_reference' },
+    { id: id(11), change: 'conflicting_reference' },
+    { id: id(30), change: 'unchanged' },
+  ]);
+  assert.deepEqual(
+    compare(
+      { ...before, checkpoints: [...before.checkpoints].reverse() },
+      { ...after, checkpoints: [...after.checkpoints].reverse() },
+    ).tasks,
+    r.tasks,
+  );
+});
+
+test('independent reference changes and partial observation differences retain their existing labels', () => {
+  const r = compare(
+    source({ checkpoints: [task(10, 1010), task(11, 1011), task(30, 1030)] }),
+    source({
+      recordedAt: b,
+      checkpoints: [task(10, 2010), task(12, 1012), task(30, 1030)],
+    }),
+  );
+  assert.deepEqual(r.tasks, [
+    { id: id(10), change: 'changed_reference' },
+    { id: id(11), change: 'only_before' },
+    { id: id(12), change: 'only_after' },
+    { id: id(30), change: 'unchanged' },
+  ]);
+  assert.deepEqual(r.decisions, [{ id: id(20), change: 'unchanged' }]);
+  assert.equal(r.manualReviewRequired, true);
+});

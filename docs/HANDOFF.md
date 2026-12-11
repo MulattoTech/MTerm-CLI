@@ -1,3 +1,9 @@
+# ECMAScript diagnostic privacy - December 11, 2026
+
+PR #290 passed all six post-merge checks; PR #291 merged after all six candidate checks passed, main fd4130ec423ed8d32aba825bdeb2692e243abb62. Follow-up replaces raw JS/TS diagnostic messages with fixed descriptions, retains bounded numeric coordinates, and preserves the distinct unsupported TypeScript strip-only and JSX/TSX limitations. Four baseline assertions failed; 53/53 affected compiled local tests pass including five new tests. Parser decisions, selected-check admission, content-returning fields, permissions, dependencies and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-ecmascript-diagnostic-privacy.json.
+
+---
+
 # JSON diagnostic privacy - December 11, 2026
 
 PR #289 passed six post-merge checks; PR #290 merged after all six candidate checks passed, main e7349245b4f57d9d7f228b030f99e6fd3597e629. Follow-up replaces raw JSON parser diagnostic messages with fixed descriptions, preserving recognized bounded numeric coordinates and existing JSON validity decisions. Four baseline assertions failed; 48/48 affected compiled local tests pass, including five new tests. This is a JSON diagnostic-message correction, not full response redaction. Other languages, content-returning fields, file permissions, dependency policy and production remain unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-json-diagnostic-privacy.json.

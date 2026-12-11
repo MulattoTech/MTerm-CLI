@@ -1,3 +1,9 @@
+# Bounded lint diagnostic reports - December 11, 2026
+
+PR #288 passed six post-merge checks; PR #289 merged after six candidate successes, main a42e10c0fc6b4cf44f81a7c0da34fb66cccfb1a4. Follow-up bounds returned lint details to 200 entries, reports total and omitted counts, and propagates counts into refinement while preserving unknown/unperformed checks and all observed error status. Five new failing contract tests corrected; 36/36 affected local compiled tests pass. This bounds retained entries, not total serialized bytes or parser resources. Existing authorization, selected-check admission, dependency policy and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-bounded-lint-diagnostics.json.
+
+---
+
 # Linter line-coordinate correctness - December 11, 2026
 
 PR #287 passed all six post-merge checks; PR #288 merged after six successful candidate checks at main 03053e2677944217859be0b44672335c3ef756ce. Follow-up recognizes ECMAScript line boundaries in JavaScript/TypeScript style diagnostics. Two failures reproduced; all 31 affected local cases pass including four new tests. Other languages, formatter preservation, existing fixability and authorization unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-linter-line-locations.json.

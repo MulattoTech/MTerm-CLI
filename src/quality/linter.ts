@@ -17,8 +17,12 @@ export interface LintReport {
   file: string;
   clean: boolean;
   diagnostics: LintDiagnostic[];
+  diagnosticCount: number;
+  omittedDiagnosticCount: number;
   engine: string;
 }
+
+const MAX_LINT_DIAGNOSTICS = 200;
 
 export class CodeLinter {
   /**
@@ -45,14 +49,24 @@ export class CodeLinter {
             message: 'Bounded file content is required for the safe in-process linter.',
           },
         ],
+        diagnosticCount: 1,
+        omittedDiagnosticCount: 0,
         engine: 'builtin-syntax-style',
       };
     }
     const diagnostics: LintDiagnostic[] = [];
+    let diagnosticCount = 0;
+    let clean = true;
+    // Bound retained entries, not the count or the error status.
+    const recordDiagnostic = (diagnostic: LintDiagnostic): void => {
+      diagnosticCount++;
+      if (diagnostic.severity === 'error') clean = false;
+      if (diagnostics.length < MAX_LINT_DIAGNOSTICS) diagnostics.push(diagnostic);
+    };
     const syntax = SyntaxValidator.validate(content, filePath);
     const normalizationSupported = syntax.valid && supportsBuiltinNormalization(content, syntax.language);
     for (const diagnostic of syntax.diagnostics) {
-      diagnostics.push({
+      recordDiagnostic({
         file: filePath,
         line: diagnostic.line,
         column: diagnostic.column,
@@ -69,7 +83,7 @@ export class CodeLinter {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
       if (line.length > 140 && !line.includes('http://') && !line.includes('https://')) {
-        diagnostics.push({
+        recordDiagnostic({
           file: filePath,
           line: i + 1,
           column: 141,
@@ -80,7 +94,7 @@ export class CodeLinter {
       }
       const trailingWhitespace = /[ \t]+$/.exec(line);
       if (trailingWhitespace) {
-        diagnostics.push({
+        recordDiagnostic({
           file: filePath,
           line: i + 1,
           column: trailingWhitespace.index + 1,
@@ -93,8 +107,10 @@ export class CodeLinter {
     }
     return {
       file: filePath,
-      clean: diagnostics.every((diagnostic) => diagnostic.severity !== 'error'),
+      clean,
       diagnostics,
+      diagnosticCount,
+      omittedDiagnosticCount: diagnosticCount - diagnostics.length,
       engine: 'builtin-syntax-style',
     };
   }

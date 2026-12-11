@@ -85,14 +85,25 @@ export class CodeLinter {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
       if (line.length > 140 && !line.includes('http://') && !line.includes('https://')) {
-        recordDiagnostic({
-          file: displayPath,
-          line: i + 1,
-          column: 141,
-          severity: 'warning',
-          ruleId: 'max-line-length',
-          message: `Line exceeds 140 characters (${line.length} chars). Consider breaking it up.`,
-        });
+        // Count Unicode code points, but retain one-based UTF-16 coordinates.
+        let characterCount = 0;
+        let column = 1;
+        let firstExcessColumn = 0;
+        for (const character of line) {
+          characterCount++;
+          if (characterCount === 141) firstExcessColumn = column;
+          column += character.length;
+        }
+        if (characterCount > 140) {
+          recordDiagnostic({
+            file: displayPath,
+            line: i + 1,
+            column: firstExcessColumn,
+            severity: 'warning',
+            ruleId: 'max-line-length',
+            message: `Line exceeds 140 characters (${characterCount} chars). Consider breaking it up.`,
+          });
+        }
       }
       const trailingWhitespace = /[ \t]+$/.exec(line);
       if (trailingWhitespace) {

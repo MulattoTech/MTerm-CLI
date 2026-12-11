@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-12-11-unicode-line-length",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT local diagnostic correctness correction and synthetic tests.",
+  "updated_at": "2026-12-11T22:07:14.2686267Z",
+  "base_sha": "259216a243cdb7772a8231a269636bb46f22c5c2",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/quality/linter.ts",
+    "tests/unicode-line-length.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-unicode-line-length.json"
+  ],
+  "decisions": [
+    "Count Unicode code points rather than UTF-16 code units for the existing 140-character style warning. Preserve one-based UTF-16 diagnostic columns and identify the first excess code point's actual coordinate.",
+    "Keep ASCII boundaries, URL exceptions, whitespace diagnostics, syntax decisions, report identities, diagnostic limits, permissions and selected-check admission unchanged.",
+    "Prepare the correction in an isolated fixture while PR296 is frozen; transfer exact repository-formatted tested bytes after verifying merged main. Existing normal hosted qualification remains required."
+  ],
+  "tests": [
+    {
+      "command": "Private four-case Unicode regression probe on retained exact PR296 compiled source",
+      "result": "RED 2/4; character count and warning column assertions fail; ASCII and whitespace controls pass",
+      "sha256": "55C34C376E182B03A70B65DB92912340347DBDA0D73D4E6D62BCF5786D0CB791"
+    },
+    {
+      "command": "Offline exact locked Acorn/Zod subset install",
+      "result": "PASS under unchanged local admission policy",
+      "sha256": "7C5AB8DEC3483EFB34028F7B1FBB78237DF87D300023FDBE67BDB5A026DF28AB"
+    },
+    {
+      "command": "Repository-formatted compiled linter and affected regressions",
+      "result": "PASS 27/27; four new tests; zero failures/skips; exact tested source transferred onto identical merged tree",
+      "sha256": "94D17AD8C02E2A7685B71E346040EA7D98F8E9E41373389604C6597D733D33D3"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused Unicode style diagnostic correctness; no broader feature or release acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Unicode code points are not grapheme clusters or terminal display width. Diagnostic columns intentionally remain UTF-16 code units. The correction is confined to existing style warnings, not parser or formatting behavior.",
+    "Author review only; local compiled subset qualification is not full package CI. No production, authorization, dependency-policy or model API changes."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify normal exact-head hosted checks before ordinary owner-authorized merge."
+}

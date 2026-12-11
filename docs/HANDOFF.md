@@ -1,3 +1,9 @@
+# Unicode line-length diagnostic correctness - December 11, 2026
+
+PR #295 passed all six post-merge checks; PR #296 merged after all six candidate checks passed at main 259216a243cdb7772a8231a269636bb46f22c5c2. The scoped follow-up counts code points for the existing line-length warning and preserves one-based UTF-16 diagnostic columns. Two baseline assertions reproduced; 27/27 affected compiled tests passed including four new tests. Exact repository-formatted tested files transferred from the isolated fixture. ASCII behavior, URL exceptions, other diagnostics, authorization, dependency policy and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-unicode-line-length.json.
+
+---
+
 # Consistent file-quality report identities - December 11, 2026
 
 PR #294 passed all six post-merge checks; PR #295 merged after six candidate successes at main b4d7c415ed0ec6b342e8112f9684993106492276. Follow-up uses the existing read-result path identity in lint report labels, nested diagnostics and dry-run/refinement preview headers without changing resolved validation paths or selected-check applicability. Five baseline assertions reproduced; 64/64 affected compiled local tests passed including five new tests. Existing secondary-root behavior, write admission, permissions, dependencies and production unchanged. This is not comprehensive path redaction. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-quality-report-identities.json.

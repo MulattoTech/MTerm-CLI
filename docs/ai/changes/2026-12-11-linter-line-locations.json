@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-12-11-linter-line-locations",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT diagnostic location correction and deterministic tests.",
+  "updated_at": "2026-12-11T10:29:18.3113030Z",
+  "base_sha": "03053e2677944217859be0b44672335c3ef756ce",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/quality/linter.ts",
+    "tests/linter-line-locations.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-linter-line-locations.json"
+  ],
+  "decisions": [
+    "Use ECMAScript line terminators for existing JavaScript and TypeScript style diagnostic locations; treat CRLF as one separator. Retain the original LF/CRLF heuristic for other languages.",
+    "No changes to parsing, severity, normalization, fixability conditions, write admission, tool registration, dependencies or execution permissions.",
+    "Reproduce in a private fixture against the original compiled candidate, then transfer the tested correction from the fixture after PR288 merged. Apply repository Prettier configuration and rerun affected tests to bind final bytes."
+  ],
+  "tests": [
+    {
+      "command": "Private four-case linter probe on retained exact PR288 compiled source",
+      "result": "RED 2/4; whitespace locations and long-line false positive fail; LF/CRLF and unsupported-language controls pass.",
+      "sha256": "8F1C948DFB330CA3993BCCB92E30390972C77DC1F8C5A3305A7E3ECA6AAD577C"
+    },
+    {
+      "command": "Normal offline exact locked Acorn/Zod subset installation in disposable fixture",
+      "result": "PASS; unchanged package admission",
+      "sha256": "EBF63FB27DAD701504F72E605C7A7CB1A62CA1C37232E57D67F782E50E08D5C3"
+    },
+    {
+      "command": "Final repository-formatted compiled linter/formatter/refinement affected tests",
+      "result": "PASS 31/31; includes four new cases; no failures/skips",
+      "sha256": "28120C807935AD2DFD550C6722A7C72E8DB27707497E0C222F39E75736200DD0"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused diagnostic location accuracy; no whole-feature or release acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "JS/TS diagnostic line splitting only; other languages retain their existing heuristic. No external formatter or automatic repair.",
+    "Author review only; local compiled subset tests not full-package qualification. Full normal hosted checks remain required."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify exact-head hosted checks and merge passing source with owner authorization."
+}

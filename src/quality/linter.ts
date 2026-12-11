@@ -62,7 +62,10 @@ export class CodeLinter {
       });
     }
 
-    const lines = content.split(/\r?\n/);
+    // Match the parser's ECMAScript line boundaries for JS/TS diagnostics.
+    // Other languages retain their existing LF/CRLF heuristic.
+    const ecmaScript = syntax.language === 'javascript' || syntax.language === 'typescript';
+    const lines = content.split(ecmaScript ? /\r\n|[\r\n\u2028\u2029]/ : /\r?\n/);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
       if (line.length > 140 && !line.includes('http://') && !line.includes('https://')) {

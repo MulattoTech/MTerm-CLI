@@ -1,3 +1,9 @@
+# Linter line-coordinate correctness - December 11, 2026
+
+PR #287 passed all six post-merge checks; PR #288 merged after six successful candidate checks at main 03053e2677944217859be0b44672335c3ef756ce. Follow-up recognizes ECMAScript line boundaries in JavaScript/TypeScript style diagnostics. Two failures reproduced; all 31 affected local cases pass including four new tests. Other languages, formatter preservation, existing fixability and authorization unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-linter-line-locations.json.
+
+---
+
 # Linter preservation diagnostics - December 11, 2026
 
 PR #286 passed all six post-merge jobs; PR #287 merged after all six candidate checks passed, main b576b793e284ce825396e91fad8377bc541344e4. Follow-up aligns trailing-whitespace fixability with existing formatter preservation and reports the actual matched column. Two reproduced failures corrected; 27/27 affected compiled local tests pass including three new cases. No formatter behavior, permission, execution, dependency or production change. Normal hosted qualification pending for the new correction; author review only. See docs/ai/changes/2026-12-11-linter-preservation-diagnostics.json.

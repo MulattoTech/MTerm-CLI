@@ -66,6 +66,8 @@ export class CodeFormatter {
       !['javascript', 'typescript', 'json'].includes(language) ||
       content.includes('`') ||
       /\\\r?\n/.test(content) ||
+      // The LF/CRLF normalizer must not rewrite other line separators.
+      /\r(?!\n)|[\u2028\u2029]/.test(content) ||
       !SyntaxValidator.validate(content, filePath).valid
     ) {
       return { formattedText: content, engine: 'builtin-preserve' };

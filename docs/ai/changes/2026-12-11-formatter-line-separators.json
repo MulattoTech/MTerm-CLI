@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-12-11-formatter-line-separators",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT defensive preservation fix and deterministic fixtures.",
+  "updated_at": "2026-12-11T09:28:48.5893623Z",
+  "base_sha": "c7d4ecf8bb0fad2084651649c9eae0f2565a4e83",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/quality/formatter.ts",
+    "tests/formatter-line-separators.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-formatter-line-separators.json"
+  ],
+  "decisions": [
+    "Treat standalone CR and Unicode line separators as outside the existing LF/CRLF normalizer contract; preserve their content unchanged using the existing builtin-preserve result.",
+    "Retain ordinary LF/CRLF normalization, existing formatter safety conditions, report semantics, versioned write admission and compiler permissions. No new language parser or execution capability.",
+    "Use unchanged local package admission and exact registry-only Acorn/Zod fixture for focused compile/tests; normal hosted CI for full qualification."
+  ],
+  "tests": [
+    {
+      "command": "Exact locked registry-only fixture offline npm ci under unchanged admission",
+      "result": "PASS 2 dependencies",
+      "sha256": "CC43ACBD5CE338AE8B5E197A09EEE152EDDBDA75E7DCD61D13168C81AFD8C6A6"
+    },
+    {
+      "command": "New preservation cases on original compiled implementation",
+      "result": "RED 1/4; three preservation assertions failed and ordinary LF/CRLF control passed",
+      "sha256": "97EF06931CC40B0CE7C2B4FE88BEB036F6B77AE09CC6425D2B5DFF3BDCC6CF53"
+    },
+    {
+      "command": "Corrected compiled formatter/FileService/refinement affected regressions",
+      "result": "PASS 24/24; four new cases included; zero failures/skips",
+      "sha256": "7F6C4BB6C78F89E99507498808C9C4E71EEF028FF49093B4E71DD24926970EA3"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused preservation correction only, not broad capability or release acceptance."
+    }
+  ],
+  "limitations": [
+    "Conservative preservation applies to any occurrence of the specified separators. Does not add a language-aware formatter or qualify external client/deployed behavior.",
+    "Author review only; local subset compile is not the full-package qualification. No production rollout or model API calls."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Obtain normal hosted CI on exact candidate and merge only passing source under owner authorization."
+}

@@ -1,3 +1,9 @@
+# Formatter unsupported line-separator preservation - December 11, 2026
+
+PR #285 passed all six post-merge jobs; PR #286 merged after all six exact-head checks passed, main c7d4ecf8bb0fad2084651649c9eae0f2565a4e83. Follow-up fix preserves standalone CR and Unicode line/paragraph separators rather than treating them as supported LF/CRLF normalization. Three reproduced failures corrected, 24/24 affected compiled local tests pass including four new tests. Existing formatter behavior for supported line endings, write admission, dependency policy and production boundaries unchanged. Normal hosted qualification pending; no independent review of this scoped change. See docs/ai/changes/2026-12-11-formatter-line-separators.json.
+
+---
+
 # Formatter line-ending correctness - December 10, 2026 local
 
 PR #285 merged after six exact-head hosted jobs passed; main 6d582ea6ed7aef8c2e54c72a72cd2684aea446f6, actual main CI tracked separately. Follow-up correction counts all LF/CRLF line endings correctly, preserving the LF tie preference. Two reproduced mixed-ending failures corrected; 20/20 affected compiled local tests passed including three new tests. Existing safe preservation, write admission, authorization, dependency policy and production unchanged. Full hosted CI pending for this scoped correction. See docs/ai/changes/2026-12-10-formatter-line-endings.json.

@@ -1,0 +1,62 @@
+{
+  "change_id": "2026-12-11-quality-report-identities",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT report-identity consistency change and synthetic regression tests.",
+  "updated_at": "2026-12-11T21:53:31.8456788Z",
+  "base_sha": "b4d7c415ed0ec6b342e8112f9684993106492276",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/files.ts",
+    "src/quality/linter.ts",
+    "src/quality/refine-pipeline.ts",
+    "tests/quality-report-identities.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-quality-report-identities.json"
+  ],
+  "decisions": [
+    "Use the existing FileService read-result path for lint report labels, nested lint diagnostic labels and dry-run/refinement preview headers. Keep resolved file paths for actual validation, formatter decisions, typecheck applicability, root containment and versioned writes.",
+    "Separate internal displayPath from the existing engine path, defaulting to the original path for direct engine consumers. No new MCP input field, permission or execution capability.",
+    "Preserve the existing root-relative identity policy, including its secondary-root behavior. Synthetic local fixture data only; unchanged dependency admission."
+  ],
+  "tests": [
+    {
+      "command": "Offline exact locked Acorn/Zod subset install",
+      "result": "PASS under unchanged local package admission",
+      "sha256": "B2B899C6DE2EB7130F4590075B9AFCB8E97EA1C58FEF582537090E8B317ED4E3"
+    },
+    {
+      "command": "Five new report-identity tests against original compiled source",
+      "result": "RED 0/5; five expected reporting assertions failed",
+      "sha256": "8F4943FBBBF89F6CF9C527187104866D5C8EAD10BAA5EF98D523B9B3255A15A2"
+    },
+    {
+      "command": "Corrected compiled FileService, linter, refinement, preview and syntax affected tests",
+      "result": "PASS 64/64; five new tests; no failures or skips",
+      "sha256": "0FFA484FB675D37AE3EAD3CAF2570C0E62AD3C14B8E4990D84894FC759C5B76F"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused report identity consistency and data minimization; no broader feature or release acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "This is report-label consistency, not comprehensive path redaction. The existing read-result identity policy remains unchanged, including absolute secondary-root identities where applicable. Explicitly requested content and other response fields are unchanged.",
+    "External consumers assuming absolute diagnostic paths have not been independently qualified. Display labels are not authorization or filesystem paths for new operations.",
+    "Author review only. Local compiled subset tests are not full package qualification; normal hosted checks required. No deployment, dependency, authorization or model API changes."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify normal exact-head hosted checks before ordinary owner-authorized merge."
+}

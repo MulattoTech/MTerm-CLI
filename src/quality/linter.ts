@@ -33,15 +33,17 @@ export class CodeLinter {
   static async lintFile(
     filePath: string,
     content?: string,
-    _options: { root?: string } = {},
+    options: { root?: string; displayPath?: string } = {},
   ): Promise<LintReport> {
+    // Display labels do not participate in syntax or normalization decisions.
+    const displayPath = options.displayPath ?? filePath;
     if (content === undefined) {
       return {
-        file: filePath,
+        file: displayPath,
         clean: false,
         diagnostics: [
           {
-            file: filePath,
+            file: displayPath,
             line: 1,
             column: 1,
             severity: 'error',
@@ -67,7 +69,7 @@ export class CodeLinter {
     const normalizationSupported = syntax.valid && supportsBuiltinNormalization(content, syntax.language);
     for (const diagnostic of syntax.diagnostics) {
       recordDiagnostic({
-        file: filePath,
+        file: displayPath,
         line: diagnostic.line,
         column: diagnostic.column,
         severity: diagnostic.severity,
@@ -84,7 +86,7 @@ export class CodeLinter {
       const line = lines[i]!;
       if (line.length > 140 && !line.includes('http://') && !line.includes('https://')) {
         recordDiagnostic({
-          file: filePath,
+          file: displayPath,
           line: i + 1,
           column: 141,
           severity: 'warning',
@@ -95,7 +97,7 @@ export class CodeLinter {
       const trailingWhitespace = /[ \t]+$/.exec(line);
       if (trailingWhitespace) {
         recordDiagnostic({
-          file: filePath,
+          file: displayPath,
           line: i + 1,
           column: trailingWhitespace.index + 1,
           severity: 'warning',
@@ -106,7 +108,7 @@ export class CodeLinter {
       }
     }
     return {
-      file: filePath,
+      file: displayPath,
       clean,
       diagnostics,
       diagnosticCount,

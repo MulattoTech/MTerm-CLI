@@ -727,7 +727,7 @@ export class FileService {
         hunksTotal: patchResult.hunksTotal,
         syntaxValid,
         syntaxStatus: a.validateSyntax ? ('passed' as const) : ('not_requested' as const),
-        ...createDiffPreviewReport(a.path, current.text, patchResult.patchedText),
+        ...createDiffPreviewReport(current.path, current.text, patchResult.patchedText),
       };
     }
 
@@ -794,7 +794,7 @@ export class FileService {
     const current = await this.read({ path: a.path }, signal);
     cancelled(signal);
     const full = await this.policy.resolve(a.path);
-    return CodeLinter.lintFile(full, current.text, { root: this.policy.root });
+    return CodeLinter.lintFile(full, current.text, { root: this.policy.root, displayPath: current.path });
   }
   async typeCheck(input: unknown, signal?: AbortSignal) {
     const a = fileSchemas.typeCheck.parse(input);
@@ -824,6 +824,7 @@ export class FileService {
     }
     const report = await RefineEngine.run({
       path: full,
+      displayPath: current.path,
       originalText: current.text,
       proposedPatch: a.patch,
       autoFormat: a.autoFormat,

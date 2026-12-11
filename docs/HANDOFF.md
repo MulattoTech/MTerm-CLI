@@ -1,3 +1,9 @@
+# Linter preservation diagnostics - December 11, 2026
+
+PR #286 passed all six post-merge jobs; PR #287 merged after all six candidate checks passed, main b576b793e284ce825396e91fad8377bc541344e4. Follow-up aligns trailing-whitespace fixability with existing formatter preservation and reports the actual matched column. Two reproduced failures corrected; 27/27 affected compiled local tests pass including three new cases. No formatter behavior, permission, execution, dependency or production change. Normal hosted qualification pending for the new correction; author review only. See docs/ai/changes/2026-12-11-linter-preservation-diagnostics.json.
+
+---
+
 # Formatter unsupported line-separator preservation - December 11, 2026
 
 PR #285 passed all six post-merge jobs; PR #286 merged after all six exact-head checks passed, main c7d4ecf8bb0fad2084651649c9eae0f2565a4e83. Follow-up fix preserves standalone CR and Unicode line/paragraph separators rather than treating them as supported LF/CRLF normalization. Three reproduced failures corrected, 24/24 affected compiled local tests pass including four new tests. Existing formatter behavior for supported line endings, write admission, dependency policy and production boundaries unchanged. Normal hosted qualification pending; no independent review of this scoped change. See docs/ai/changes/2026-12-11-formatter-line-separators.json.

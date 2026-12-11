@@ -1,3 +1,9 @@
+# Explicit syntax check observations - December 11, 2026
+
+PR #293 passed all six post-merge checks; PR #294 merged after six candidate successes at main 26cbf9a4b5ba0e148a959b91efa6e687b1181ed4. Follow-up reports unperformed syntax checks as null rather than fabricated boolean observations and adds syntaxStatus to patch/refinement reports. Five baseline assertions reproduced; 52/52 affected compiled local tests pass including five new tests. Existing validation, permissions, versioned writes and selected-check admission unchanged. Author review only; hosted checks pending. See docs/ai/changes/2026-12-11-syntax-check-reporting.json.
+
+---
+
 # Explicit diff preview status - December 11, 2026
 
 PR #292 passed all six post-merge checks; PR #293 merged after six candidate successes at main 8fb8a67605bc9d37c253304a611ae9710bec3fde. Follow-up exposes available, omitted_limit and line_endings_only display statuses; preserves ordinary preview text, the 64 KiB limit and existing patch/refinement admission. Five baseline assertions reproduced; 37/37 affected compiled tests passed including six new tests. Author review only; hosted checks pending. See docs/ai/changes/2026-12-11-diff-preview-status.json.

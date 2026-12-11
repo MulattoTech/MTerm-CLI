@@ -1,3 +1,9 @@
+# Consistent file-quality report identities - December 11, 2026
+
+PR #294 passed all six post-merge checks; PR #295 merged after six candidate successes at main b4d7c415ed0ec6b342e8112f9684993106492276. Follow-up uses the existing read-result path identity in lint report labels, nested diagnostics and dry-run/refinement preview headers without changing resolved validation paths or selected-check applicability. Five baseline assertions reproduced; 64/64 affected compiled local tests passed including five new tests. Existing secondary-root behavior, write admission, permissions, dependencies and production unchanged. This is not comprehensive path redaction. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-quality-report-identities.json.
+
+---
+
 # Explicit syntax check observations - December 11, 2026
 
 PR #293 passed all six post-merge checks; PR #294 merged after six candidate successes at main 26cbf9a4b5ba0e148a959b91efa6e687b1181ed4. Follow-up reports unperformed syntax checks as null rather than fabricated boolean observations and adds syntaxStatus to patch/refinement reports. Five baseline assertions reproduced; 52/52 affected compiled local tests pass including five new tests. Existing validation, permissions, versioned writes and selected-check admission unchanged. Author review only; hosted checks pending. See docs/ai/changes/2026-12-11-syntax-check-reporting.json.

@@ -13,6 +13,8 @@ import type { TypeCheckDiagnostic } from './typecheck.js';
 
 export interface RefinePipelineOptions {
   path: string;
+  /** Reporting identity only; validation and applicability still use path. */
+  displayPath?: string;
   originalText: string;
   proposedPatch?: string;
   proposedContent?: string;
@@ -121,7 +123,9 @@ export class RefineEngine {
     let lintClean: boolean | null = null;
     let lintStatus: RefinePipelineReport['lintStatus'] = 'not_requested';
     if (options.runLinter !== false) {
-      const lintReport = await CodeLinter.lintFile(options.path, workingContent);
+      const lintReport = await CodeLinter.lintFile(options.path, workingContent, {
+        displayPath: options.displayPath ?? options.path,
+      });
       lintDiagnostics = lintReport.diagnostics;
       lintDiagnosticCount = lintReport.diagnosticCount;
       lintOmittedDiagnosticCount = lintReport.omittedDiagnosticCount;
@@ -153,12 +157,12 @@ export class RefineEngine {
     attemptsUsed = 1;
     const changed = workingContent !== options.originalText;
     const preview = changed
-      ? createDiffPreviewReport(options.path, options.originalText, workingContent)
+      ? createDiffPreviewReport(options.displayPath ?? options.path, options.originalText, workingContent)
       : undefined;
 
     return {
       ok: lintClean !== false && !typeCheckRequired,
-      path: options.path,
+      path: options.displayPath ?? options.path,
       stagesPassed,
       finalContent: workingContent,
       changed,
@@ -193,7 +197,7 @@ export class RefineEngine {
   ): RefinePipelineReport {
     return {
       ok: false,
-      path: options.path,
+      path: options.displayPath ?? options.path,
       stagesPassed,
       finalContent: content,
       changed: false,

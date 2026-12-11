@@ -30,7 +30,9 @@ export interface RefinePipelineReport {
   stagesPassed: string[];
   finalContent: string;
   changed: boolean;
-  syntaxValid: boolean;
+  /** Result of the existing pre-format syntax check; null means not reached. */
+  syntaxValid: boolean | null;
+  syntaxStatus: 'not_reached' | 'passed' | 'failed';
   /** Null means no clean/dirty observation is available. */
   lintClean: boolean | null;
   lintStatus: 'not_requested' | 'not_reached' | 'passed' | 'failed';
@@ -91,7 +93,13 @@ export class RefineEngine {
     if (!syntaxResult.valid) {
       const first = syntaxResult.diagnostics[0];
       const detail = first ? ` at line ${first.line}, col ${first.column}: ${first.message}` : '';
-      return this.failureReport(options, stagesPassed, workingContent, `Syntax validation failed${detail}`);
+      return this.failureReport(
+        options,
+        stagesPassed,
+        workingContent,
+        `Syntax validation failed${detail}`,
+        'failed',
+      );
     }
     stagesPassed.push('pass-2:syntax-valid');
 
@@ -155,6 +163,7 @@ export class RefineEngine {
       finalContent: workingContent,
       changed,
       syntaxValid: true,
+      syntaxStatus: 'passed',
       lintClean,
       lintStatus,
       typeCheckClean,
@@ -180,6 +189,7 @@ export class RefineEngine {
     stagesPassed: string[],
     content: string,
     reason: string,
+    syntaxStatus: 'not_reached' | 'failed' = 'not_reached',
   ): RefinePipelineReport {
     return {
       ok: false,
@@ -187,7 +197,8 @@ export class RefineEngine {
       stagesPassed,
       finalContent: content,
       changed: false,
-      syntaxValid: false,
+      syntaxValid: syntaxStatus === 'failed' ? false : null,
+      syntaxStatus,
       lintClean: null,
       lintStatus: 'not_reached',
       typeCheckClean: null,

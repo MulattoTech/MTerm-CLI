@@ -707,7 +707,7 @@ export class FileService {
       fail('PATCH_CONFLICT', patchResult.error ?? 'Failed to apply diff hunks to current file content.');
     }
 
-    let syntaxValid = true;
+    let syntaxValid: boolean | null = null;
     if (a.validateSyntax) {
       const syntaxResult = SyntaxValidator.validate(patchResult.patchedText, a.path);
       syntaxValid = syntaxResult.valid;
@@ -726,6 +726,7 @@ export class FileService {
         hunksApplied: patchResult.hunksApplied,
         hunksTotal: patchResult.hunksTotal,
         syntaxValid,
+        syntaxStatus: a.validateSyntax ? ('passed' as const) : ('not_requested' as const),
         ...createDiffPreviewReport(a.path, current.text, patchResult.patchedText),
       };
     }
@@ -741,6 +742,7 @@ export class FileService {
       hunksApplied: patchResult.hunksApplied,
       hunksTotal: patchResult.hunksTotal,
       syntaxValid,
+      syntaxStatus: a.validateSyntax ? ('passed' as const) : ('not_requested' as const),
       bytes: writeResult.bytes,
       version: writeResult.version,
     };

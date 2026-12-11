@@ -1,0 +1,115 @@
+{
+  "change_id": "2026-12-10-ngm-refine-reporting-qualification",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT defensive reporting correction, existing repository fixtures.",
+  "updated_at": "2026-12-10T22:46:37.8135960Z",
+  "base_sha": "f2a905ff268b6d50f873b96af6219bcea36661f4",
+  "issues": [
+    277,
+    102,
+    106,
+    275
+  ],
+  "requirements": [
+    "CLI-212",
+    "CLI-240",
+    "CLI-253"
+  ],
+  "files": [
+    "src/quality/refine-pipeline.ts",
+    "tests/refine-reporting.test.mjs",
+    "tests/quality-pipeline.test.mjs",
+    "tests/audit-receipt.test.mjs",
+    "tests/checkpoint-format.test.mjs",
+    "tests/workspace-record.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-refine-reporting-qualification.json"
+  ],
+  "decisions": [
+    "Correct the actual existing refinement result contract: nullable lintClean/typeCheckClean and explicit statuses distinguish unrequested, unreached, unavailable, inapplicable and observed checks. Preserve selected-check ok semantics and existing write refusal for requested unavailable TypeScript check. No new process admission, execution, tool registration, or repair behavior. Consumers must handle null; installed/deployed compatibility not yet qualified.",
+    "Full unchanged lockfile offline installation remains denied EALLOWREMOTE. Retained modified SDK archive matches its original Git blob and lock SHA512; do not alter its URL, package manifest, lockfile or admission policy. Keep the failed disposable install and cleanup warning evidence.",
+    "Use normal offline npm ci for isolated registry-only dependency subsets, exact original Acorn 8.19.0 and Zod 4.6.7 lock entries, ignore lifecycle scripts, no policy override. Explicit pinned Node24 invocation reported npm 12.1.0, shell npm 12.2.3; both reported allow-remote=none. This qualifies only focused local module dependencies, not MCP installation.",
+    "Compile actual FileService and continuity sources with original compiler options and explicit known typeRoots in the disposable fixture. Align three older continuity tests with the standard dist import convention. Verify exact repository source and test bytes; run actual local FileService, semantic, refinement and continuity regressions, not rewritten tests.",
+    "Do not claim independent review from same-session tests. GitHub branch-filtered query returned no workflow runs or PRs before commit."
+  ],
+  "tests": [
+    {
+      "command": "Unchanged original lock, pinned Node24/npm12.1.0, npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "result": "Blocked EALLOWREMOTE; exit 1; original lock unchanged; retained failed fixture cleanup EPERM warning.",
+      "sha256": "FA90C6FF769F269E2CFE81FEE4E778C714D83DB9C3C8F897128E5004111CFCF4"
+    },
+    {
+      "command": "Separate exact registry-only Acorn fixture npm ci offline, same effective policy",
+      "result": "PASS: 8.19.0 installed; installed lock integrity and locator match.",
+      "sha256": "8E2F86A59575F6EBD9D685383E582AA3AA5F8289E6746D119B331C2E45F79EE0"
+    },
+    {
+      "command": "Baseline actual compiled refinement reporting tests",
+      "result": "RED 0/5; reporting gaps reproduced.",
+      "sha256": "A07EA8E4BBD567E8605AC951300343C91A0E668CDBCA306E6BB278C4BB064C5F"
+    },
+    {
+      "command": "Corrected actual compiled refinement reporting tests",
+      "result": "PASS 5/5.",
+      "sha256": "ABD47410E62BECF89A622743837DBC6F592DBCA77F7B1718EC2E6804763AFCEE"
+    },
+    {
+      "command": "Initial extended compiled fixture",
+      "result": "142/143, one ERR_MODULE_NOT_FOUND for dist/files.js; fixture omitted FileService; not a product regression.",
+      "sha256": "F26A167B0726E8A4BB7404682177FF08A5A247B76C49937CF7961B4EDB1D2D99"
+    },
+    {
+      "command": "Separate exact Acorn+Zod fixture normal npm ci offline, unchanged policy",
+      "result": "PASS; installed lock entries match both original registry pins.",
+      "sha256": "5743A4B81D21FF602CEEC37563666AA33F83CF63BAC8FCB3B18B177D3338CA1F"
+    },
+    {
+      "command": "Actual FileService+continuity focused compile and tests",
+      "result": "PASS 148/148, prior fixture omission resolved.",
+      "sha256": "53F794ACF1186A825AA275154E782EEA269ED0474EF4FEFE6FE9A906FDD7E547"
+    },
+    {
+      "command": "Final compiled tests with FileService denied-typecheck preservation case",
+      "result": "PASS 149/149: continuity 118, root policy 13, semantic editor 7, quality pipeline 6, new reporting 5; no failures/skips.",
+      "sha256": "63428B1C11FAEA58E363AD42D63C87011D7F01D8D6CCC4337C166EC275E0FA1D"
+    },
+    {
+      "command": "Existing capability/evidence tests",
+      "result": "PASS 90/90, total 239/239.",
+      "sha256": "E84B2EF50F137E75B4D6891A1C9DC897CF45583BE66B729C62335DA20BFFDA06"
+    },
+    {
+      "command": "Owner-private qualification dependency and integration receipt",
+      "result": "54 copied tracked TypeScript sources and 19 tests/fixtures byte-matched after run; exact locked dependency entries and compiler scope retained.",
+      "sha256": "E37343C7C9C5AF28D5540FF95C211BDEF3AFDE73BAE9B69495673396C72E88F0"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused actual module integration and local gates; full package/CI not qualified."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Durable evidence, no full requirement uplift."
+    },
+    {
+      "id": "CLI-253",
+      "stage_change": false,
+      "reason": "Focused actual local qualification only; no full installed-package, hosted CI or independent acceptance."
+    }
+  ],
+  "limitations": [
+    "Nullable clean flags are a deliberate response-contract correction; client compatibility needs installed and deployed review. ok retains selected-check behavior, not overall acceptance. Heuristic lint and compiler scope unchanged.",
+    "Full install still EALLOWREMOTE; no MCP SDK or complete package installed. Failed first extended fixture retained; actual FileService subset subsequently passed. No process execution admission change.",
+    "Independent review not obtained. No hosted workflow runs or PRs observed before candidate publication; no full platform/package or deployed parity qualification."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Obtain supported full dependency admission and independently reviewed qualification without changing security or model costs; no merge/deploy until explicit approval."
+}

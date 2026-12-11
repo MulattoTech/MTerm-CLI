@@ -1,0 +1,89 @@
+{
+  "change_id": "2026-12-10-ngm-workspace-discovery-recovery",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation and synthetic fixture tests.",
+  "updated_at": "2026-12-10T20:40:33.5667374Z",
+  "base_sha": "56d544e6d631e30e797dce885889291d5646658f",
+  "issues": [
+    86,
+    87,
+    130,
+    132,
+    267
+  ],
+  "requirements": [
+    "CLI-197",
+    "CLI-240",
+    "CLI-243",
+    "CLI-266"
+  ],
+  "files": [
+    "src/continuity/workspace-record.ts",
+    "tests/workspace-discovery.test.mjs",
+    "tests/continuity-recovery.test.mjs",
+    "tests/fixtures/continuity-recovery-session.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-workspace-discovery-recovery.json"
+  ],
+  "decisions": [
+    "Add read-only listObservations to existing caller-admitted WorkspaceMetadataStore. Return only workspaceId, sourceRevision, observedAt. No root binding, paths, permission or tenant credentials exposed. Exact existing scope, canonical integrity validation, ordered and bounded at 128 records, refuse corrupted or over-capacity results as a whole.",
+    "Use fixed test-only separate Node processes and disposable SQLite DB to exercise metadata reopening, source-pinned taskbook verification, stale context, receipt consistency and tenant separation across all existing continuity components. No production database, model invocation, dispatch, or automatic restore.",
+    "Run unchanged RootPolicy regression suite and a synthetic denial guard fixture to show metadata listing does not change existing root selection or grant access. This is not new workspace authorization or authenticated MCP integration.",
+    "Preserve package-admission policy, no change to runtime tool registration or production."
+  ],
+  "tests": [
+    {
+      "command": "Five discovery tests against compiled previous source",
+      "result": "RED 0/5, method absent (new capability gap)",
+      "sha256": "03ED6A85AFF893610D53CCA809AEF448E296F0AB083B5B2D23FFAE7090EF125D"
+    },
+    {
+      "command": "Five discovery tests against new module",
+      "result": "PASS 5/5",
+      "sha256": "C16051968D8153E71E7A3F35E09C9DD7BA35583100FEE295B95AE90D6E049CC4"
+    },
+    {
+      "command": "Pinned Windows Node24.21.0 focused strict TypeScript compile and combined compiled continuity tests",
+      "result": "PASS 92/92 (5 discovery + 3 integration cases; 84 earlier cases); no failures/skips. Existing source-only imports adapted only in compiled fixture directory.",
+      "sha256": "246FAF0A454F6BFB6DD8DF95AD7D0D94F2323607F5BA03DDA24BA61D3C99E608"
+    },
+    {
+      "command": "Existing unchanged root-policy-alias tests on compiled existing policy",
+      "result": "PASS 13/13, no skips or failures",
+      "sha256": "B8C18AE1C50440CDADCA0E27665AE61EA57D05AE48F3E9F875E66115C0F89778"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-197",
+      "stage_change": false,
+      "reason": "Existing guard and synthetic tenant evidence, no new authorization engine."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Integrated metadata fixtures only, no actual host runtime admission."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Separate-process metadata verification only; no live execution recovery or restoration."
+    },
+    {
+      "id": "CLI-266",
+      "stage_change": false,
+      "reason": "Unchanged trusted-root policy regressions; no new workspace permission integration."
+    }
+  ],
+  "limitations": [
+    "Read-only metadata API is not MCP exposure or authentication. Caller still owns scope and DB admission, actual current permission verification and source provenance.",
+    "Separate-process synthetic fixtures, not actual conversation/agent recovery; no OS sandbox or actual operational cleanup/restore claim.",
+    "Full dependency install EALLOWREMOTE; independent review, cross-platform installed package and deployed parity pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Reconcile exact Phase2-5 scopes and perform safe deterministic verification; obtain independently reviewed approved package qualification and real host integration before full acceptance."
+}

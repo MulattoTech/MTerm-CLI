@@ -1,0 +1,121 @@
+{
+  "change_id": "2026-12-10-ngm-phase2-metadata-review",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation and synthetic fixtures; no external code reused.",
+  "updated_at": "2026-12-10T20:53:17.5398045Z",
+  "base_sha": "681b7d0fbd9f949f1b522f8e5d4fc92409e8f058",
+  "issues": [
+    272,
+    273,
+    274,
+    132
+  ],
+  "requirements": [
+    "CLI-107",
+    "CLI-203",
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/context-budget.ts",
+    "src/continuity/instruction-inventory.ts",
+    "src/continuity/taskbook.ts",
+    "tests/context-budget.test.mjs",
+    "tests/instruction-inventory.test.mjs",
+    "tests/taskbook-comparison.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-phase2-metadata-review.json"
+  ],
+  "decisions": [
+    "Group three related offline review-only Phase 2 metadata components in one attributable candidate, not an independent runtime integration.",
+    "F24 arithmetic accepts explicit account/model/source/revision observations, measured/estimated/unknown labels, integer counts and caller-provided freshness cutoff. No guessed provider limit, quota changes, token acquisition, routing or permission decisions. Reported totals remain historical; labels are supplied provenance, not verified measurements.",
+    "F25 extends existing taskbook using exact source reconstruction of two supplied snapshots, distinct immutable-reference conflicts, chronological order and scope checks. Absence from a partial snapshot never implies creation/deletion. No retrieval or continuation action.",
+    "F03 report of caller-supplied AGENTS.md metadata observations in root-to-leaf display order. Bounded labels and digest validation; absent levels remain unobserved. No filesystem I/O, loading, actual discovery, path admission, instruction precedence enforcement or execution.",
+    "All outputs require manual review; preserve production, authorization, package admission, cost limits and final merge gate."
+  ],
+  "tests": [
+    {
+      "command": "F24 compiled baseline before new module",
+      "result": "RED: module absent",
+      "sha256": "792469A862A0EA4CBC8F694467B5C690D756D4E2455009A91625F50E15D4E446"
+    },
+    {
+      "command": "F24 compiled focused tests",
+      "result": "PASS 10/10",
+      "sha256": "8AC5F0F631EC1CB08066BCFA9B5A43F4FA6B49E92FA4EDB3122DEC44A971E4C1"
+    },
+    {
+      "command": "F25 compiled baseline before new comparison export",
+      "result": "RED: export absent",
+      "sha256": "90F7CB83B4D5DB1372BAEC9AA00705954CA01B8F1F388E279308E84428B87D5F"
+    },
+    {
+      "command": "F25 compiled focused tests",
+      "result": "PASS 8/8",
+      "sha256": "E5FD24BF2064212BDC5066E9F5E6C156FCD1D1530ECB0C82C02FC39C92D8E511"
+    },
+    {
+      "command": "F03 compiled baseline before new module",
+      "result": "RED: module absent",
+      "sha256": "B59A655FC113E5413C05D00E2BD9C6EC749F74D7090BC87D6F1B9F31AD94D13B"
+    },
+    {
+      "command": "F03 compiled focused tests",
+      "result": "PASS 8/8",
+      "sha256": "EA2B4329FB900E50D2A23164FA30C5635EA26B7A837AA55084071B6189EEDB15"
+    },
+    {
+      "command": "Combined strict focused TypeScript compilation and compiled continuity fixtures on pinned Windows Node24.21.0",
+      "result": "PASS 118/118 (26 new, 92 retained); no skips/failures; prior source imports adapted only in evidence fixture directory",
+      "sha256": "8635C0FE48CFF2587716ACB3E10A4C1FC2F5C8B1BC84FC53A66BCAA9D067A79A"
+    },
+    {
+      "command": "Existing root-policy tests",
+      "result": "PASS 13/13",
+      "sha256": "93774F94680938AEADD7E3531299F957F21083C9C50604F3572957E4D00CB844"
+    },
+    {
+      "command": "Capability evidence tests",
+      "result": "PASS 52/52",
+      "sha256": "CF9797A9B109EEE9DE42914CBC5DC19742ED90D653800A270F3C0DCB1C0DDFEB"
+    },
+    {
+      "command": "Pinned Prettier and strict focused TypeScript",
+      "result": "PASS; read-only reuse of pinned tooling"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-107",
+      "stage_change": false,
+      "reason": "Unknown context counts distinguished; not actual quota-source qualification."
+    },
+    {
+      "id": "CLI-203",
+      "stage_change": false,
+      "reason": "No routing, fallback, quota enforcement or provider activity."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Partial review-only evidence metadata; no full runtime acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Snapshot comparisons do not reconcile real execution or restore tasks."
+    }
+  ],
+  "limitations": [
+    "F24 labels and counts supplied by caller; no actual tokenizer/version or provider limit acquisition, persistent usage ledger, or independent measurement.",
+    "F25 bounded snapshot reference comparison, not complete change inventory or retrieval; source admission and authenticity remain caller responsibility.",
+    "F03 supplied document metadata only; no file discovery, actual trusted-root/symlink admission, content read or hierarchy precedence enforcement.",
+    "All baseline failures were missing module/export rather than behavioral regressions. Full install EALLOWREMOTE; independent review, cross-platform/package and host integration remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Review actual issue scopes and qualification requirements, continue bounded non-executing review/reporting work; supported full package admission and independent review remain required."
+}

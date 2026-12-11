@@ -101,3 +101,8 @@ acceptance is unawarded; local profile work, heuristic navigation and in-memory 
 ledgers remain partial facets of broader requirements. Production source identity,
 supported-client behavior and real multi-computer acceptance require their own
 evidence.
+
+
+## Historical tool-surface observations
+
+`toolSurfaceObservations` references bounded, hash-pinned historical lexical inventories. The supported observation kind records public standalone and managed engineering literal registration names, the repository/layer, source revision, source path, Git blob and working-tree SHA-256. Active-chat advertisements are count-only reported evidence linked to an owner-private receipt hash; the raw active-chat list is not published. Literal-name overlap is not contract, invocation, authorization or deployed behavioral parity. The validator derives separate comparison counts without changing any acceptance axis. Unsupported observation kinds, duplicate or unsorted names, stale reference bindings, invalid counts and unpinned evidence fail closed. It neither queries hosts nor invokes tools. The source receipt requires independent review; internal consistency is not authenticity.

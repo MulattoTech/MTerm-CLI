@@ -131,3 +131,44 @@ test('FileService integration exposes format, lint, and refine MCP operations', 
     await safeRm(tmpDir);
   }
 });
+
+test('FileService refinement reports omitted checks and preserves the file when typechecking is not admitted', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-refine-reporting-'));
+  try {
+    const service = await FileService.create(tmpDir, { allowWrite: true });
+    const file = path.join(tmpDir, 'fixture.ts');
+    const initial = 'const value = 1;\n';
+    await fs.writeFile(file, initial, 'utf8');
+    const patch =
+      '--- a/fixture.ts\n+++ b/fixture.ts\n@@ -1,1 +1,1 @@\n-const value = 1;\n+const value = 2;\n';
+    const denied = await service.refine({
+      path: 'fixture.ts',
+      patch,
+      autoFormat: false,
+      runLinter: false,
+      runTypeCheck: true,
+    });
+    assert.equal(denied.ok, false);
+    assert.equal(denied.lintClean, null);
+    assert.equal(denied.lintStatus, 'not_requested');
+    assert.equal(denied.typeCheckClean, null);
+    assert.equal(denied.typeCheckStatus, 'unavailable');
+    assert.ok(denied.stagesPassed.includes('pass-5:typecheck-unavailable'));
+    assert.match(denied.failureReason, /not performed.*permission/i);
+    assert.equal(JSON.parse(JSON.stringify(denied)).typeCheckClean, null);
+    assert.equal(await fs.readFile(file, 'utf8'), initial);
+    const observed = await service.refine({
+      path: 'fixture.ts',
+      autoFormat: false,
+      runLinter: false,
+      runTypeCheck: false,
+    });
+    assert.equal(observed.ok, true);
+    assert.equal(observed.lintClean, null);
+    assert.equal(observed.typeCheckClean, null);
+    assert.equal(observed.typeCheckStatus, 'not_requested');
+    assert.equal(await fs.readFile(file, 'utf8'), initial);
+  } finally {
+    await safeRm(tmpDir);
+  }
+});

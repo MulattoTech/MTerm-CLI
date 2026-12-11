@@ -1,0 +1,93 @@
+{
+  "change_id": "2026-12-10-ngm-review-bounded-metadata-reads",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT defensive change and synthetic fixtures.",
+  "updated_at": "2026-12-11T02:01:54.3668356Z",
+  "base_sha": "71befdca5bcaf7a43216eef7a3e73785c1b152d2",
+  "issues": [
+    87,
+    267,
+    269,
+    138,
+    277
+  ],
+  "requirements": [
+    "CLI-197",
+    "CLI-212",
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "README.md",
+    "src/continuity/workspace-record.ts",
+    "src/continuity/audit-receipt.ts",
+    "src/continuity/checkpoint-archive.ts",
+    "src/continuity/project-decision.ts",
+    "tests/continuity-read-projection.test.mjs",
+    "tests/refine-suffix-reporting.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-review-bounded-metadata-reads.json"
+  ],
+  "decisions": [
+    "Reconcile separate-conversation static review bound to prior exact head, SHA256 C1B5902A0CA89F91AEC8B4EE016CDBCC7A54839A731B14F3E1AB3FE8EF718559, verdict BLOCKED. It is partial non-author model review, not human/GitHub approval; new correction still requires review.",
+    "Bound existing metadata SQL read projections before transferring records to JavaScript. Retain existing scoped predicates, row caps, schema, insert behavior and canonical decoder checks; malformed projected fields return null and are rejected, not interpreted as absent. SQLite storage-byte limits use default UTF-8 fixture encoding; other encodings may conservatively fail closed.",
+    "Document caller-admitted database and schema assumptions; not a disk quota, SQLite internal memory bound, crash recovery guarantee or host admission. No production DB access, new tool registration, execution or authorization.",
+    "Existing README already explains stagesPassed historical semantics; clarify inherited case-sensitive .ts applicability, supported syntax limits and unchanged write refusal. No refinement implementation or process permission change.",
+    "Run only affected continuity suite and one new suffix fixture against unchanged exact retained module source; do not repeat unchanged full install or unrelated evidence tests."
+  ],
+  "tests": [
+    {
+      "command": "New bounded SQL projection fixtures against previous compiled modules",
+      "result": "RED 0/7; all seven fail at malformed-field projection assertions.",
+      "sha256": "9EC507FDF211E9343BD88D4302C7B5434E1EBCB707C0567315BDC91D112EAD0B"
+    },
+    {
+      "command": "Corrected compiled projection fixture suite",
+      "result": "PASS 7/7.",
+      "sha256": "E7EFC01CBB75523D0B7CB3B559E86BE56E224C771DBE34FE9A4815B81C7CDCD5"
+    },
+    {
+      "command": "Affected compiled continuity regressions using exact repository tests, pinned Windows Node24.21.0",
+      "result": "PASS 125/125 (118 prior + 7 new), zero failures/skips.",
+      "sha256": "1794157CA475AB362A5E82EB38D00CFD936735881F6D8241738FB6C6B7398B2E"
+    },
+    {
+      "command": "New compiler suffix fixture on unchanged retained V43 compiled refinement modules",
+      "result": "PASS 1/1; source/test pins checked; no compiler invocation.",
+      "sha256": "51672BEF559E322757491D9A3A4830323C976B21F041191EEA0E5E2171AC43C6"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-197",
+      "stage_change": false,
+      "reason": "No new authorization or host DB admission."
+    },
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused unchanged refinement applicability fixture only."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Bounded defensive read projections and focused verification, not full runtime integration."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "No live restore or crash recovery qualification."
+    }
+  ],
+  "limitations": [
+    "SQLite may still read and process stored bytes internally; bound applies to projected results, not DB engine memory/disk usage. Only synthetic UTF-8 SQLite fixtures tested; non-UTF-8 storage may fail closed. Host database schema verification, global disk quotas and crash recovery remain pending.",
+    "No installed client, full SDK package, hosted CI, deployed parity or final merge qualification. Prior independent review remains BLOCKED at previous exact head and did not review this correction.",
+    "126 fresh targeted passing tests (125 continuity + one suffix); 123 unaffected earlier passing observations retained, not a fresh full 249-test run."
+  ],
+  "independent_review": {
+    "result": "Prior candidate separate-conversation partial static review BLOCKED; new change NOT independently reviewed; author self-review only."
+  },
+  "next_unverified_action": "Obtain independent review of exact new candidate and supported package/hosted qualification without weakening restrictions."
+}

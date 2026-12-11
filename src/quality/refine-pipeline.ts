@@ -4,7 +4,7 @@ import { SyntaxValidator } from '../editing/syntax-validator.js';
 import { parseUnifiedDiff, applyHunks, createDiffPreview } from '../editing/semantic-editor.js';
 import { CodeFormatter } from './formatter.js';
 import { CodeLinter, type LintDiagnostic } from './linter.js';
-import { TypeChecker, type TypeCheckDiagnostic } from './typecheck.js';
+import type { TypeCheckDiagnostic } from './typecheck.js';
 
 export interface RefinePipelineOptions {
   path: string;
@@ -19,14 +19,18 @@ export interface RefinePipelineOptions {
 }
 
 export interface RefinePipelineReport {
+  /** Existing selected-check admission result, not full quality qualification. */
   ok: boolean;
   path: string;
   stagesPassed: string[];
   finalContent: string;
   changed: boolean;
   syntaxValid: boolean;
-  lintClean: boolean;
-  typeCheckClean: boolean;
+  /** Null means no clean/dirty observation is available. */
+  lintClean: boolean | null;
+  lintStatus: 'not_requested' | 'not_reached' | 'passed' | 'failed';
+  typeCheckClean: boolean | null;
+  typeCheckStatus: 'not_requested' | 'not_applicable' | 'not_reached' | 'unavailable' | 'passed' | 'failed';
   lintDiagnostics: LintDiagnostic[];
   typeCheckDiagnostics: TypeCheckDiagnostic[];
   diffPreview?: string;
@@ -91,11 +95,13 @@ export class RefineEngine {
 
     // PASS 4: Linting & Static Analysis
     let lintDiagnostics: LintDiagnostic[] = [];
-    let lintClean = true;
+    let lintClean: boolean | null = null;
+    let lintStatus: RefinePipelineReport['lintStatus'] = 'not_requested';
     if (options.runLinter !== false) {
       const lintReport = await CodeLinter.lintFile(options.path, workingContent);
       lintDiagnostics = lintReport.diagnostics;
       lintClean = lintReport.clean;
+      lintStatus = lintClean ? 'passed' : 'failed';
       if (lintClean) {
         stagesPassed.push('pass-4:lint-clean');
       } else {
@@ -104,19 +110,19 @@ export class RefineEngine {
     }
 
     // PASS 5: TypeScript TypeCheck
-    let typeCheckDiagnostics: TypeCheckDiagnostic[] = [];
-    let typeCheckClean = true;
-    if (options.runTypeCheck && options.path.endsWith('.ts')) {
-      const typeReport = await TypeChecker.checkProject();
-      typeCheckDiagnostics = typeReport.diagnostics.filter(
-        (d) => d.file.endsWith(options.path) || options.path.endsWith(d.file),
-      );
-      typeCheckClean = typeReport.clean && typeCheckDiagnostics.length === 0;
-      if (typeCheckClean) {
-        stagesPassed.push('pass-5:typecheck-clean');
-      } else {
-        stagesPassed.push(`pass-5:typecheck-errors-${typeCheckDiagnostics.length}`);
-      }
+    // This interface never admits compiler execution. Do not discover a project
+    // or invoke TypeChecker merely to learn that permission is unavailable.
+    // Preserve the existing .ts applicability and selected-check write refusal.
+    const typeCheckRequired = Boolean(options.runTypeCheck && options.path.endsWith('.ts'));
+    const typeCheckClean = null;
+    const typeCheckDiagnostics: TypeCheckDiagnostic[] = [];
+    const typeCheckStatus: RefinePipelineReport['typeCheckStatus'] = typeCheckRequired
+      ? 'unavailable'
+      : options.runTypeCheck
+        ? 'not_applicable'
+        : 'not_requested';
+    if (typeCheckRequired) {
+      stagesPassed.push('pass-5:typecheck-unavailable');
     }
 
     attemptsUsed = 1;
@@ -126,18 +132,26 @@ export class RefineEngine {
       : undefined;
 
     return {
-      ok: lintClean && typeCheckClean,
+      ok: lintClean !== false && !typeCheckRequired,
       path: options.path,
       stagesPassed,
       finalContent: workingContent,
       changed,
       syntaxValid: true,
       lintClean,
+      lintStatus,
       typeCheckClean,
+      typeCheckStatus,
       lintDiagnostics,
       typeCheckDiagnostics,
       diffPreview,
       attemptsUsed,
+      ...(typeCheckRequired
+        ? {
+            failureReason:
+              'Typechecking was not performed because this refinement interface does not grant process-execution permission.',
+          }
+        : {}),
     };
   }
 
@@ -154,8 +168,10 @@ export class RefineEngine {
       finalContent: content,
       changed: false,
       syntaxValid: false,
-      lintClean: false,
-      typeCheckClean: false,
+      lintClean: null,
+      lintStatus: 'not_reached',
+      typeCheckClean: null,
+      typeCheckStatus: 'not_reached',
       lintDiagnostics: [],
       typeCheckDiagnostics: [],
       attemptsUsed: 1,

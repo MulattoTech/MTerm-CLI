@@ -1,0 +1,68 @@
+{
+  "change_id": "2026-12-10-ngm-f21-checkpoint-archive",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation, no external source reused.",
+  "updated_at": "2026-12-10T19:51:52.1228166Z",
+  "base_sha": "230b58ab1f9044543e71894de91b818f569945ea",
+  "issues": [
+    267,
+    130,
+    151
+  ],
+  "requirements": [
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/checkpoint-archive.ts",
+    "tests/checkpoint-archive.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f21-checkpoint-archive.json"
+  ],
+  "decisions": [
+    "Extend the existing versioned checkpoint codec; no new checkpoint format or duplicate execution runtime.",
+    "Use caller-admitted SQLite handle and opaque owner/project/client/workspace/task/checkpoint identifiers. Historical metadata is not authority or authenticated identity.",
+    "Single SQL insert allocates ordinal and bounds the archive to 64 records per task; immutable original bytes, conflict rejection, no purge.",
+    "Require caller-supplied source revision for exact reads; list returns historical metadata and does not assert freshness. Co-located checksum detects inconsistency, not authenticity or malicious database replacement.",
+    "No restore, execution, replay, permission, production or MCP integration changes."
+  ],
+  "tests": [
+    {
+      "command": "Pinned Node24 compiled baseline fixture with new tests before archive source",
+      "result": "RED: module absent, new capability gap only",
+      "sha256": "12F6ACBC74348DAD612B29A5103E8DF12101E071F8DCA66FCEE8CB16C094DEEA"
+    },
+    {
+      "command": "Focused TypeScript 7.0.2 compilation and combined compiled JavaScript tests with import-only adaptation for earlier source fixtures",
+      "result": "PASS 35/35 on pinned Windows Node24.21.0; eight new archive cases, no skips/failures",
+      "sha256": "762C263E2F194D199DB9A015A160A9837FBACF4E1E7C2D4B58FD60B564EED2D8"
+    },
+    {
+      "command": "Prettier 3.9.9",
+      "result": "Formatted new source and fixture using existing pinned tool read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Partial archive metadata component; no complete durable task-state runtime acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Exact historical read/revision binding; no live restoration or operation reconciliation."
+    }
+  ],
+  "limitations": [
+    "No host-admitted database integration, authenticated tenant derivation, live MCP exposure, automatic retention pruning, dispatch, restoration or replay.",
+    "Per-task cap only; global database quotas, cancellation, database admission and concurrent/crash fault qualification remain pending.",
+    "Full dependency installation remains EALLOWREMOTE; no package-admission override. Independent review and full platform/package tests remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Review and qualify existing scoped components, define redacted evidence validation and export, reconcile remaining issue scopes, and resolve full approved package qualification."
+}

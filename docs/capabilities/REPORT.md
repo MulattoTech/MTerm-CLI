@@ -49,6 +49,12 @@ The CLI seed, progress snapshot, DCP, WEB and AUG baseline hashes are checked. T
 
 - 0.2.3: saved package readback 2026-11-12T21:17:52.593543+00:00; later source reconciliation 2026-11-12T22:09:14.100364+00:00. Backend deployment, canonical-only OAuth, UI activation and wrapper removal remain unverified.
 
+## Historical tool-surface observations
+
+Literal-name overlap is not behavioral parity. Advertisement counts are reported from an owner-private receipt, not verified invocation or deployment evidence.
+
+- ngm-f40-tool-surfaces-20261210 (2026-12-10T19:25:21.4407075Z): standalone literal registrations 49; managed engineering literal registrations 28; shared literal names 0; reported host advertisements 53 (standalone literal overlap 10, managed engineering literal overlap 28). Contract parity not compared; invocation/deployment not verified; no acceptance credit. [Observation](../engineering-runs/evidence/ngm-f40-tool-surfaces-20261210.json).
+
 ## Product requirements
 
 | Requirement | Category | Acceptance owner | Current scope | Qualified components | Whole acceptance |

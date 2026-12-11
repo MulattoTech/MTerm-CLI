@@ -58,6 +58,10 @@ requires --allow-exec. Process execution runs as your OS user: root checks on fi
 an OS sandbox**. No listener is opened. Private credential/metadata paths and links are refused.
 See [security limits](docs/SECURITY.md) before granting execution.
 
+## Built-in formatting results
+
+The built-in formatter distinguishes normalization from preservation. A preserved file reports `formatted: false`, `changed: false` and `engine: builtin-preserve`; no file write is needed. Normalization reports `formatted: true`, while `changed` describes whether the proposed bytes differ. Preview requests do not write. Refinement records `pass-3:format-preserved` when it retains the proposed content rather than normalizing it. Neither status grants process-execution permission or proves full quality qualification.
+
 ## Refinement result semantics
 
 The single-pass local refinement report's `ok` describes whether the selected checks allow the proposed change; it is not a full quality or release qualification. `lintClean` and `typeCheckClean` are nullable booleans: `null` means no clean/dirty observation is available. Inspect `lintStatus` and `typeCheckStatus` to distinguish `not_requested`, `not_reached`, `not_applicable` (typecheck only), `unavailable` (typecheck only), `passed`, and `failed` as applicable. The current refinement interface does not grant compiler execution. A requested check on a `.ts` path therefore returns `ok: false`, `typeCheckStatus: unavailable`, the `pass-5:typecheck-unavailable` stage and a permission explanation without compiler discovery. Existing applicability is case-sensitive: only paths ending in `.ts` (including `.d.ts`) request this unavailable compiler gate. `.TS`, `.mts`, `.cts` and JavaScript paths are not applicable if syntax validation succeeds; unsupported syntax such as TSX fails before the check. Write refusal is unchanged; `stagesPassed` is a historical field name, not proof that every stage succeeded. Installed client compatibility remains a separate qualification gate.

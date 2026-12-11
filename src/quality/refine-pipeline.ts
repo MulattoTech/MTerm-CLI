@@ -90,7 +90,11 @@ export class RefineEngine {
     if (options.autoFormat !== false) {
       const formatResult = await CodeFormatter.formatText(workingContent, options.path);
       workingContent = formatResult.formattedText;
-      stagesPassed.push(`pass-3:formatted-via-${formatResult.engine}`);
+      stagesPassed.push(
+        formatResult.engine === 'builtin-preserve'
+          ? 'pass-3:format-preserved'
+          : `pass-3:formatted-via-${formatResult.engine}`,
+      );
     }
 
     // PASS 4: Linting & Static Analysis

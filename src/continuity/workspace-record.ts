@@ -148,7 +148,9 @@ export class WorkspaceMetadataStore {
     const scope = { ...this.#tenant, workspaceId: value(workspaceId, 36, ID) };
     const row = this.#db
       .prepare(
-        'SELECT json, digest FROM mterm_workspace_records_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ?',
+        `SELECT CASE WHEN typeof(json) = 'text' AND length(CAST(json AS BLOB)) <= ${MAX_BYTES} THEN json END AS json,
+          CASE WHEN typeof(digest) = 'text' AND length(CAST(digest AS BLOB)) = 64 THEN digest END AS digest
+          FROM mterm_workspace_records_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ?`,
       )
       .get(scope.ownerId, scope.projectId, scope.clientId, scope.workspaceId);
     if (!row) return undefined;
@@ -161,9 +163,9 @@ export class WorkspaceMetadataStore {
     const tenant = this.#tenant;
     const rows = this.#db
       .prepare(
-        `SELECT workspace_id,
-      CASE WHEN length(CAST(json AS BLOB)) <= 4096 THEN json END AS json,
-      CASE WHEN length(digest) = 64 THEN digest END AS digest
+        `SELECT CASE WHEN typeof(workspace_id) = 'text' AND length(CAST(workspace_id AS BLOB)) = 36 THEN workspace_id END AS workspace_id,
+      CASE WHEN typeof(json) = 'text' AND length(CAST(json AS BLOB)) <= ${MAX_BYTES} THEN json END AS json,
+      CASE WHEN typeof(digest) = 'text' AND length(CAST(digest AS BLOB)) = 64 THEN digest END AS digest
       FROM mterm_workspace_records_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ?
       ORDER BY workspace_id LIMIT 129`,
       )

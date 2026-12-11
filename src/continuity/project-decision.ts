@@ -227,7 +227,11 @@ export class ProjectDecisionStore {
   #row(decisionId: string) {
     return this.#db
       .prepare(
-        'SELECT repository_id, source_revision, json, digest FROM mterm_project_decisions_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ? AND decision_id = ?',
+        `SELECT CASE WHEN typeof(repository_id) = 'text' AND length(CAST(repository_id AS BLOB)) = 36 THEN repository_id END AS repository_id,
+          CASE WHEN typeof(source_revision) = 'text' AND length(CAST(source_revision AS BLOB)) = 40 THEN source_revision END AS source_revision,
+          CASE WHEN typeof(json) = 'text' AND length(CAST(json AS BLOB)) <= ${MAX_BYTES} THEN json END AS json,
+          CASE WHEN typeof(digest) = 'text' AND length(CAST(digest AS BLOB)) = 64 THEN digest END AS digest
+          FROM mterm_project_decisions_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ? AND decision_id = ?`,
       )
       .get(...this.#scopeKey(), decisionId);
   }

@@ -192,7 +192,9 @@ export class AuditReceiptStore {
     const key = { ...this.#scope, receiptId: id(receiptId) };
     const row = this.#db
       .prepare(
-        'SELECT json, digest FROM mterm_audit_receipts_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ? AND receipt_id = ?',
+        `SELECT CASE WHEN typeof(json) = 'text' AND length(CAST(json AS BLOB)) <= ${MAX_BYTES} THEN json END AS json,
+          CASE WHEN typeof(digest) = 'text' AND length(CAST(digest AS BLOB)) = 64 THEN digest END AS digest
+          FROM mterm_audit_receipts_v1 WHERE owner_id = ? AND project_id = ? AND client_id = ? AND workspace_id = ? AND receipt_id = ?`,
       )
       .get(key.ownerId, key.projectId, key.clientId, key.workspaceId, key.receiptId);
     if (!row) return undefined;

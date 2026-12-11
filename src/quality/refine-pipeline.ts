@@ -32,6 +32,9 @@ export interface RefinePipelineReport {
   typeCheckClean: boolean | null;
   typeCheckStatus: 'not_requested' | 'not_applicable' | 'not_reached' | 'unavailable' | 'passed' | 'failed';
   lintDiagnostics: LintDiagnostic[];
+  /** Null means the lint check was not performed. */
+  lintDiagnosticCount: number | null;
+  lintOmittedDiagnosticCount: number | null;
   typeCheckDiagnostics: TypeCheckDiagnostic[];
   diffPreview?: string;
   attemptsUsed: number;
@@ -99,17 +102,21 @@ export class RefineEngine {
 
     // PASS 4: Linting & Static Analysis
     let lintDiagnostics: LintDiagnostic[] = [];
+    let lintDiagnosticCount: number | null = null;
+    let lintOmittedDiagnosticCount: number | null = null;
     let lintClean: boolean | null = null;
     let lintStatus: RefinePipelineReport['lintStatus'] = 'not_requested';
     if (options.runLinter !== false) {
       const lintReport = await CodeLinter.lintFile(options.path, workingContent);
       lintDiagnostics = lintReport.diagnostics;
+      lintDiagnosticCount = lintReport.diagnosticCount;
+      lintOmittedDiagnosticCount = lintReport.omittedDiagnosticCount;
       lintClean = lintReport.clean;
       lintStatus = lintClean ? 'passed' : 'failed';
       if (lintClean) {
         stagesPassed.push('pass-4:lint-clean');
       } else {
-        stagesPassed.push(`pass-4:lint-diagnostics-${lintDiagnostics.length}`);
+        stagesPassed.push(`pass-4:lint-diagnostics-${lintDiagnosticCount}`);
       }
     }
 
@@ -147,6 +154,8 @@ export class RefineEngine {
       typeCheckClean,
       typeCheckStatus,
       lintDiagnostics,
+      lintDiagnosticCount,
+      lintOmittedDiagnosticCount,
       typeCheckDiagnostics,
       diffPreview,
       attemptsUsed,
@@ -177,6 +186,8 @@ export class RefineEngine {
       typeCheckClean: null,
       typeCheckStatus: 'not_reached',
       lintDiagnostics: [],
+      lintDiagnosticCount: null,
+      lintOmittedDiagnosticCount: null,
       typeCheckDiagnostics: [],
       attemptsUsed: 1,
       failureReason: reason,

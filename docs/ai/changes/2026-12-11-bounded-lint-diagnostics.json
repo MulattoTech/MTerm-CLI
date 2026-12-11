@@ -1,0 +1,61 @@
+{
+  "change_id": "2026-12-11-bounded-lint-diagnostics",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT defensive diagnostic response bound and deterministic tests.",
+  "updated_at": "2026-12-11T11:14:14.3718227Z",
+  "base_sha": "a42e10c0fc6b4cf44f81a7c0da34fb66cccfb1a4",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/quality/linter.ts",
+    "src/quality/refine-pipeline.ts",
+    "tests/bounded-lint-diagnostics.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-bounded-lint-diagnostics.json"
+  ],
+  "decisions": [
+    "Retain at most 200 diagnostic entries; count all observed diagnostics and preserve error status independently of the retained list. Existing syntax diagnostics precede style warnings. No early scan termination.",
+    "Expose diagnosticCount and omittedDiagnosticCount; refinement propagates nullable lintDiagnosticCount and lintOmittedDiagnosticCount, preserving null when the check was not performed. Existing failed-stage diagnostic count reflects the observed total.",
+    "Keep existing warning severity, ordering, fixability, formatter behavior, selected-check admission, permissions, tool registration and package policy unchanged. No automatic remediation or external execution."
+  ],
+  "tests": [
+    {
+      "command": "Exact locked Acorn/Zod registry-only fixture offline npm ci under unchanged policy",
+      "result": "PASS; two original locked dependencies",
+      "sha256": "76EEA160EC76C834D81CE8B46DD7B8EF5E0A1971DE44EF13D99ED189E076D4A0"
+    },
+    {
+      "command": "Five new diagnostic report tests against original compiled source",
+      "result": "RED 0/5; bounded detail/count propagation and response contract assertions failed",
+      "sha256": "98262610EE12A03002D7DE8A57E6BF2E5EC8F6307AF4AE1A64918FCE770F6383"
+    },
+    {
+      "command": "Corrected compiled linter, refinement, formatter and FileService affected regressions",
+      "result": "PASS 36/36 including five new tests; zero failures, skips or cancellations",
+      "sha256": "788EB70506F4CEFB86CB0CFE936FD98E119EEB27485C3620C0E6775BAD2774C4"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Bound diagnostic details and report accurate counts; no broader quality or release acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "200-entry cap is not a serialized-byte, input, CPU or parser memory cap. Scanning and counting still cover the supplied input. Clients relying on diagnostics.length for total counts must use diagnosticCount instead.",
+    "Refinement clean continues to mean absence of observed errors, not absence of warnings. Count fields are additive; installed/deployed consumer compatibility is not independently qualified.",
+    "Author review only. Focused local subset build is not full package qualification; normal hosted checks required. No production deployment or paid model calls."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify exact-head normal hosted CI before ordinary owner-authorized merge."
+}

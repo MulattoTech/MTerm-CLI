@@ -124,18 +124,38 @@ export class SyntaxValidator {
         try {
           JSON.parse(content);
         } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : String(err);
-          const lineMatch = message.match(/line (\d+) column (\d+)/i);
+          // Runtime JSON errors may contain excerpts of the supplied document.
+          // Keep only a fixed diagnostic message and a recognized numeric location.
+          const detail = err instanceof SyntaxError ? err.message : '';
+          const location = / at position (\d+) \(line (\d+) column (\d+)\)$/.exec(detail);
           let line = 1;
           let column = 1;
-          if (lineMatch && lineMatch[1] && lineMatch[2]) {
-            line = parseInt(lineMatch[1], 10);
-            column = parseInt(lineMatch[2], 10);
+          if (location) {
+            const position = Number(location[1]);
+            const reportedLine = Number(location[2]);
+            const reportedColumn = Number(location[3]);
+            if (
+              Number.isSafeInteger(position) &&
+              position >= 0 &&
+              position <= content.length &&
+              Number.isSafeInteger(reportedLine) &&
+              reportedLine >= 1 &&
+              reportedLine <= content.length + 1 &&
+              Number.isSafeInteger(reportedColumn) &&
+              reportedColumn >= 1 &&
+              reportedColumn <= content.length + 1
+            ) {
+              line = reportedLine;
+              column = reportedColumn;
+            }
           }
           diagnostics.push({
             line,
             column,
-            message,
+            message:
+              detail === 'Unexpected end of JSON input'
+                ? 'Unexpected end of JSON input.'
+                : 'Invalid JSON syntax.',
             severity: 'error',
           });
         }

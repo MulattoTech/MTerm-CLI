@@ -12,7 +12,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { RootPolicy, ignored, privateName } from './policy.js';
 import { fail, cancelled, safeError, ToolError } from './errors.js';
-import { parseUnifiedDiff, applyHunks, createDiffPreview } from './editing/semantic-editor.js';
+import { parseUnifiedDiff, applyHunks, createDiffPreviewReport } from './editing/semantic-editor.js';
 import { SyntaxValidator } from './editing/syntax-validator.js';
 import { CodeFormatter } from './quality/formatter.js';
 import { CodeLinter } from './quality/linter.js';
@@ -726,7 +726,7 @@ export class FileService {
         hunksApplied: patchResult.hunksApplied,
         hunksTotal: patchResult.hunksTotal,
         syntaxValid,
-        diffPreview: createDiffPreview(a.path, current.text, patchResult.patchedText),
+        ...createDiffPreviewReport(a.path, current.text, patchResult.patchedText),
       };
     }
 

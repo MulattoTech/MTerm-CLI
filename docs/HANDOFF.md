@@ -1,3 +1,9 @@
+# Historical context-budget provenance - December 11, 2026
+
+PR #296 passed all six post-merge checks; PR #297 merged after six candidate successes at main 76ef53a38e1f4e7c049e82b7ee8c1bf3031b6c08. The follow-up adds totalBasis for the historical input-plus-reserve total independently of remaining capacity. Four new tests and the exact-key contract failed before the fix; all 14 focused tests pass after strict compilation. No dependency installation, provider calls, authorization, billing, quota or dispatch changes. Source-only, author review; normal hosted qualification pending. See docs/ai/changes/2026-12-11-context-budget-total-provenance.json.
+
+---
+
 # Unicode line-length diagnostic correctness - December 11, 2026
 
 PR #295 passed all six post-merge checks; PR #296 merged after all six candidate checks passed at main 259216a243cdb7772a8231a269636bb46f22c5c2. The scoped follow-up counts code points for the existing line-length warning and preserves one-based UTF-16 diagnostic columns. Two baseline assertions reproduced; 27/27 affected compiled tests passed including four new tests. Exact repository-formatted tested files transferred from the isolated fixture. ASCII behavior, URL exceptions, other diagnostics, authorization, dependency policy and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-unicode-line-length.json.

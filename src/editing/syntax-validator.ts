@@ -109,11 +109,35 @@ export class SyntaxValidator {
             sourceType: ['.cjs', '.cts'].includes(extension) ? 'commonjs' : 'module',
           });
         } catch (err: unknown) {
-          const location = (err as { loc?: { line?: number; column?: number } } | null)?.loc;
+          // Parser messages can contain source identifiers or excerpts.
+          // Return a fixed description and bounded numeric location instead.
+          const detail = err as { loc?: { line?: number; column?: number }; code?: unknown } | null;
+          const line = detail?.loc?.line;
+          const column = detail?.loc?.column;
+          const hasLocation =
+            typeof line === 'number' &&
+            Number.isSafeInteger(line) &&
+            line >= 1 &&
+            line <= content.length + 1 &&
+            typeof column === 'number' &&
+            Number.isSafeInteger(column) &&
+            column >= 0 &&
+            column <= content.length;
+          let message: string;
+          if (language === 'typescriptreact' || language === 'javascriptreact') {
+            message = 'TSX/JSX syntax validation is not supported by the built-in parser.';
+          } else if (language === 'typescript') {
+            message =
+              detail?.code === 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX'
+                ? 'TypeScript syntax is not supported by the built-in strip-only parser.'
+                : 'Invalid TypeScript syntax.';
+          } else {
+            message = 'Invalid JavaScript syntax.';
+          }
           diagnostics.push({
-            line: location?.line ?? 1,
-            column: (location?.column ?? 0) + 1,
-            message: err instanceof Error ? err.message : 'Language syntax was not verified.',
+            line: hasLocation ? line : 1,
+            column: hasLocation ? column + 1 : 1,
+            message,
             severity: 'error',
           });
         }

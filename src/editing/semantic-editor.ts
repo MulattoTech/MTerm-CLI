@@ -237,15 +237,42 @@ export function applyHunks(originalText: string, hunks: DiffHunk[]): PatchResult
   };
 }
 
-/**
- * Computes a simple unified diff between two text versions for preview.
- * Oversized previews are omitted entirely; the result is display text, not a patch.
- */
+export interface DiffPreviewReport {
+  diffPreview: string;
+  diffPreviewStatus: 'available' | 'omitted_limit' | 'line_endings_only';
+}
+
+/** Existing text-only preview interface. */
 export function createDiffPreview(filePath: string, oldText: string, newText: string): string {
+  return createDiffPreviewReport(filePath, oldText, newText).diffPreview;
+}
+
+/**
+ * Computes a bounded display preview and its explicit status.
+ * This is display text, not a reusable patch.
+ */
+export function createDiffPreviewReport(
+  filePath: string,
+  oldText: string,
+  newText: string,
+): DiffPreviewReport {
   const maxPreviewBytes = 64 * 1024;
-  const omitted = 'Diff preview omitted: exceeds the 65536-byte UTF-8 preview limit.';
+  const omitted: DiffPreviewReport = {
+    diffPreview: 'Diff preview omitted: exceeds the 65536-byte UTF-8 preview limit.',
+    diffPreviewStatus: 'omitted_limit',
+  };
   const oldLines = oldText.split(/\r?\n/);
   const newLines = newText.split(/\r?\n/);
+  if (
+    oldText !== newText &&
+    oldLines.length === newLines.length &&
+    oldLines.every((line, index) => line === newLines[index])
+  ) {
+    return {
+      diffPreview: 'Diff preview omitted: only LF/CRLF line endings changed.',
+      diffPreviewStatus: 'line_endings_only',
+    };
+  }
   const header = `--- a/${filePath}\n+++ b/${filePath}\n@@ -1,${oldLines.length} +1,${newLines.length} @@\n`;
 
   let previewBytes = Buffer.byteLength(header, 'utf8');
@@ -273,5 +300,5 @@ export function createDiffPreview(filePath: string, oldText: string, newText: st
     }
   }
 
-  return header + diffLines.join('\n');
+  return { diffPreview: header + diffLines.join('\n'), diffPreviewStatus: 'available' };
 }

@@ -1,3 +1,9 @@
+# Explicit diff preview status - December 11, 2026
+
+PR #292 passed all six post-merge checks; PR #293 merged after six candidate successes at main 8fb8a67605bc9d37c253304a611ae9710bec3fde. Follow-up exposes available, omitted_limit and line_endings_only display statuses; preserves ordinary preview text, the 64 KiB limit and existing patch/refinement admission. Five baseline assertions reproduced; 37/37 affected compiled tests passed including six new tests. Author review only; hosted checks pending. See docs/ai/changes/2026-12-11-diff-preview-status.json.
+
+---
+
 # Bounded display diff previews - December 11, 2026
 
 PR #291 passed all six post-merge checks; PR #292 merged after six candidate successes, main 5e86f7df1839a7a118d6a2441fce076a4f9be0a3. Follow-up bounds display-only diff previews to 65536 UTF-8 bytes and omits oversized previews explicitly. Four reproduced baseline failures corrected; 31/31 affected compiled local tests passed including five new tests. Small previews, parsing, patch application, refinement admission, file permissions, dependencies and production unchanged. This is not a total response or memory bound. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-bounded-diff-preview.json.

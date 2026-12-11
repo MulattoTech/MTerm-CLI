@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Module: MTerm-CLI single-pass patch, syntax and heuristic refinement
 import { SyntaxValidator } from '../editing/syntax-validator.js';
-import { parseUnifiedDiff, applyHunks, createDiffPreview } from '../editing/semantic-editor.js';
+import {
+  parseUnifiedDiff,
+  applyHunks,
+  createDiffPreviewReport,
+  type DiffPreviewReport,
+} from '../editing/semantic-editor.js';
 import { CodeFormatter } from './formatter.js';
 import { CodeLinter, type LintDiagnostic } from './linter.js';
 import type { TypeCheckDiagnostic } from './typecheck.js';
@@ -37,6 +42,7 @@ export interface RefinePipelineReport {
   lintOmittedDiagnosticCount: number | null;
   typeCheckDiagnostics: TypeCheckDiagnostic[];
   diffPreview?: string;
+  diffPreviewStatus?: DiffPreviewReport['diffPreviewStatus'];
   attemptsUsed: number;
   failureReason?: string;
 }
@@ -138,8 +144,8 @@ export class RefineEngine {
 
     attemptsUsed = 1;
     const changed = workingContent !== options.originalText;
-    const diffPreview = changed
-      ? createDiffPreview(options.path, options.originalText, workingContent)
+    const preview = changed
+      ? createDiffPreviewReport(options.path, options.originalText, workingContent)
       : undefined;
 
     return {
@@ -157,7 +163,8 @@ export class RefineEngine {
       lintDiagnosticCount,
       lintOmittedDiagnosticCount,
       typeCheckDiagnostics,
-      diffPreview,
+      diffPreview: preview?.diffPreview,
+      diffPreviewStatus: preview?.diffPreviewStatus,
       attemptsUsed,
       ...(typeCheckRequired
         ? {

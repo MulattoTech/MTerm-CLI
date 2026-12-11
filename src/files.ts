@@ -779,7 +779,7 @@ export class FileService {
     }
     return {
       path: current.path,
-      formatted: true,
+      formatted: engine !== 'builtin-preserve',
       changed,
       originalBytes: current.bytes,
       formattedBytes: Buffer.byteLength(formattedText, 'utf8'),

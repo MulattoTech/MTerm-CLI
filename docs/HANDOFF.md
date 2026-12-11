@@ -1,3 +1,9 @@
+# Formatter preservation reporting - December 10, 2026 local
+
+PR #284 is merged into main at 5487ef058da511622742a774b1c5aecf19c094c6; all six candidate and six post-merge hosted jobs passed. The new scoped F39 correction distinguishes built-in preservation from formatting in FileService and refinement reports. Two reproduced reporting failures corrected; 17/17 affected compiled local tests pass. Existing normalization, write admission and compiler permissions unchanged. Local tests used exact original locked Acorn/Zod registry-only dependencies with unchanged admission policy. Normal hosted CI pending on this scoped correction. See docs/ai/changes/2026-12-10-formatter-preservation-reporting.json.
+
+---
+
 # Next generation modernization independent review follow-up — December 10, 2026 UTC
 
 Separate GPT-6.2 conversation partial static review of `71befdca5bcaf7a43216eef7a3e73785c1b152d2` received, verdict BLOCKED (report SHA256 C1B5902A0CA89F91AEC8B4EE016CDBCC7A54839A731B14F3E1AB3FE8EF718559). F01/F21/F23/F28 bounded read projections now reject malformed oversized stored metadata before returning full field bytes to the decoder, with existing scopes, schema and insertion rules unchanged. Seven baseline projection assertions failed and all seven passed corrected; 125/125 affected continuity cases, one new suffix case passed (126 fresh, 123 prior unaffected cases retained). README clarifies UTF-8 storage-byte assumptions, caller admission, disk/crash limits and inherited case-sensitive `.ts` applicability. Existing stagesPassed semantics already documented. No refinement code change or compiler authorization; no host DB admission. Full package, hosted/deployed qualification, installed client compatibility, independent review of the new head and final merge exclusion remain outstanding. See `docs/ai/changes/2026-12-10-ngm-review-bounded-metadata-reads.json`.

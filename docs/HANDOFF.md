@@ -1,3 +1,9 @@
+# Formatter line-ending correctness - December 10, 2026 local
+
+PR #285 merged after six exact-head hosted jobs passed; main 6d582ea6ed7aef8c2e54c72a72cd2684aea446f6, actual main CI tracked separately. Follow-up correction counts all LF/CRLF line endings correctly, preserving the LF tie preference. Two reproduced mixed-ending failures corrected; 20/20 affected compiled local tests passed including three new tests. Existing safe preservation, write admission, authorization, dependency policy and production unchanged. Full hosted CI pending for this scoped correction. See docs/ai/changes/2026-12-10-formatter-line-endings.json.
+
+---
+
 # Formatter preservation reporting - December 10, 2026 local
 
 PR #284 is merged into main at 5487ef058da511622742a774b1c5aecf19c094c6; all six candidate and six post-merge hosted jobs passed. The new scoped F39 correction distinguishes built-in preservation from formatting in FileService and refinement reports. Two reproduced reporting failures corrected; 17/17 affected compiled local tests pass. Existing normalization, write admission and compiler permissions unchanged. Local tests used exact original locked Acorn/Zod registry-only dependencies with unchanged admission policy. Normal hosted CI pending on this scoped correction. See docs/ai/changes/2026-12-10-formatter-preservation-reporting.json.

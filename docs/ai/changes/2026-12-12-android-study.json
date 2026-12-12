@@ -1,0 +1,73 @@
+{
+  "change_id": "2026-12-12-android-study",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "provenance": "Self-reported. Local Luna review of the original three commit ranges and dependencies.",
+  "updated_at": "2026-12-12T20:20:55.102Z",
+  "base_sha": "432539555e5a3d97bd0052002589f947fc65491f",
+  "requirements": [
+    "CLI-264",
+    "CLI-265",
+    "CLI-287",
+    "CLI-288",
+    "CLI-293"
+  ],
+  "files": [
+    "experiments/android-study/.gitignore",
+    "experiments/android-study/checks.py",
+    "experiments/android-study/fixture.json",
+    "experiments/android-study/observe.mjs",
+    "experiments/android-study/observe.test.mjs",
+    "experiments/android-study/README.md",
+    "experiments/android-study/reference.test.mjs",
+    "experiments/android-study/research.py",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-12-android-study.json"
+  ],
+  "decisions": [
+    "Preserve three implementation branches with exact base and tip IDs. Keep the optional observer and replay importer separate from the installed runtime.",
+    "Use synthetic fixtures and explicit local device configuration. Do not publish local profiles, recordings or data snapshots."
+  ],
+  "tests": [
+    {
+      "command": "node --test observe.test.mjs reference.test.mjs",
+      "result": "PASS 10/10 on Windows, Node 24.24.0 in experiments/android-study. Included command allowlist and bounded invocation checks."
+    },
+    {
+      "command": "python -B -m unittest checks",
+      "result": "PASS 5/5 on Windows, Python 3.12.10 in experiments/android-study. Included malformed input, local import and excluded personal fields."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Optional archival study only. No new installed MCP capability or release evidence."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Optional archival study only. No new installed MCP capability or release evidence."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Optional archival study only. No new installed MCP capability or release evidence."
+    },
+    {
+      "id": "CLI-288",
+      "stage_change": false,
+      "reason": "Optional archival study only. No new installed MCP capability or release evidence."
+    },
+    {
+      "id": "CLI-293",
+      "stage_change": false,
+      "reason": "Optional archival study only. No new installed MCP capability or release evidence."
+    }
+  ],
+  "limitations": [
+    "No device access or hosted client tests for the portable study. Layout-specific signals are uncertain. Private evidence remains local."
+  ],
+  "next_unverified_action": "If revisited, verify the portable observer against an authorized test instance before relying on any labels."
+}

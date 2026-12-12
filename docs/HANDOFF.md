@@ -1,3 +1,7 @@
+# Android preview archive — 12 December 2026
+
+Use the [cross-repository recovery guide](../experiments/android-study/README.md) for the three implementation branches, original commit ranges and verification steps. The optional study adds a read-only observer and local replay analysis with synthetic tests. Its device path has not been requalified after making the study portable. No installed runtime or roadmap stage changed. Keep private inputs outside Git. See the [archive change record](ai/changes/2026-12-12-android-study.json).
+
 # Android MCP preview — 12 December 2026
 
 Local Android-only implementation for the owner's request. Base a5d32486dc1cb18cb077aa42622599332b2ff3cc. See [setup, limits and acceptance](ANDROID.md) and [the change record](ai/changes/2026-12-12-android-control.json). A separate MTechLabs-Access local branch integrates manager and dashboard controls. Satelligence has a separate local adapter. Grants are off by default in the manager. Individual stdio hosts require explicit startup flags. Roll back by omitting the Android startup arguments.

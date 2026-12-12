@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2026-12-12-android-control; optional scoped Android integration.
 // Modified: 2026-11-09-managed-process-budgets; preserve selected budgets through managed setup.
 // Modified: 2026-11-08-aug012-resource-budgets; explicit immutable startup budgets and no silent registration downgrade.
 // Modified: 2026-11-07-aug001-pack-boundary; explicit local pack registration and execution grants.
@@ -20,12 +21,15 @@ export function parseHost(args: string[]) {
     compatDesktopCommander = false,
     allowConfigWrite = false;
   let compatConfig: string | undefined;
+  let androidProfile: string | undefined;
+  let allowAndroidControl = false;
   let packRegistry: string | undefined;
   let processBudget: ProcessBudget | undefined;
   let isolationPolicy: IsolationPolicy | undefined;
   for (let i = 0; i < args.length; i++) {
     const option = args[i];
     if (
+      option === '--android-profile' ||
       option === '--root' ||
       option === '--compat-config' ||
       option === '--allow-shell' ||
@@ -37,7 +41,11 @@ export function parseHost(args: string[]) {
       const value = args[++i];
       if (!value || value.startsWith('--')) fail('USAGE', option + ' requires a value.');
       if (option === '--root') roots.push(path.resolve(value));
-      else if (option === '--compat-config') {
+      else if (option === '--android-profile') {
+        if (androidProfile || !path.isAbsolute(value))
+          fail('USAGE', 'Provide one absolute Android profile path.');
+        androidProfile = value;
+      } else if (option === '--compat-config') {
         if (compatConfig || !path.isAbsolute(value))
           fail('USAGE', '--compat-config requires one absolute file path.');
         compatConfig = path.resolve(value);
@@ -72,6 +80,7 @@ export function parseHost(args: string[]) {
       } else allowedShells.push(value);
     } else if (option === '--stdio') stdio = true;
     else if (option === '--allow-write') allowWrite = true;
+    else if (option === '--allow-android-control') allowAndroidControl = true;
     else if (option === '--allow-exec') allowExec = true;
     else if (option === '--allow-isolated-exec') allowIsolatedExec = true;
     else if (option === '--compat-desktop-commander') compatDesktopCommander = true;
@@ -88,7 +97,14 @@ export function parseHost(args: string[]) {
     fail('USAGE', 'At most sixteen --allow-pack grants require an explicit --pack-registry.');
   if (allowIsolatedExec && !isolationPolicy)
     fail('USAGE', '--allow-isolated-exec requires an explicit --isolation-policy.');
+  if (allowAndroidControl && !androidProfile) fail('USAGE', 'Control requires --android-profile.');
+  if (
+    androidProfile &&
+    (allowWrite || allowExec || allowIsolatedExec || compatDesktopCommander || packRegistry)
+  )
+    fail('USAGE', 'Use a dedicated Android host without file writes, execution or compatibility tools.');
   return {
+    ...(androidProfile ? { androidProfile, allowAndroidControl } : {}),
     root: roots[0]!,
     roots,
     allowWrite,
@@ -106,7 +122,7 @@ export function parseHost(args: string[]) {
 }
 
 function help() {
-  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack).\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
+  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\n  mterm-cli android inspect ABS_ADB SERIAL PACKAGE [X,Y ...]\nOptional Android: --android-profile ABS_FILE [--allow-android-control]. See docs/ANDROID.md.\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack).\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
 }
 async function doctor(args: string[]) {
   const { settings } = await import('./config.js');
@@ -185,6 +201,10 @@ export async function main(args: string[]): Promise<number> {
     let rest = args.length === 0 ? [] : args.slice(1);
     if (args[0] === 'run' && rest[0] === '--') rest = rest.slice(1);
     return (await import('./codex.js')).launchCodex(rest);
+  }
+  if (args[0] === 'android' && args[1] === 'inspect') {
+    console.log(JSON.stringify(await (await import('./android.js')).androidInspect(args.slice(2))));
+    return 0;
   }
   if (args[0] === 'mcp') {
     const options = parseHost(args.slice(1));
@@ -268,6 +288,11 @@ export async function main(args: string[]): Promise<number> {
       return 0;
     }
     const opts = parseHost(['--stdio', ...host]);
+    if (opts.androidProfile)
+      fail(
+        'USAGE',
+        'Use explicit Android stdio arguments. Managed setup does not preserve Android profiles.',
+      );
     if (opts.isolationPolicy || opts.allowIsolatedExec)
       fail(
         'USAGE',

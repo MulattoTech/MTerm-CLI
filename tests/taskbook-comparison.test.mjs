@@ -218,3 +218,72 @@ test('independent reference changes and partial observation differences retain t
   assert.deepEqual(r.decisions, [{ id: id(20), change: 'unchanged' }]);
   assert.equal(r.manualReviewRequired, true);
 });
+
+test('matching snapshots retain explicit empty staleness reasons', () => {
+  const r = compare();
+  assert.equal(r.beforeFreshness, 'matching_observation');
+  assert.equal(r.afterFreshness, 'matching_observation');
+  assert.deepEqual(r.beforeStaleReasons, []);
+  assert.deepEqual(r.afterStaleReasons, []);
+});
+
+test('unchanged historical snapshots retain each mismatch against the supplied current context', () => {
+  for (const [patch, reasons] of [
+    [{ sourceRevision: 'd'.repeat(40) }, ['source_revision_changed']],
+    [{ stateSha256: 'e'.repeat(64) }, ['state_digest_changed']],
+    [
+      { sourceRevision: 'd'.repeat(40), stateSha256: 'e'.repeat(64) },
+      ['source_revision_changed', 'state_digest_changed'],
+    ],
+  ]) {
+    const r = compare(source(), source({ recordedAt: b }), { ...ctx, ...patch });
+    assert.equal(r.beforeFreshness, 'stale');
+    assert.equal(r.afterFreshness, 'stale');
+    assert.equal(r.sourceRevisionChanged, false);
+    assert.equal(r.stateDigestChanged, false);
+    assert.deepEqual(r.beforeStaleReasons, reasons);
+    assert.deepEqual(r.afterStaleReasons, reasons);
+    assert.equal(r.manualReviewRequired, true);
+  }
+});
+
+test('each snapshot reports its own mismatch reasons independently of between-snapshot changes', () => {
+  const later = source({
+    recordedAt: b,
+    sourceRevision: 'd'.repeat(40),
+    stateSha256: 'e'.repeat(64),
+    checkpoints: [],
+    decisions: [],
+  });
+  const r = compare(source(), later, { ...ctx, sourceRevision: later.sourceRevision });
+  assert.equal(r.beforeFreshness, 'stale');
+  assert.equal(r.afterFreshness, 'stale');
+  assert.deepEqual(r.beforeStaleReasons, ['source_revision_changed']);
+  assert.deepEqual(r.afterStaleReasons, ['state_digest_changed']);
+  assert.equal(r.sourceRevisionChanged, true);
+  assert.equal(r.stateDigestChanged, true);
+  const matchingAfter = compare(source(), later, {
+    ...ctx,
+    sourceRevision: later.sourceRevision,
+    stateSha256: later.stateSha256,
+  });
+  assert.deepEqual(matchingAfter.beforeStaleReasons, ['source_revision_changed', 'state_digest_changed']);
+  assert.deepEqual(matchingAfter.afterStaleReasons, []);
+  assert.equal(matchingAfter.afterFreshness, 'matching_observation');
+});
+
+test('freshness reason reporting does not suppress reference conflicts or manual review', () => {
+  const r = compare(
+    source({ checkpoints: [task(10, 1010)] }),
+    source({ recordedAt: b, checkpoints: [task(11, 1010)] }),
+    { ...ctx, stateSha256: 'e'.repeat(64) },
+  );
+  assert.deepEqual(r.beforeStaleReasons, ['state_digest_changed']);
+  assert.deepEqual(r.afterStaleReasons, ['state_digest_changed']);
+  assert.deepEqual(r.tasks, [
+    { id: id(10), change: 'conflicting_reference' },
+    { id: id(11), change: 'conflicting_reference' },
+  ]);
+  assert.equal(r.coverage, 'partial_observations_only');
+  assert.equal(r.manualReviewRequired, true);
+});

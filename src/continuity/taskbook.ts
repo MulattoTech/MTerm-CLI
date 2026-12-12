@@ -316,11 +316,25 @@ export function compareTaskbookSnapshots(
   ): TaskbookReferenceChange[] {
     const l = new Map(left.map((item) => [key(item), item]));
     const r = new Map(right.map((item) => [key(item), item]));
+    // An immutable reference must remain associated with the same record key.
+    // Each snapshot has unique keys and references; compare their associations
+    // across snapshots as well as the rows for any individual key.
+    const leftReferences = new Map(left.map((item) => [immutableId(item), key(item)]));
+    const conflictingKeys = new Set<string>();
+    for (const item of right) {
+      const previousKey = leftReferences.get(immutableId(item));
+      const currentKey = key(item);
+      if (previousKey !== undefined && previousKey !== currentKey) {
+        conflictingKeys.add(previousKey);
+        conflictingKeys.add(currentKey);
+      }
+    }
     return [...new Set([...l.keys(), ...r.keys()])].sort(compare).map((id) => {
       const x = l.get(id),
         y = r.get(id);
-      const change =
-        x === undefined
+      const change = conflictingKeys.has(id)
+        ? 'conflicting_reference'
+        : x === undefined
           ? 'only_after'
           : y === undefined
             ? 'only_before'

@@ -37,3 +37,6 @@ Phases 3–6: not started.
 - Temporary manifests in worktree Git metadata directory replaced only the SDK URL with file:./sdk.tgz (verified archive); npm ci --ignore-scripts --offline exited 0, 20 packages installed. Copied installed tree into empty ordinary campaign node_modules; no shared junction. npm ls --all exited 0 in both stage and checkout; other-platform optional TypeScript packages absent as expected. Offline install reported zero vulnerabilities; not fresh online audit evidence.
 - Committed package.json, package-lock.json and npm-shrinkwrap.json unchanged. Typecheck exit 0; build:code exit 0; preliminary Orca static tests 2/2 pass. Full build exit 1 at roadmap:check: stale roadmap review; no gate bypass or full build pass claimed.
 - Next: review affected roadmap IDs/evidence, restore roadmap gate, then behavioral and MCP protocol qualification. Phase 2 remains candidate only. No production changes, worker launches or paid inference.
+
+## Roadmap recovery continuation
+- Review 2026-12-17-orca-observe-roadmap covers CLI-064/197/259/265/276/285/287/288/293 with no stage credit. Supported review/render/check and full npm run build passed under Node 24.21.0. Roadmap remains 29.36%, 300 requirements, 45 blocked. Static tests 2/2 passed; behavioral and MCP protocol qualification remain pending. No production changes, workers or paid inference.

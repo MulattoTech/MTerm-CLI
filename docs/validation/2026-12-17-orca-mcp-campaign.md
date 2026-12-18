@@ -30,3 +30,10 @@ Phases 3–6: not started.
 2. Add behavioral tests with a fake Orca executable, prove bounded stdout, JSON validation, timeout, nonzero exit, no side effects and no shell command injection.
 3. Audit `mcp.ts` native registration and choose an independently authorized read-only registration path; implement targeted MCP protocol tests after test dependencies work.
 4. Continue verification of production gateway/plugin owners independently before promotion. No production changes authorized by this checkpoint.
+## Dependency qualification continuation — 2026-12-17
+
+- Starting HEAD a242434ff77b95f2ae3ec12d8927d177e61a0f8b; clean checkout. Actual SDK SHA-256 fe2a319a6c282893d657479a67c821a62addd947e4277964b8db653762c77692 and SHA-512 matched provenance, package-lock and npm-shrinkwrap.
+- Node 24.21.0 located in retained npm cache; npm CLI 12.1.0 under that runtime. Direct offline ci rejected remote SDK with EALLOWREMOTE, as expected. Policy allow-remote=none, strict-ssl=true, audit=true retained.
+- Temporary manifests in worktree Git metadata directory replaced only the SDK URL with file:./sdk.tgz (verified archive); npm ci --ignore-scripts --offline exited 0, 20 packages installed. Copied installed tree into empty ordinary campaign node_modules; no shared junction. npm ls --all exited 0 in both stage and checkout; other-platform optional TypeScript packages absent as expected. Offline install reported zero vulnerabilities; not fresh online audit evidence.
+- Committed package.json, package-lock.json and npm-shrinkwrap.json unchanged. Typecheck exit 0; build:code exit 0; preliminary Orca static tests 2/2 pass. Full build exit 1 at roadmap:check: stale roadmap review; no gate bypass or full build pass claimed.
+- Next: review affected roadmap IDs/evidence, restore roadmap gate, then behavioral and MCP protocol qualification. Phase 2 remains candidate only. No production changes, worker launches or paid inference.

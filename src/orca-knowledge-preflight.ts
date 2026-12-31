@@ -110,7 +110,120 @@ export async function knowledgePreflight(rootPath: string, pin: string, version:
   if (Buffer.byteLength(encoded) > 1500) fail('KNOWLEDGE_LIMIT', 'Procedure exceeds bounded response.');
   return encoded;
 }
+type GateOptions = {
+  root: string;
+  pin: string;
+  version: string;
+  topic: string;
+  family?: string;
+  enabled?: string;
+  session?: string;
+  fast?: string;
+  mode?: string;
+  offpeakStart?: string;
+  offpeakEnd?: string;
+};
+type GateResult =
+  { decision: 'skip'; reason: string } | { decision: 'inject'; reason: string; packet: string };
+const skip = (reason: string): GateResult => ({ decision: 'skip', reason });
+const families = new Set(['codex', 'claude', 'antigravity', 'dsh']);
+const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/;
+export async function knowledgeGate(o: GateOptions, now = Date.now()): Promise<GateResult> {
+  if (o.enabled !== 'on') return skip('disabled');
+  if (o.session !== 'new') return skip('existing-or-unverified-session');
+  if (o.fast !== 'off') return skip('fast-not-confirmed-off');
+  if (o.mode !== 'canary') return skip('production-hold');
+  if (!o.family || !families.has(o.family) || !topics.has(o.topic)) return skip('unqualified-lane');
+  if (o.family === 'codex' && o.topic === 'workspace.retention') return skip('performance-regression');
+  if (o.family === 'dsh') {
+    const start = o.offpeakStart,
+      end = o.offpeakEnd;
+    if (!start || !end || !timestamp.test(start) || !timestamp.test(end)) return skip('offpeak-unconfirmed');
+    const a = Date.parse(start),
+      b = Date.parse(end);
+    if (
+      !Number.isFinite(a) ||
+      !Number.isFinite(b) ||
+      !Number.isFinite(now) ||
+      b <= a ||
+      now < a ||
+      b - now < 120_000
+    )
+      return skip('outside-confirmed-offpeak');
+  }
+  if (!path.isAbsolute(o.root) || !hex.test(o.pin) || !/^\d+\.\d+\.\d+$/.test(o.version))
+    fail('USAGE', 'Require absolute root, pinned manifest and version.');
+  const root = await fs.realpath(o.root);
+  const bytes = await bounded(root, 'PUBLIC-MANIFEST.json', 2_000_000);
+  if (hash(bytes) !== o.pin) fail('KNOWLEDGE_INTEGRITY', 'Pinned public manifest mismatch.');
+  const manifest = object(parse(bytes));
+  const rel = 'operational/v2/promotion-matrix.json';
+  const matrixBytes = await bounded(root, rel, 32_000);
+  if (!Object.hasOwn(manifest, rel) || hash(matrixBytes) !== manifest[rel])
+    fail('KNOWLEDGE_INTEGRITY', 'Promotion matrix integrity mismatch.');
+  const matrix = object(parse(matrixBytes));
+  if (
+    matrix.schemaVersion !== 1 ||
+    matrix.version !== o.version ||
+    matrix.production !== 'hold' ||
+    matrix.default !== 'no automatic injection'
+  )
+    fail('KNOWLEDGE_FORMAT', 'Unrecognized promotion policy.');
+  const lanes = object(matrix.familyTopic);
+  if (!Object.hasOwn(lanes, o.family)) return skip('unqualified-lane');
+  const lane = object(lanes[o.family]);
+  if (!Object.hasOwn(lane, o.topic) || lane[o.topic] !== 'next-canary-only') return skip('unqualified-lane');
+  const packet = await knowledgePreflight(root, o.pin, o.version, o.topic);
+  return { decision: 'inject', reason: 'matrix-qualified-canary', packet };
+}
+// Pure preparation only. The caller must establish the actual launch boundary and Fast state.
+export async function prepareKnowledgeSpec(task: string, options: GateOptions): Promise<string> {
+  const result = await knowledgeGate(options);
+  return result.decision === 'inject'
+    ? task + '\n\nOrca reference (not authorization):\n' + result.packet
+    : task;
+}
+async function gateMain(args: string[]): Promise<number> {
+  const allowed = new Set([
+    '--root',
+    '--manifest-sha256',
+    '--version',
+    '--topic',
+    '--family',
+    '--enabled',
+    '--session',
+    '--fast',
+    '--mode',
+    '--offpeak-start',
+    '--offpeak-end',
+  ]);
+  const values = new Map<string, string>();
+  if (args.length % 2 !== 0) fail('USAGE', 'Invalid gate arguments.');
+  for (let i = 0; i < args.length; i += 2) {
+    const key = args[i]!,
+      value = args[i + 1]!;
+    if (!allowed.has(key) || values.has(key) || !value || value.startsWith('--'))
+      fail('USAGE', 'Invalid gate arguments.');
+    values.set(key, value);
+  }
+  const result = await knowledgeGate({
+    root: values.get('--root') || '',
+    pin: values.get('--manifest-sha256') || '',
+    version: values.get('--version') || '',
+    topic: values.get('--topic') || '',
+    family: values.get('--family'),
+    enabled: values.get('--enabled'),
+    session: values.get('--session'),
+    fast: values.get('--fast'),
+    mode: values.get('--mode'),
+    offpeakStart: values.get('--offpeak-start'),
+    offpeakEnd: values.get('--offpeak-end'),
+  });
+  console.log(JSON.stringify(result));
+  return 0;
+}
 export async function knowledgeMain(args: string[]): Promise<number> {
+  if (args[0] === 'gate') return gateMain(args.slice(1));
   if (args.length !== 9 || args[0] !== 'preflight')
     fail(
       'USAGE',

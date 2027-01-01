@@ -387,6 +387,15 @@ test('code answers from the working tree, including files not added yet', async 
     const start = await read('want=pkg/long.py', 'max=3000');
     assert.match(start, /^== pkg\/long\.py:1-\d+ of 957 lines/);
     assert.match(start, /\[not shown: \d+-957; ask with about="words"/);
+
+    // A huge definition is cut, but not who uses it.
+    await fs.writeFile(
+      path.join(work, 'pkg', 'huge.py'),
+      `def huge(x):\n${'    x += 1\n'.repeat(400)}    return x\n\ndef small():\n    return huge(1)\n`,
+    );
+    const huge = await read('want=huge', 'max=2500');
+    assert.match(huge, /\[cut; "pkg\/huge\.py:\d+-402" shows the rest\]/);
+    assert.match(huge, /huge is used in 1 source and 0 test files\n {2}pkg\/huge\.py: small 405/);
   } finally {
     await fs.rm(work, { recursive: true, force: true });
   }

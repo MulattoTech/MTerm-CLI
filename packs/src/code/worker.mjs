@@ -102,11 +102,14 @@ async function named(top, wanted, globs, budget, seen) {
   if (!defs.length) return found(top, dotted.length > 1 ? wanted : name, globs, budget);
   const real = defs.filter((x) => !TEST.test(x.f));
   const listed = real.length ? real : defs;
+  // Who uses it is asked as often as what it does, so a long definition must not crowd that out.
+  const bodies = new Budget(Math.max(400, budget.left - 1500));
   for (const [i, { f, d, lines, owner }] of listed.slice(0, 8).entries()) {
     const title = `== ${f}:${d.start + 1}-${d.end + 1} ${name}${owner ? ` in ${owner.name}` : ''}`;
-    if (i < (listed.length > 3 ? 1 : 3)) block(budget, seen, f, lines, d.start, d.end, title, 600);
-    else budget.add(`${title}\n  ${signature(lines, d)}`);
+    if (i < (listed.length > 3 ? 1 : 3)) block(bodies, seen, f, lines, d.start, d.end, title, 120);
+    else bodies.add(`${title}\n  ${signature(lines, d)}`);
   }
+  budget.note(bodies.toString());
   if (listed.length > 8) budget.note(`[${listed.length - 8} more definitions]`);
 
   const isDef = (h) => defs.some((x) => x.f === h.file && (x.d.line ?? x.d.start) + 1 === h.line);

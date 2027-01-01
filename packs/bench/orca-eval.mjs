@@ -1,24 +1,30 @@
 // SPDX-License-Identifier: MIT
-// Does the orca pack answer real questions, and does it stay silent when it should? Usage: node packs/bench/orca-eval.mjs DIST [QUESTIONS.json] [show]
+// Does the orca pack lead with the right answer, offer a choice, or stay silent? A wrong lead is the worst outcome.
+// Usage: node packs/bench/orca-eval.mjs DIST QUESTIONS.json...
 import fs from 'node:fs';
-import path from 'node:path';
 import { direct } from './direct.mjs';
-const list = JSON.parse(
-  fs.readFileSync(
-    path.resolve(process.argv[3] ?? path.join(import.meta.dirname, 'orca-questions.json')),
-    'utf8',
-  ),
-);
-let right = 0;
-let chars = 0;
-for (const { q, want } of list) {
-  const { text } = await direct(process.argv[2], 'orca', 'help', { q });
-  const silent = text.includes('No good match');
-  const ok = want === null ? silent : !silent && new RegExp(want, 's').test(text);
-  const cited = silent || /source: /.test(text);
-  if (ok && cited) right++;
-  chars += text.length;
-  if (!ok || !cited || process.argv[4])
-    console.log(`${ok ? 'ok  ' : 'MISS'} ${q}\n${text.slice(0, process.argv[4] ? 300 : 500)}\n`);
+for (const file of process.argv.slice(3)) {
+  const list = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const results = await Promise.all(
+    list.map(async ({ q, want }) => {
+      const { text } = await direct(process.argv[2], 'orca', 'help', { q });
+      const body = text.slice(text.indexOf('\n') + 1);
+      const fits = want !== null && new RegExp(want).test(body);
+      const silent = body.startsWith('No good match');
+      const choice = body.startsWith('Not sure');
+      // The answer itself ends where the runners-up begin.
+      const lead = body.split('\nNot it?')[0];
+      if (silent) return [want === null ? 'right' : 'silent', q, text];
+      if (want === null) return [choice ? 'choice' : 'WRONG', q, text];
+      if (choice) return [fits ? 'choice' : 'silent', q, text];
+      return [new RegExp(want).test(lead) ? 'right' : 'WRONG', q, text];
+    }),
+  );
+  const count = (k) => results.filter((r) => r[0] === k).length;
+  for (const [k, q, text] of results)
+    if (k !== 'right') console.log(`${k} ${q}: ${text.split('\n').slice(1, 3).join(' / ').slice(0, 150)}`);
+  const size = Math.round(results.reduce((n, r) => n + r[2].length, 0) / results.length);
+  console.log(
+    `${file.split('/').pop()}: ${count('right')} right, ${count('choice')} right among a few, ${count('silent')} no answer, ${count('WRONG')} wrong, of ${list.length}; ${size} characters on average\n`,
+  );
 }
-console.log(`${right} of ${list.length} right, ${Math.round(chars / list.length)} characters on average`);

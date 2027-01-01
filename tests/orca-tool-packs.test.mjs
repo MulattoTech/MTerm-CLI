@@ -637,7 +637,7 @@ test('the committed examples are what the build writes, with the paths left open
       .reduce((t, [from, to]) => t.replaceAll(json(from), to), text)
       .replaceAll('\\\\', '/');
   for (const job of Object.keys(EXPECTED))
-    for (const kind of ['mcp.json', 'codex.toml']) {
+    for (const kind of ['mcp.json', 'codex.toml', 'dsh.yml']) {
       const built = open(await fs.readFile(path.join(dir, 'clients', `${job}.${kind}`), 'utf8'));
       const example = path.join(repo, 'packs', 'examples', `${job}.${kind}`);
       if (process.env.UPDATE_PACK_EXAMPLES) await fs.writeFile(example, built);

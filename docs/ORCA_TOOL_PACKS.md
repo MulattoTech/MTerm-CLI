@@ -35,7 +35,7 @@ claude --strict-mcp-config --mcp-config ABS_DIR/clients/review.mcp.json --allowe
 ABS_DIR/mterm-pack pr-review bundle repo=OWNER/REPO pr=12
 ```
 
-For Codex, add `clients/review.codex.toml` to the worker's own config. Agents without MCP can use the launcher from any shell.
+For Codex, add `clients/review.codex.toml` to the worker's own config. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
 
 `--packs-only` starts an MCP host that lists only the allowed packs' tools and answers in plain text. It cannot be combined with the native tool options. `mterm-cli packs call` runs one tool from a shell with the same pins and approval as the host.
 
@@ -72,6 +72,6 @@ The `orca` pack answered 36 of 36 questions it was tuned on and 23 of 27 it was 
 
 Six tools add about 1,000 tokens to every turn; the 53 native tools add about 16,000.
 
-Not measured: tokens, time and quality of finished jobs in Orca. Not tested: providers other than Claude Code and Codex.
+Not measured: tokens, time and quality of finished jobs in Orca. Claude Code was started with all four job files and Codex with two. DeepSeek Harness accepts its file but has not been started with it. Other clients are not tested.
 
 To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/bench/count-tokens.py` and `packs/bench/orca-eval.mjs`.

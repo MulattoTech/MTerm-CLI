@@ -112,6 +112,21 @@ for (const [job, packs] of Object.entries(JOBS)) {
       '',
     ].join('\n'),
   );
+  // dsh --patch FILE adds the server to any profile. JSON strings are valid YAML.
+  fs.writeFileSync(
+    path.join(clients, `${job}.dsh.yml`),
+    [
+      '- insert:',
+      '    - id: mcp-mterm',
+      "      name: '@deepseek-ai/dsh-mcp-client'",
+      '      config:',
+      '        serverName: mterm',
+      '        transport: stdio',
+      `        command: ${toml(process.execPath)}`,
+      `        args: [${args.map(toml).join(', ')}]`,
+      '',
+    ].join('\n'),
+  );
 }
 // The same tools from any shell, for agents without MCP: mterm-pack code symbol dir=. name=create_app
 const callArgs = ['packs', 'call', '--registry', registryPath, '--allow-exec'];

@@ -20,8 +20,12 @@ const cats=[
  ['file read',/Get-Content|\bcat\s|\bsed\s+-n|\bhead\s|\btail\s|\bgc\s|ReadAllText|read_text/i],
  ['git other',/\bgit\s/i],
 ];
-const st={};const tok={};let sessions=0,calls=0;const big={};
+const detail=process.argv[7];const dt={};const split={worker:{},lead:{}};const st={};const tok={};let sessions=0,calls=0;const big={};
 const add=(c,n,carry)=>{const s=st[c]??={n:0,chars:0,carry:0,over4k:0};s.n++;s.chars+=n;s.carry+=n*carry;if(n>16000)s.over4k++};
+const shape=[];
+function norm(a,cat){let x=a.replace(/\\\\/g,'\\').replace(/\\"/g,'"').replace(/\\n/g,' ; ');
+ if(cat.startsWith('orca')){const m=[...x.matchAll(/orca(?:-cli-reference[\w.-]*|[\w.]*(?:\.exe|\.cmd)?["'`]?(?:\s+[a-z][a-z-]{2,}){0,3}(?:\s+--(?:help|full|json|section|topic))*)|[\w-]+[\\/](?:SKILL|[\w-]+)\.md/gi)].map(m=>m[0].toLowerCase().replace(/["'`]/g,'').slice(0,60));return [...new Set(m)].slice(0,3).join(' + ')||'?'}
+ x=x.replace(/^\s*\{?"?(cmd|command|script)"?:\s*"?/,'');const m=x.match(/^[\s;&$({\["']*([\w.:\\/-]+)(?:\s+([a-z-]+))?/i);return m?(m[1].split(/[\\/]/).pop()+' '+(m[2]??'')).slice(0,50):'?'}
 const txt=o=>typeof o==='string'?o:Array.isArray(o)?o.map(x=>x.text??(x.type==='image'?'':JSON.stringify(x))).join(''):o==null?'':JSON.stringify(o);
 for(const [f,size] of mine){
  const pend=new Map(),outs=[];let turn=0,match=!filter,head=0;
@@ -46,7 +50,10 @@ for(const [f,size] of mine){
   if(/^(Read|Grep|Glob|Edit|Write|apply_patch|TodoWrite|update_plan|Skill|ToolSearch|Agent|Task)$/.test(name))c='tool:'+name;
   else if(/^(exec_command|shell|shell_command|Bash|PowerShell|exec|local_shell|container.exec|run_command)$/i.test(name)){c=(cats.find(([,r])=>r.test(a.replace(/\\"/g,'"'))))?.[0]??'shell other'}
   else if(/write_stdin|BashOutput|wait/.test(name))c='poll output';else c='other:'+name.slice(0,40);
-  add(c,n,Math.max(0,turn-t));}
+  add(c,n,Math.max(0,turn-t));
+  const w=split[turn>150?'lead':'worker'];const q=w[c]??=[0,0];q[0]++;q[1]+=n;
+  if(detail&&c===detail){const k=norm(a,detail);const d=dt[k]??=[0,0,0];d[0]++;d[1]+=n;d[2]+=n*Math.max(0,turn-t);}}
+ if(!detail)shape.push([turn,outs.length]);
 }
 const t=Object.values(tok).reduce((a,x)=>{a.input+=x[1]||0;a.cached+=x[2]||0;a.output+=x[3]||0;a.turns+=x[4]||0;return a},{input:0,cached:0,output:0,turns:0});
-console.log(JSON.stringify({files:mine.length,sessions,calls,tokens:t,st}));
+console.log(JSON.stringify({files:mine.length,sessions,calls,tokens:t,st,split,shape,top:Object.entries(dt).sort((a,b)=>b[1][1]-a[1][1]).slice(0,120)}));

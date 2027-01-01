@@ -55,6 +55,7 @@ const add = (c, n, carry) => {
 };
 const shape = [];
 const group = {};
+const sizes = [];
 function norm(a, cat) {
   let x = a.replace(/\\\\/g, '\\').replace(/\\"/g, '"').replace(/\\n/g, ' ; ');
   if (cat.startsWith('orca')) {
@@ -99,8 +100,15 @@ for (const [f, size] of mine) {
     if (p) {
       if (p.type === 'token_count') {
         turn++;
-        const u = p.info?.total_token_usage;
-        if (u) tok[f] = ['codex', u.input_tokens, u.cached_input_tokens, u.output_tokens, turn];
+        const u = p.info?.last_token_usage;
+        // Summed per request: the cumulative total can include history inherited from a parent session.
+        if (u) {
+          const k = (tok[f] ??= ['codex', 0, 0, 0, 0]);
+          k[1] += u.input_tokens;
+          k[2] += u.cached_input_tokens;
+          k[3] += u.output_tokens;
+          k[4] = turn;
+        }
       } else if (p.type === 'function_call' || p.type === 'custom_tool_call') {
         pend.set(p.call_id, [p.name, p.arguments ?? p.input ?? '']);
       } else if (p.type === 'function_call_output' || p.type === 'custom_tool_call_output') {
@@ -148,6 +156,7 @@ for (const [f, size] of mine) {
     g.input += tok[f][1] || 0;
     g.cached += tok[f][2] || 0;
     g.output += tok[f][3] || 0;
+    sizes.push([turn, Math.round((tok[f][1] || 0) / Math.max(1, turn))]);
   }
   for (const [[name, a], n, t] of outs) {
     calls++;
@@ -199,6 +208,7 @@ console.log(
     st,
     split,
     group,
+    sizes,
     shape,
     top: Object.entries(dt)
       .sort((a, b) => b[1][1] - a[1][1])

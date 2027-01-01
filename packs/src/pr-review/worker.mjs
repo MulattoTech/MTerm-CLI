@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { serve, gh, Budget, PackError, cut, kb } from './pack.mjs';
-import { graphql, split, checks, failedJobs, verdict, verdictLine, pullLine } from './github.mjs';
+import { graphql, split, checks, failedJobs, verdict, verdictLine, claimed, pullLine } from './github.mjs';
 import { failedLogs, renderLogs } from './logs.mjs';
 import { parseDiff, rank, testNames, sections } from './diff.mjs';
 
@@ -146,6 +146,8 @@ async function bundle(a) {
     .filter(Boolean)
     .sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
   budget.add(`\n## Earlier verdicts (${verdicts.length})`);
+  const said = verdicts.length ? '' : cut(claimed(short(p.body ?? '')), 400);
+  if (said) budget.add(`none posted on the pull request. Its description claims: "${said}"`);
   let partly = 0;
   for (const v of verdicts.slice(0, 6)) {
     budget.add(`${verdictLine(v)}, ${v.comment ? 'comment' : 'review'} ${v.id}`);

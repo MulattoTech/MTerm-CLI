@@ -72,7 +72,7 @@ Output tokens (`o200k_base`, pack answers in MCP wire form) on real pull request
 | `code`      | `symbol` 11 to 83% less in 5 of 6, `search` 15 to 75%, `impact` 2 to 87%                  | 1 instead of 1 to 3    | One `symbol` was 14% larger. A file outline was tried and dropped: it saved nothing against a grep for definitions.                    |
 | `orca`      | 19 to 87% less than the one right `--help`, 11 cases; 94 to 99% less than the whole guide | 1                      | An unsure answer lists several commands and can cost a second look.                                                                    |
 
-The first version of the `orca` pack named a wrong command in 14 of 30 new questions, so it was changed to give one answer only when sure. The model runs below then showed what agents really ask, and the pack was changed again on 1 January 2027: it knows its jobs by the names it lists, answers every part of a question, and tells the agent to fill in the ids it was given.
+The first version of the `orca` pack named a wrong command in 14 of 30 new questions, so it was changed to give one answer only when sure. The model runs below then showed what agents really ask, and the pack was changed again on 1 January 2027: it knows its jobs by the names it lists, answers every part of a question, and tells the agent in every answer to fill in the ids it was given.
 
 | Questions                                    | Version | Right | Right, among a few | No answer | Wrong |
 | -------------------------------------------- | ------- | ----- | ------------------ | --------- | ----- |
@@ -113,8 +113,23 @@ Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5
 - In every setup with packs, the agent called them in every run, listed or named. The difference between listed and named is too close to call.
 - With the tool named, each run used fewer tokens than every run without packs. With packs only listed, that also holds for the review, and for two of three CI runs.
 - `test-logs` and `pr-review`: all 18 runs got 12 of 12. Both packs were used in every review, so they share that saving.
-- `orca`: without the pack 11, 11 and 12 of 12; with it 3, 12 and 11. In the run with 3, all 12 commands were right, but the agent wrote `<dispatch_id>` where the task had given the id, and the key does not accept that. These runs used the `orca` pack before the change described above.
+- `orca`: without the pack 11, 11 and 12 of 12; with it 3, 12 and 11. In the run with 3, all 12 commands were right, but the agent wrote `<dispatch_id>` where the task had given the id, and the key does not accept that. These runs used the `orca` pack before the change described above; the next section has it after.
 - `github` and `code` were each called three times or less, so these runs do not prove them.
+
+### The changed orca pack: 9 runs, 1 January 2027
+
+The same Orca job, key, model and 52 other tools as in the 24 runs. All 9 runs got 12 of 12; the three without packs got 11, 11 and 12.
+
+| Setup                            | Tokens per run         | Mean change | Seconds per run |
+| -------------------------------- | ---------------------- | ----------- | --------------- |
+| no packs, from the 24 runs       | 3,799k, 2,687k, 3,389k |             | 276, 193, 198   |
+| tool named in the task           | 184k, 257k, 361k       | 92% less    | 31, 49, 63      |
+| pack listed                      | 811k, 275k, 196k       | 87% less    | 102, 52, 32     |
+| pack listed, earlier description | 2,860k, 4,241k         | 8% more     | 181, 185        |
+
+- With the earlier description, which mentioned Orca's own skills only near its end, both agents loaded three of those skills and never called the pack. The description now starts with what the tool replaces, and all three agents called it.
+- One more run with the tool named used a build without the last edits: 417k tokens, 87 seconds.
+- The pack was tuned on questions that agents asked in this same job, so a different Orca job will probably save less.
 
 ### With 175 other tools: 18 runs, 31 December 2026 and 1 January 2027
 

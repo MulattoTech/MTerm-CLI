@@ -32,11 +32,13 @@ export function readSession(file) {
     }
     at = end < 0 ? data.length : end;
   }
-  return text
+  return readLines(text);
+}
+const readLines = (text) =>
+  text
     .split('\n')
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-}
 
 export function score(key, answer) {
   const missed = [];
@@ -53,52 +55,55 @@ export function score(key, answer) {
   return { got, of: Object.keys(key).length, missed };
 }
 
+/** One assistant/message per model request. inputTokens leaves out what came from the cache. */
 export function usage(events) {
   const sum = { requests: 0, hit: 0, miss: 0, out: 0 };
-  const walk = (v) => {
-    if (!v || typeof v !== 'object') return;
-    if (typeof v.inputTokens === 'number' && typeof v.outputTokens === 'number') {
-      sum.requests++;
-      sum.hit += v.cacheReadTokens ?? 0;
-      sum.miss += v.inputTokens + (v.cacheWriteTokens ?? 0);
-      sum.out += v.outputTokens;
-      return;
-    }
-    for (const x of Object.values(v)) walk(x);
-  };
-  events.forEach(walk);
+  for (const { type, data } of events) {
+    if (type !== 'assistant/message' || !data?.usage) continue;
+    sum.requests++;
+    sum.hit += data.usage.cacheReadTokens ?? 0;
+    sum.miss += data.usage.inputTokens + (data.usage.cacheWriteTokens ?? 0);
+    sum.out += data.usage.outputTokens;
+  }
   return sum;
 }
 
 if (process.argv[1] === import.meta.filename) {
   const [, , out, number, checkout, sessionsArg] = process.argv;
-  const run = JSON.parse(fs.readFileSync(path.join(out, 'runs.json'), 'utf8')).find(
-    (r) => r.n === Number(number),
-  );
+  const runs = JSON.parse(fs.readFileSync(path.join(out, 'runs.json'), 'utf8'));
+  const run = runs.find((r) => r.n === Number(number));
   const jobs = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'jobs.json'), 'utf8'));
   const sessions = path.resolve(sessionsArg ?? path.join(os.homedir(), '.dsh', 'sessions'));
   const folder = `--${path.resolve(checkout).replace(/[:\\/]+/g, '-')}--`;
-  const files = fs
+  const log = path.join(out, 'results.jsonl');
+  const rows = fs.existsSync(log) ? readLines(fs.readFileSync(log, 'utf8')) : [];
+  // A checkout serves several runs in turn: take the sessions, subagents included, that no earlier run has claimed.
+  const claimed = new Set(rows.flatMap((r) => r.sessions));
+  const found = fs
     .readdirSync(path.join(sessions, folder), { recursive: true })
-    .filter((f) => f.endsWith('.jsonl.zstd'))
-    .map((f) => path.join(sessions, folder, f))
-    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
-  const events = readSession(files[0]);
+    .filter((f) => f.endsWith('.jsonl.zstd') && !claimed.has(f));
+  if (!found.length) throw new Error(`No new session in ${folder}. Has the run finished?`);
+  const events = found.flatMap((f) => readSession(path.join(sessions, folder, f)));
   const used = usage(events);
-  const stamps = JSON.stringify(events).match(/"(?:timestamp|createdAt|time|at)":(1[78]\d{11})/g) ?? [];
-  const times = stamps.map((s) => Number(s.split(':')[1]));
-  const model = /"model":"(deepseek[^"]+)"/.exec(JSON.stringify(events))?.[1] ?? 'deepseek-flash';
+  const times = events.map((e) => e.time).filter(Number.isFinite);
+  const model = events.find((e) => e.type === 'request/header')?.data.header.config.model ?? 'deepseek-flash';
   const price = PRICE[model] ?? PRICE['deepseek-v4-pro'];
   const answerFile = path.join(checkout, 'answer.json');
   let answer;
-  try {
-    answer = JSON.parse(fs.readFileSync(answerFile, 'utf8').replace(/^\uFEFF/, ''));
-  } catch (error) {
-    answer = undefined;
+  if (fs.existsSync(answerFile)) {
+    const text = fs.readFileSync(answerFile, 'utf8').replace(/^\uFEFF/, '');
+    try {
+      answer = JSON.parse(text);
+    } catch {
+      // An unreadable answer scores zero.
+    }
+    // Moved, not copied: the next run in this checkout must not find it.
+    fs.mkdirSync(path.join(out, 'answers'), { recursive: true });
+    fs.renameSync(answerFile, path.join(out, 'answers', `${run.n}.json`));
   }
   const tools = {};
-  for (const [, name] of JSON.stringify(events).matchAll(/"(?:toolName|tool)":"([^"]+)"/g))
-    tools[name] = (tools[name] ?? 0) + 1;
+  for (const e of events) if (e.type === 'tool/call') tools[e.data.name] = (tools[e.data.name] ?? 0) + 1;
+  const cost = (used.hit * price.hit + used.miss * price.miss + used.out * price.out) / 1e6;
   const row = {
     n: run.n,
     job: run.job,
@@ -108,21 +113,16 @@ if (process.argv[1] === import.meta.filename) {
     ...used,
     input: used.hit + used.miss,
     seconds: times.length ? Math.round((Math.max(...times) - Math.min(...times)) / 1000) : null,
-    dollars: Number(
-      ((used.hit * price.hit + used.miss * price.miss + used.out * price.out) / 1e6).toFixed(5),
-    ),
+    dollars: Number(cost.toFixed(5)),
     score: score(jobs[run.job].key, answer),
     tools,
     answered: answer !== undefined,
+    sessions: found,
   };
-  fs.appendFileSync(path.join(out, 'results.jsonl'), JSON.stringify(row) + '\n');
-  const all = fs
-    .readFileSync(path.join(out, 'results.jsonl'), 'utf8')
-    .trim()
-    .split('\n')
-    .map((l) => JSON.parse(l));
-  console.log(JSON.stringify(row, null, 1));
+  fs.appendFileSync(log, JSON.stringify(row) + '\n');
+  const spent = [...rows, row].reduce((n, r) => n + r.dollars, 0);
+  console.log(JSON.stringify({ ...row, sessions: found.length }));
   console.log(
-    `Spent so far: $${all.reduce((n, r) => n + r.dollars, 0).toFixed(4)} over ${all.length} runs. Stop at $4.`,
+    `Spent so far: $${spent.toFixed(4)} over ${rows.length + 1} runs. ${spent >= 4 ? 'STOP' : 'Stop at $4.'}`,
   );
 }

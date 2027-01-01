@@ -4,7 +4,7 @@ import { graphql, split, checks, verdict, verdictLine, pullLine } from './github
 
 const CONTEXTS = `statusCheckRollup{state contexts(first:100){totalCount nodes{__typename
  ... on CheckRun{name conclusion status databaseId} ... on StatusContext{context state}}}}`;
-const PULL = `number title state isDraft mergeable mergeStateStatus reviewDecision headRefOid updatedAt
+const PULL = `number title state isDraft mergeable mergeStateStatus reviewDecision headRefOid updatedAt mergedAt
  autoMergeRequest{enabledAt} labels(first:10){nodes{name}}
  timelineItems(itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT],last:1){nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
  reviewThreads(first:50){totalCount nodes{isResolved}}
@@ -114,7 +114,8 @@ async function read(a) {
         }
         continue;
       }
-      const lines = [pullLine(p, queue)];
+      const merged = p.mergedAt ? ` | merged ${p.mergedAt.slice(0, 16).replace('T', ' ')} UTC` : '';
+      const lines = [pullLine(p, queue) + merged];
       const e = queue.get(p.number);
       lines.push('  ' + checks(p.commits.nodes[0]?.commit));
       if (e) lines.push('  queue ' + checks(e.headCommit));

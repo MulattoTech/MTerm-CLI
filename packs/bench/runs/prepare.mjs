@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Writes the task files of the model runs: three jobs, three arms, two rounds. Spends nothing and starts nothing.
-// Arms: today (no packs), packs (the job's tools listed), handed (packs, plus the facts in the task before it starts).
+// Arms: today (no packs), named (the job's packs, and the task names the tool to start with), handed (the job's packs,
+// and their facts in the task). Packs that are only listed were ignored in the first runs, so that is no arm here.
 // Usage: node packs/bench/runs/prepare.mjs DIST OUT_DIR
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +32,7 @@ const call = (pack, tool, input) =>
   );
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'none.dsh.yml'), '[]\n');
-const arms = ['today', 'packs', 'handed'];
+const arms = ['today', 'named', 'handed'];
 const runs = [];
 for (const [job, spec] of Object.entries(jobs)) {
   const task = spec.task.join('\n');
@@ -42,7 +43,9 @@ for (const [job, spec] of Object.entries(jobs)) {
     const given =
       arm === 'handed'
         ? `\n\nFacts collected for you just before this task. Use them and look up only what is missing:\n\n${facts}`
-        : '';
+        : arm === 'named'
+          ? `\nStart with the tool mterm_pack_${spec.start}.`
+          : '';
     fs.writeFileSync(file, `${task}${given}\n`);
   }
 }

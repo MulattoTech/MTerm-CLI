@@ -10,9 +10,11 @@ const rows = fs
 const mean = (list, f) => list.reduce((n, r) => n + f(r), 0) / list.length;
 for (const job of new Set(rows.map((r) => r.job))) {
   const base = rows.filter((r) => r.job === job && r.arm === 'today');
-  for (const arm of ['today', 'packs', 'handed']) {
+  for (const arm of ['today', 'packs', 'named', 'handed']) {
     const set = rows.filter((r) => r.job === job && r.arm === arm);
     if (!set.length) continue;
+    const packCalls = (r) =>
+      Object.entries(r.tools).reduce((n, [name, count]) => n + (name.includes('mterm_pack_') ? count : 0), 0);
     const show = (name, f, digits = 0) => {
       const v = mean(set, f);
       const b = base.length ? mean(base, f) : 0;
@@ -26,6 +28,7 @@ for (const job of new Set(rows.map((r) => r.job))) {
       show('seconds', (r) => r.seconds ?? 0),
       show('score', (r) => r.score.got),
       show('dollars', (r) => r.dollars, 4),
+      `pack calls [${set.map(packCalls).join(', ')}]`,
     ].join(' | ');
     console.log(`${job} / ${arm}: ${line}`);
   }

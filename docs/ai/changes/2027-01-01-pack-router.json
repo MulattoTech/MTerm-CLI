@@ -70,8 +70,12 @@
       "result": "PASS: the server line is shown whole, and the calls by their short names return the review bundle and the failed test"
     },
     {
-      "command": "62 chats on two unseen jobs, 15 model setups, with the packs route line and without MTerm tools",
-      "result": "Hint used the pack every time with every counted answer right; input tokens per model from -73% to +19%. See docs/TOOL_ROUTER.md"
+      "command": "75 chats on three unseen jobs, 15 model setups, with the packs route line and without MTerm tools",
+      "result": "Hint used the pack every time; input tokens per model from -71% to +19%. GPT-6 Luna missed 3 of 36 answers on one failed run because of a fault in the pack, since fixed. See docs/TOOL_ROUTER.md"
+    },
+    {
+      "command": "test-logs on 60 past failed runs, old build against new, no model",
+      "result": "Distinct errors shown: 81 of 106 before, 106 of 106 after; 17% less text"
     }
   ],
   "roadmap_updates": [

@@ -61,27 +61,29 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 
 1 January 2027, outside any agent host. Every job has 12 questions whose answers were written down before any chat. "Hint" means the job's text ends with the line that `packs route` prints for it. "Without" means no MTerm tools at all. Low effort, full local access, one chat at a time.
 
-Two jobs that no tuning had seen, a failed CI run and a pull request to review. One run per setup, except two without the router for GPT-6 Luna in Codex, so a single row is a first look and not proof.
+Two jobs that no tuning had seen, a failed CI run and a pull request to review. One run per setup, except three per setup for GPT-6 Luna in Codex and two on the failed run for Claude Haiku (averages), so a single row is a first look and not proof.
 
-| Model                  | Failed CI run, input tokens with hint | without         | Change | PR review with hint | without  | Change |
-| ---------------------- | ------------------------------------- | --------------- | ------ | ------------------- | -------- | ------ |
-| Codex, GPT-6.3 Astra   | 141k                                  | 188k            | -25%   | 82k                 | 136k     | -40%   |
-| Codex, GPT-6.2 Astra   | 154k                                  | 172k            | -11%   | 87k                 | 209k     | -58%   |
-| Codex, GPT-6.2 Sol     | 159k                                  | 152k            | +4%    | 118k                | 216k     | -45%   |
-| Codex, GPT-6.1 Terra   | 155k                                  | 284k            | -45%   | 142k                | 174k     | -18%   |
-| Codex, GPT-6.1 Sol     | 153k                                  | 524k            | -71%   | 113k                | 290k     | -61%   |
-| Codex, GPT-6 Astra     | 124k                                  | 356k            | -65%   | 113k                | 235k     | -52%   |
-| Codex, GPT-6 Sol       | 213k                                  | 292k            | -27%   | 112k                | 232k     | -52%   |
-| Codex, GPT-6 Luna      | 182k                                  | 670k (2 runs)   | -73%   | 111k                | 314k (2) | -65%   |
-| Codex, GPT-5.6 Luna    | 309k                                  | 1,081k (at cap) | -71%   | 174k                | 597k     | -71%   |
-| Copilot, GPT-6 Luna    | 287k                                  | 587k            | -51%   | 191k                | 344k     | -45%   |
-| Claude Haiku 5.5       | 315k                                  | 421k            | -25%   | 156k                | 305k     | -49%   |
-| Claude Sonnet 5.6      | 266k                                  | 316k            | -16%   | 156k                | 223k     | -30%   |
-| Claude Opus 5.6        | 212k                                  | 180k            | +18%   | 152k                | 178k     | -15%   |
-| Gemini 4 Hydrogen, agy | 150k                                  | 166k            | -10%   | 100k                | 120k     | -17%   |
-| Gemini Helium, agy     | 151k                                  | 151k            | 0%     | 92k                 | 77k      | +19%   |
+| Model                  | Failed CI run, input tokens with hint | without         | Change | PR review with hint | without | Change |
+| ---------------------- | ------------------------------------- | --------------- | ------ | ------------------- | ------- | ------ |
+| Codex, GPT-6.3 Astra   | 141k                                  | 188k            | -25%   | 82k                 | 136k    | -40%   |
+| Codex, GPT-6.2 Astra   | 154k                                  | 172k            | -11%   | 87k                 | 209k    | -58%   |
+| Codex, GPT-6.2 Sol     | 159k                                  | 152k            | +4%    | 118k                | 216k    | -45%   |
+| Codex, GPT-6.1 Terra   | 155k                                  | 284k            | -45%   | 142k                | 174k    | -18%   |
+| Codex, GPT-6.1 Sol     | 153k                                  | 524k            | -71%   | 113k                | 290k    | -61%   |
+| Codex, GPT-6 Astra     | 124k                                  | 356k            | -65%   | 113k                | 235k    | -52%   |
+| Codex, GPT-6 Sol       | 213k                                  | 292k            | -27%   | 112k                | 232k    | -52%   |
+| Codex, GPT-6 Luna      | 231k                                  | 667k            | -65%   | 102k                | 348k    | -71%   |
+| Codex, GPT-5.6 Luna    | 309k                                  | 1,081k (at cap) | -71%   | 174k                | 597k    | -71%   |
+| Copilot, GPT-6 Luna    | 287k                                  | 587k            | -51%   | 191k                | 344k    | -45%   |
+| Claude Haiku 5.5       | 289k                                  | 417k            | -31%   | 156k                | 305k    | -49%   |
+| Claude Sonnet 5.6      | 266k                                  | 316k            | -16%   | 156k                | 223k    | -30%   |
+| Claude Opus 5.6        | 212k                                  | 180k            | +18%   | 152k                | 178k    | -15%   |
+| Gemini 4 Hydrogen, agy | 150k                                  | 166k            | -10%   | 100k                | 120k    | -17%   |
+| Gemini Helium, agy     | 151k                                  | 151k            | 0%     | 92k                 | 77k     | +19%   |
 
-- Every chat with the hint used the pack and got every counted answer right. Without it, 4 of 16 chats on the failed run got 11 of 12. 62 chats in all.
+- Every chat with the hint used the pack. On the review every counted answer was right in both setups. On the failed run GPT-6 Luna got 12, 11 and 10 of 12 with the hint, against 11, 12 and 12 without: the pack printed one error six times and cut off the end of a different failure, where its error code stood. All other models got 12 with the hint; three without it got 11.
+- That is fixed: a repeated failure is shown once, each failed job gets its part of the room, and a failure that does not fit keeps the line that raised it and the start of each error. On 60 past failed runs the old build showed 81 of 106 distinct errors and the new one shows all 106, in 17% less text (no model, `test-logs` answers of at most 12,000 characters).
+- With the fix, the same failed run again with GPT-6 Luna: 12 and 12 of 12, 141k tokens each, 79% fewer than without. A new and harder run with four failed shards: 11 and 12 of 12 and 476k tokens on average with the hint, 11 of 12 and 873k in one chat without. The answer that one chat missed stood in the pack's output.
 - One question of the review job does not count: GitHub holds no verdict on that pull request, but its description claims one, so two answers are fair. `pr_review` now quotes such a claim.
 - The eight larger and older Codex models together: 54% fewer input tokens on the failed run and 55% fewer on the review. Seconds fell by 37 to 60% on the review and by 0 to 59% on the failed run.
 - Little or no gain where a model already needs only four or five requests (GPT-6.2 Sol and Claude Opus on the failed run), and for Gemini in agy. agy reads a tool's description file before the first call and puts answers over about 10,000 characters in a file that it then opens, which costs two more steps.

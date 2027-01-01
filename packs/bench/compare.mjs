@@ -289,7 +289,7 @@ for (const file of [
     },
     [['code', 'outline', { dir: checkout, path: file }]],
   );
-for (const q of ['OFF_PEAK', 'merge_group', 'FILESYSTEM_TIMEOUT_SECONDS', 'SOURCE_TIME_LIMIT'])
+for (const q of ['CI / required', 'merge_group', 'FILESYSTEM_TIMEOUT_SECONDS', 'SOURCE_TIME_LIMIT'])
   add('code', `search ${q}`, { careful: async () => [await grep('-F', q)] }, [
     ['code', 'search', { dir: checkout, query: q }],
   ]);

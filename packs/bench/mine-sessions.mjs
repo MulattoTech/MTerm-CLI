@@ -54,6 +54,7 @@ const add = (c, n, carry) => {
   if (n > 16000) s.over4k++;
 };
 const shape = [];
+const group = {};
 function norm(a, cat) {
   let x = a.replace(/\\\\/g, '\\').replace(/\\"/g, '"').replace(/\\n/g, ' ; ');
   if (cat.startsWith('orca')) {
@@ -134,6 +135,20 @@ for (const [f, size] of mine) {
   }
   if (!match) continue;
   sessions++;
+  if (tok[f]) {
+    const g = (group[turn > 150 ? 'lead' : 'worker'] ??= {
+      sessions: 0,
+      turns: 0,
+      input: 0,
+      cached: 0,
+      output: 0,
+    });
+    g.sessions++;
+    g.turns += turn;
+    g.input += tok[f][1] || 0;
+    g.cached += tok[f][2] || 0;
+    g.output += tok[f][3] || 0;
+  }
   for (const [[name, a], n, t] of outs) {
     calls++;
     let c;
@@ -151,9 +166,10 @@ for (const [f, size] of mine) {
     else c = 'other:' + name.slice(0, 40);
     add(c, n, Math.max(0, turn - t));
     const w = split[turn > 150 ? 'lead' : 'worker'];
-    const q = (w[c] ??= [0, 0]);
+    const q = (w[c] ??= [0, 0, 0]);
     q[0]++;
     q[1] += n;
+    q[2] += n * Math.max(1, turn - t);
     if (detail && c === detail) {
       const k = norm(a, detail);
       const d = (dt[k] ??= [0, 0, 0]);
@@ -182,6 +198,7 @@ console.log(
     tokens: t,
     st,
     split,
+    group,
     shape,
     top: Object.entries(dt)
       .sort((a, b) => b[1][1] - a[1][1])

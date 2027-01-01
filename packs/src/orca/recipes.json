@@ -1,0 +1,100 @@
+[
+  {
+    "id": "report-done",
+    "for": "worker finished report done worker_done worker-done complete success task result outcome succeeded failed hand back settle report file body-file md subject example finish",
+    "title": "Worker: report that your Task is finished",
+    "text": "orca orchestration send --type worker_done --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --subject '<task title>' --body-file <file>\n- Omit --to. Only the assigned worker can settle its Task, once. Then end your turn.\n- The report goes in --body-file. --report-path <path> may be added to name where it is kept.\n- A check or test that failed is a result: report succeeded and say what failed. Use --outcome failed only if you could not do the Task.\n- Optional: --files-modified <csv>.",
+    "src": "guides/orchestration (worker_done), orchestration send --help"
+  },
+  {
+    "id": "ask",
+    "for": "worker ask question coordinator lead blocked unsure need decision options multiple choice",
+    "title": "Worker: ask your coordinator",
+    "text": "orca orchestration ask --question '<one question>' [--options 'A,B']\n- Then end your turn. Orca wakes you with the answer; do not poll or --wait.\n- Long text goes in a file and through send --body-file.",
+    "src": "guides/orchestration, orchestration ask --help"
+  },
+  {
+    "id": "start-worker",
+    "for": "start launch spawn begin dispatch new supervised worker agent codex claude child new-child worktree branch base-branch feature spec spec-file file lead coordinator parallel",
+    "title": "Coordinator: start a worker",
+    "text": "orca orchestration worker-start --environment local --spec-file <file> --worktree new-child --name <short-name> --agent <agent> [--model <id> --effort <level>] [--base-branch <branch>]\n- --worktree current uses your own checkout; an existing one takes its selector and no --repo.\n- New worktrees start from the default branch, not yours. Pass --base-branch to build on your commits.\n- Start up to about 4 together from one shell command, then end your turn. Orca wakes you.\n- On failedStage do not rerun: see retry-worker. Follow next in the receipt when there is one.",
+    "src": "guides/orchestration: Recipe, parallel-start, placement-and-remote"
+  },
+  {
+    "id": "check-workers",
+    "for": "check status progress workers running list live active filter see what worker doing read output last latest messages limit monitor liveness state json transcript alive",
+    "title": "Coordinator: see what workers are doing",
+    "text": "orca orchestration worker-list --run <run_id> --terminal-state active --json     live workers only; without the state it lists finished ones too\norca orchestration worker-show --dispatch <dispatch_id>                         one worker's state\norca orchestration worker-read --dispatch <dispatch_id> --limit <n>             its latest messages\n- Follow next when a row has one. Silence or unverifiable liveness proves nothing.\n- Do not poll in a loop; Orca wakes you when a worker reports.",
+    "src": "guides/orchestration: Never, worker-teardown; worker-list, worker-show, worker-read --help"
+  },
+  {
+    "id": "message-worker",
+    "for": "message steer tell send follow up worker more work continue finished interrupt current turn redirect instruction file body-file",
+    "title": "Coordinator: steer a worker or give it more work",
+    "text": "orca orchestration send --to dispatch:<dispatch_id> --subject '<clear title>' --body-file <file>\norca orchestration send --to dispatch:<dispatch_id> --subject '<clear title>' --body-file <file> --interrupt     stops its current turn first\n- Works while it runs and after it finished; a finished worker continues with its context, so prefer this to a second worker.\n- Use the default type (status). --type question is refused by finished workers.",
+    "src": "guides/orchestration: Recipe; orchestration send --help"
+  },
+  {
+    "id": "read-mail",
+    "for": "read look mail unread messages check peek without mark marking handled consume taking inbox",
+    "title": "Coordinator: read your mail",
+    "text": "orca orchestration check --peek --json     shows unread mail and leaves it unread\norca orchestration check --json            takes the next batch and marks it handled\n- Handle the whole batch before the next check. Orca wakes you for mail, so do not poll.",
+    "src": "guides/orchestration: Read your mail; orchestration check --help"
+  },
+  {
+    "id": "answer",
+    "for": "answer reply question message worker waiting pending unanswered questions show inbox",
+    "title": "Coordinator: answer a worker's question",
+    "text": "orca orchestration inbox --run <run_id> --pending-questions --json     questions still waiting\norca orchestration reply --id <message_id> --body '<answer>'",
+    "src": "guides/orchestration: When Orca wakes you; inbox, reply --help"
+  },
+  {
+    "id": "retry-worker",
+    "for": "retry failed worker same task start failedStage lost vanished exited stuck inspect before recover restart circuit broken",
+    "title": "Coordinator: a worker failed or vanished",
+    "text": "orca orchestration worker-show --dispatch <dispatch_id>\norca orchestration worker-start --environment local --task <task_id> --retry-of <dispatch_id> --worktree <placement> --agent <agent>\n- Retry on the same Task and only after the cause changed. --spec would make a second Task.\n- lost or unverifiable does not prove it stopped: look first, do not start a second agent.\n- Three failed starts in one chain break the circuit. Then report and stop.",
+    "src": "guides/orchestration: recovery-and-cleanup"
+  },
+  {
+    "id": "stop-worker",
+    "for": "stop kill end cancel halt abandon stuck hanging running worker dispatch agent",
+    "title": "Coordinator: stop a worker",
+    "text": "orca orchestration worker-stop --dispatch <dispatch_id>\n- stop_unknown means it may still run: read worker-show before anything else.\n- To change what it does instead, see message-worker: --interrupt ends only the current turn.",
+    "src": "guides/orchestration: recovery-and-cleanup; worker-stop --help"
+  },
+  {
+    "id": "close-worker",
+    "for": "release close cleanup clean up finished worker dispatch terminal worktree remove keep open",
+    "title": "Coordinator: clean up after a worker",
+    "text": "orca orchestration worker-release --dispatch <dispatch_id>\n- Finished workers close on their own unless started with --keep-open or in a new worktree that is kept open.\n- release_unknown: read worker-show, then retry without --retry-request. Never use terminal close.\n- Remove a worktree with orca worktree rm --worktree <selector> only when its work is merged or the user said to drop it.",
+    "src": "guides/orchestration: worker-teardown, recovery-and-cleanup"
+  },
+  {
+    "id": "tasks",
+    "for": "task create dependency dependencies dependent depends deps waits wait after other ready dag list update status run json array example add create chain before after wait",
+    "title": "Coordinator: tasks with dependencies",
+    "text": "orca orchestration run-create --environment local --objective '<goal>'\norca orchestration task-create --environment local --spec-file <file> --deps '[\"<task_id>\"]'\norca orchestration task-list --environment local --ready --brief\n- On every wake start what --ready shows. Without --run, commands use your newest Run.",
+    "src": "guides/orchestration: coordinator-loop"
+  },
+  {
+    "id": "worktrees",
+    "for": "worktree workspace list find branch current show create checkout who is using other agents agent",
+    "title": "Find or make a workspace",
+    "text": "orca worktree ps --limit 20 --json           workspaces with their agents\norca worktree show --worktree active --json  the one you are in\norca worktree create --name <name> --no-parent --agent <agent> --prompt '<brief>' --json   hand off work with nothing expected back\n- A new worktree branches from the repo's default branch. --base-branch <ref> picks another.",
+    "src": "guides/orchestration: Recipe; worktree ps, show, create --help"
+  },
+  {
+    "id": "read-agent",
+    "for": "read another agent chat session conversation send message agent wait reply",
+    "title": "Read or message another agent's chat",
+    "text": "orca agent list --json\norca agent read <session_id> --limit 20 --json     does not wake it\norca agent send <session_id> '<text>' --json       then: orca agent wait <requestId> --timeout 60\n- A send to a busy chat queues. --now joins its current turn.",
+    "src": "agent list, read, send, wait --help"
+  },
+  {
+    "id": "quoting",
+    "for": "quote quoting powershell windows apostrophe heredoc body file multiline text hang multi line multi-line newline pass escape shell",
+    "title": "Quoting on Windows",
+    "text": "- Write long or quoted text to a file and pass --body-file, --spec-file or --note-file.\n- In PowerShell single-quote text and double every apostrophe: 'I''m ready'.\n- Never use heredocs or here-strings with orca; they can hang the shell.\n- Put --environment local on commands that must reach this PC's Orca.",
+    "src": "guides/orchestration: Recipe"
+  }
+]

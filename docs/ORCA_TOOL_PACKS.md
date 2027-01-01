@@ -1,0 +1,152 @@
+# Tool packs for coding agents
+
+Five optional packs ([ABI 1](OPTIONAL_PACKS.md)) that answer in one short call what agents otherwise piece together from `gh`, `git`, `rg`, full logs and `orca --help`. They need no model, no index and no extra dependency, and any agent that speaks MCP or has a shell can call them. They are examples to build locally: nothing here is installed in a client or switched on by default.
+
+| Pack        | Tool                         | Answers                                                                                                                                                  |
+| ----------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test-logs` | `failures`                   | Why a PR, run or job failed: only the failing tests with their assertion and place.                                                                      |
+| `github`    | `status`                     | Open PRs in one request: state, checks with job ids, merge queue, latest verdict and whether it covers the current head.                                 |
+| `pr-review` | `bundle`                     | What a reviewer needs: PR text, linked issue, earlier verdicts, open threads, changed files, then the diff in pages.                                     |
+| `code`      | `symbol`, `search`, `impact` | Where something is defined with its body and users, grouped matches, what a change can break and which tests to run.                                     |
+| `orca`      | `help`                       | One Orca fact with its source and the version it was checked on, or "no good match". `q="brief ROLE"` gives the facts to hand a worker before it starts. |
+
+Every answer that is cut says what was left out and how to get it.
+
+## Build and use
+
+Needs Node.js 24 and, for the two GitHub packs and CI logs, a signed-in `gh`.
+
+```text
+npm ci && npm run build:code
+node packs/build.mjs --out ABS_DIR [--corpus ABS_ORCA_KNOWLEDGE_DIR] [--orca ABS_ORCA_CLI] [--packs test-logs,pr-review,orca]
+```
+
+That writes the pinned packs, a registry, a shell launcher, and one client file per job into `ABS_DIR`. [`packs/examples`](../packs/examples) shows each client file with its paths left open. `--packs` leaves the other packs out of the build and of every client file.
+
+| Job      | Packs                      | Tools |
+| -------- | -------------------------- | ----- |
+| `build`  | code, test-logs, orca      | 5     |
+| `review` | pr-review, code, test-logs | 5     |
+| `fix-ci` | test-logs, github, code    | 5     |
+| `lead`   | orca, github               | 2     |
+
+```text
+claude --strict-mcp-config --mcp-config ABS_DIR/clients/review.mcp.json --allowedTools mcp__mterm
+ABS_DIR/mterm-pack pr-review bundle repo=OWNER/REPO pr=12
+```
+
+For Codex, add `clients/review.codex.toml` to the worker's own config. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
+
+`--packs-only` starts an MCP host that lists only the allowed packs' tools and answers in plain text. It cannot be combined with the native tool options. `mterm-cli packs call` runs one tool from a shell with the same pins and approval as the host.
+
+**Keep the agent's other tools few, and name the pack tool in the task.** With about 52 tools, agents chose the packs by themselves in every run. With 175, they ignored packs that were only listed. One line in the task helps either way: `Start with the tool mterm_pack_test-logs__failures.`
+
+**Give a worker its facts before it starts.** The launcher can write them into the task file, which saves the turns a worker would spend looking them up:
+
+```text
+mterm-pack orca help "q=brief review" >> spec.md
+mterm-pack pr-review bundle repo=OWNER/REPO pr=12 >> spec.md
+```
+
+## The orca pack's facts
+
+Built in, all from Orca's MIT-licensed CLI help and bundled guides, or from the corpus's own cards: 492 commands, 26 orchestration guide sections, 9 checked facts and 14 job recipes. A test compares every recipe with the captured commands and flags.
+
+With `--orca`, the build asks the Orca on this computer for its own command list (`orca agent-context --json`, offline) and uses that instead. It stops if that Orca would refuse a command or flag in a recipe. Commands that Orca leaves out of its list, and the guide text, stay from the pinned version and say so. Build again after an Orca update: until then every answer starts with a warning.
+
+With `--corpus`, the pack also reads a local copy of the Orca knowledge corpus through the index that the corpus builds itself (2,378 sections in the copy tested). That copy stays where it is: website captures have no licence of their own, so none are shipped. The pack refuses the corpus once its manifest differs from the one it was built against, and skips any file whose hash differs.
+
+Each answer names its source and the Orca version it was checked on. The pack reads the installed version from the app's package file without starting Orca, and warns when the two differ. It gives one answer only when that answer accounts for the whole question and nothing else fits as well. Otherwise it says so and lists the closest jobs and commands, the likeliest with their usage, or says that it has no good match. A question about several jobs gets each one that is clear by itself.
+
+`node packs/orca-data.mjs` regenerates the built-in facts from a newer corpus.
+
+## Measured, without a model
+
+Output tokens (`o200k_base`, pack answers in MCP wire form) on real pull requests and logs of one large repository, 31 December 2026. "Careful" is what recorded agent sessions type, with their filters. **These are output sizes; the next section has real runs.**
+
+| Pack        | Against the careful way                                                                   | Calls                  | Where it loses                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `test-logs` | 64 to 91% less, 11 runs                                                                   | 1 instead of 2         | None found. In 46 logs, all 39 failing test names were kept.                                                                           |
+| `github`    | 86 to 98% less than view, checks and comments                                             | 1 instead of 3 or more | A hand-written `jq` query: 45 to 54% less for one or five PRs, 5% more for the open list. Only the head commit: 111 tokens against 26. |
+| `pr-review` | 65 to 89% less for everything before the diff, 8 PRs                                      | 1 instead of 4         | Reading every changed line as well: 7 to 66% less, and 2% more on a 6,800-line PR (12 pages against 4 commands).                       |
+| `code`      | `symbol` 11 to 83% less in 5 of 6, `search` 15 to 75%, `impact` 2 to 87%                  | 1 instead of 1 to 3    | One `symbol` was 14% larger. A file outline was tried and dropped: it saved nothing against a grep for definitions.                    |
+| `orca`      | 19 to 87% less than the one right `--help`, 11 cases; 94 to 99% less than the whole guide | 1                      | An unsure answer lists several commands and can cost a second look.                                                                    |
+
+The first version of the `orca` pack named a wrong command in 14 of 30 new questions, so it was changed to give one answer only when sure. The model runs below then showed what agents really ask, and the pack was changed again on 1 January 2027: it knows its jobs by the names it lists, answers every part of a question, and tells the agent in every answer to fill in the ids it was given.
+
+| Questions                                    | Version | Right | Right, among a few | No answer | Wrong |
+| -------------------------------------------- | ------- | ----- | ------------------ | --------- | ----- |
+| 56 that agents asked in the runs             | before  | 6     | 30                 | 20        | 0     |
+|                                              | now     | 56    | 0                  | 0         | 0     |
+| 30 written after that change, scored once    | before  | 4     | 7                  | 19        | 0     |
+|                                              | now     | 10    | 11                 | 9         | 0     |
+| All 364 in `packs/bench/orca-questions.json` | before  | 112   | 180                | 72        | 0     |
+|                                              | now     | 194   | 145                | 25        | 0     |
+
+The pack was tuned on most of these questions, so only the second row shows how it does on new ones.
+
+Five tools add about 900 tokens to every turn; the 53 native tools add about 16,000.
+
+Claude Code and DeepSeek Harness were started with all four job files and Codex with two, each against a local stand-in model. Other clients are not tested.
+
+To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/bench/count-tokens.py` and `packs/bench/orca-eval.mjs`. `packs/bench/runs` holds fixed jobs for runs with a model: it writes the task files, scores the answers against a key and logs tokens, time and cost.
+
+## Measured with a model
+
+One low-cost model in one agent app, in Orca, on three fixed jobs of 12 questions each, scored against a fixed key. Tokens count input (cached input included) and output. Two or three runs per setup is a small sample, and neither the model nor the app is the one that used most tokens before.
+
+### With few other tools: 24 runs, 1 January 2027
+
+Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5 tools and 600 to 1,400 tokens.
+
+| Job                              | Setup                  | Tokens per run (3 runs) | Mean change | Seconds per run |
+| -------------------------------- | ---------------------- | ----------------------- | ----------- | --------------- |
+| Find why CI failed               | no packs               | 810k, 525k, 1,019k      |             | 51, 48, 51      |
+|                                  | packs listed           | 585k, 331k, 337k        | 47% less    | 44, 34, 43      |
+|                                  | tool named in the task | 284k, 260k, 383k        | 61% less    | 28, 27, 44      |
+| Review a pull request            | no packs               | 271k, 398k, 241k        |             | 22, 33, 28      |
+|                                  | packs listed           | 114k, 154k, 117k        | 58% less    | 17, 23, 13      |
+|                                  | tool named in the task | 124k, 153k, 188k        | 49% less    | 14, 19, 31      |
+| Answer 12 Orca questions as lead | no packs               | 3,799k, 2,687k, 3,389k  |             | 276, 193, 198   |
+|                                  | tool named in the task | 1,855k, 1,451k, 1,019k  | 56% less    | 147, 142, 119   |
+
+- In every setup with packs, the agent called them in every run, listed or named. The difference between listed and named is too close to call.
+- With the tool named, each run used fewer tokens than every run without packs. With packs only listed, that also holds for the review, and for two of three CI runs.
+- `test-logs` and `pr-review`: all 18 runs got 12 of 12. Both packs were used in every review, so they share that saving.
+- `orca`: without the pack 11, 11 and 12 of 12; with it 3, 12 and 11. In the run with 3, all 12 commands were right, but the agent wrote `<dispatch_id>` where the task had given the id, and the key does not accept that. These runs used the `orca` pack before the change described above; the next section has it after.
+- `github` and `code` were each called three times or less, so these runs do not prove them.
+
+### The changed orca pack: 9 runs, 1 January 2027
+
+The same Orca job, key, model and 52 other tools as in the 24 runs. All 9 runs got 12 of 12; the three without packs got 11, 11 and 12.
+
+| Setup                            | Tokens per run         | Mean change | Seconds per run |
+| -------------------------------- | ---------------------- | ----------- | --------------- |
+| no packs, from the 24 runs       | 3,799k, 2,687k, 3,389k |             | 276, 193, 198   |
+| tool named in the task           | 184k, 257k, 361k       | 92% less    | 31, 49, 63      |
+| pack listed                      | 811k, 275k, 196k       | 87% less    | 102, 52, 32     |
+| pack listed, earlier description | 2,860k, 4,241k         | 8% more     | 181, 185        |
+
+- With the earlier description, which mentioned Orca's own skills only near its end, both agents loaded three of those skills and never called the pack. The description now starts with what the tool replaces, and all three agents called it.
+- One more run with the tool named used a build without the last edits: 417k tokens, 87 seconds.
+- The pack was tuned on questions that agents asked in this same job, so a different Orca job will probably save less.
+
+### With 175 other tools: 18 runs, 31 December 2026 and 1 January 2027
+
+Each agent started with about 72,000 tokens, read again on every request. Every run got 12 of 12.
+
+| Job                              | Setup                  | Runs | Tokens per run | Mean change | Seconds per run |
+| -------------------------------- | ---------------------- | ---- | -------------- | ----------- | --------------- |
+| Find why CI failed               | no packs               | 2    | 1,432k, 2,122k |             | 53, 69          |
+|                                  | packs listed           | 1    | 1,557k         | 12% less    | 51              |
+|                                  | tool named in the task | 2    | 729k, 934k     | 53% less    | 27, 42          |
+|                                  | facts in the task      | 2    | 972k, 1,449k   | 32% less    | 27, 45          |
+| Review a pull request            | no packs               | 2    | 806k, 818k     |             | 42, 35          |
+|                                  | packs listed           | 1    | 1,075k         | 32% more    | 47              |
+|                                  | tool named in the task | 2    | 488k, 708k     | 26% less    | 17, 33          |
+|                                  | facts in the task      | 1    | 706k           | 13% less    | 32              |
+| Answer 12 Orca questions as lead | no packs               | 2    | 5,228k, 4,086k |             | 258, 188        |
+|                                  | tool named in the task | 2    | 8,335k, 3,204k | 24% more    | 338, 131        |
+|                                  | facts in the task      | 1    | 2,998k         | 36% less    | 131             |
+
+Packs that were only listed were ignored. The review run with listed packs used an earlier wording of the host's instructions.

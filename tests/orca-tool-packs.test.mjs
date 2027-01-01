@@ -1,0 +1,728 @@
+// SPDX-License-Identifier: MIT
+// AI-Change: 2026-12-31-orca-tool-packs (Anthropic / unknown; self-reported)
+// Offline and model-free: gh is replaced by a local stand-in wherever a pack would reach GitHub.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+import { analyse, condense } from '../packs/src/test-logs/parse.mjs';
+import { definitions, enclosing } from '../packs/src/code/lang.mjs';
+import { parseDiff, rank, testNames } from '../packs/src/pr-review/diff.mjs';
+
+const exec = promisify(execFile);
+const repo = path.resolve(import.meta.dirname, '..');
+const cli = path.join(repo, 'bin', 'mterm-cli.js');
+const EXPECTED = {
+  build: ['code__impact', 'code__search', 'code__symbol', 'orca__help', 'test-logs__failures'],
+  review: ['code__impact', 'code__search', 'code__symbol', 'pr-review__bundle', 'test-logs__failures'],
+  'fix-ci': ['code__impact', 'code__search', 'code__symbol', 'github__status', 'test-logs__failures'],
+  lead: ['github__status', 'orca__help'],
+};
+
+let built;
+/** One build shared by the tests that start real processes. */
+const dist = () =>
+  (built ??= (async () => {
+    const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-orca-packs-')));
+    await exec(process.execPath, [path.join(repo, 'packs', 'build.mjs'), '--out', dir]);
+    return dir;
+  })());
+test.after(async () => {
+  if (built) await fs.rm(await built, { recursive: true, force: true });
+});
+const call = async (dir, ...words) =>
+  (
+    await exec(
+      process.execPath,
+      [cli, 'packs', 'call', '--registry', path.join(dir, 'registry.json'), '--allow-exec', ...words],
+      {
+        cwd: dir,
+      },
+    )
+  ).stdout;
+
+async function session(command, args, body) {
+  const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const waiting = new Map();
+  let buffer = '';
+  let errors = '';
+  let id = 0;
+  child.stderr.on('data', (d) => (errors += d));
+  child.stdout.on('data', (d) => {
+    buffer += d;
+    for (let i; (i = buffer.indexOf('\n')) >= 0; buffer = buffer.slice(i + 1)) {
+      const message = JSON.parse(buffer.slice(0, i));
+      waiting.get(message.id)?.(message);
+    }
+  });
+  const send = (method, params) =>
+    new Promise((resolve) => {
+      waiting.set(++id, resolve);
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+  const closed = new Promise((resolve) => child.on('close', resolve));
+  try {
+    const hello = await send('initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    });
+    child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
+    return await body(send, hello, () => errors);
+  } finally {
+    child.stdin.end();
+    await closed;
+  }
+}
+
+test('each job config starts MTerm with exactly its own tools and no native ones', async () => {
+  const dir = await dist();
+  await Promise.all(
+    Object.entries(EXPECTED).map(async ([job, tools]) => {
+      const config = JSON.parse(await fs.readFile(path.join(dir, 'clients', `${job}.mcp.json`), 'utf8'));
+      assert.deepEqual(Object.keys(config.mcpServers), ['mterm']);
+      const { command, args, alwaysLoad } = config.mcpServers.mterm;
+      assert.equal(alwaysLoad, true);
+      await session(command, args, async (send, hello, errors) => {
+        const list = (await send('tools/list', {})).result.tools;
+        assert.deepEqual(list.map((t) => t.name.replace('mterm_pack_', '')).sort(), tools);
+        assert.equal(hello.result.serverInfo.name, 'mterm-cli');
+        assert.equal(errors(), '');
+        // The whole list is read by the model on every turn, so its size is part of the contract.
+        assert.ok(
+          JSON.stringify(list).length < 4400,
+          `${job} tool list is ${JSON.stringify(list).length} characters`,
+        );
+      });
+      const toml = await fs.readFile(path.join(dir, 'clients', `${job}.codex.toml`), 'utf8');
+      assert.ok(toml.includes(`args = [${args.map((a) => JSON.stringify(a)).join(', ')}]`));
+    }),
+  );
+});
+
+test('the packs-only host answers in plain text and the shell call prints the same text', async () => {
+  const dir = await dist();
+  const config = JSON.parse(await fs.readFile(path.join(dir, 'clients', 'lead.mcp.json'), 'utf8')).mcpServers
+    .mterm;
+  const viaMcp = await session(config.command, config.args, async (send) => {
+    const r = (
+      await send('tools/call', { name: 'mterm_pack_orca__help', arguments: { q: 'report my task done' } })
+    ).result;
+    assert.equal(r.isError, false);
+    assert.equal(r.structuredContent, undefined);
+    return r.content[0].text;
+  });
+  assert.match(viaMcp, /--type worker_done --task-id/);
+  assert.equal((await call(dir, 'orca', 'help', 'q=report my task done')).trimEnd(), viaMcp);
+});
+
+test('packs-only refuses to start without packs or beside other tool options', async () => {
+  const dir = await dist();
+  const registry = path.join(dir, 'registry.json');
+  const base = ['mcp', '--stdio', '--packs-only', '--root', dir];
+  for (const args of [
+    base,
+    [...base, '--pack-registry', registry, '--allow-pack', 'code'],
+    [...base, '--pack-registry', registry, '--allow-exec'],
+    [...base, '--pack-registry', registry, '--allow-exec', '--allow-pack', 'code', '--allow-write'],
+  ])
+    await assert.rejects(exec(process.execPath, [cli, ...args]), (e) => /USAGE/.test(e.stderr));
+});
+
+test('packs call keeps the pack gates: approval, pins and typed input', async () => {
+  const dir = await dist();
+  const registry = path.join(dir, 'registry.json');
+  const fails = (args, pattern) =>
+    assert.rejects(exec(process.execPath, [cli, 'packs', 'call', ...args]), (e) => pattern.test(e.stderr));
+  await fails(['--registry', registry, 'code', 'search', 'dir=.', 'query=x'], /PACK_DENIED/);
+  await fails(['--registry', registry, '--allow-exec', 'code', 'nope'], /PACK_TOOL/);
+  await fails(['--registry', registry, '--allow-exec', 'code', 'search', 'dirr=.'], /Inputs: dir, query/);
+  await fails(
+    ['--registry', registry, '--allow-exec', 'github', 'status', 'repo=a/b', 'prs=x'],
+    /USAGE: Invalid input/,
+  );
+  const copy = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-tampered-')));
+  try {
+    await exec(process.execPath, [path.join(repo, 'packs', 'build.mjs'), '--out', copy]);
+    await fs.appendFile(path.join(copy, 'packs', 'code', 'worker.mjs'), '\n// changed after the pin\n');
+    await fails(
+      ['--registry', path.join(copy, 'registry.json'), '--allow-exec', 'code', 'search', 'dir=.', 'query=x'],
+      /PACK_INTEGRITY/,
+    );
+  } finally {
+    await fs.rm(copy, { recursive: true, force: true });
+  }
+});
+
+const PYTEST_LOG = `2026-12-29T10:20:32.5Z ##[group]Run python -m pytest -q tests/unit
+2026-12-29T10:20:32.6Z env:
+2026-12-29T10:20:32.6Z ##[endgroup]
+2026-12-29T10:20:33.0Z ${'.'.repeat(80)} [ 50%]
+2026-12-29T10:23:50.8Z =================================== FAILURES ===================================
+2026-12-29T10:23:50.8Z _________________________ ExportTests.test_deadline_shared _________________________
+2026-12-29T10:23:50.8Z
+2026-12-29T10:23:50.8Z     def test_deadline_shared(self):
+${Array.from({ length: 30 }, (_, i) => `2026-12-29T10:23:50.8Z         setup_${i} = ${i}`).join('\n')}
+2026-12-29T10:23:50.8Z         elapsed = time.monotonic() - started
+2026-12-29T10:23:50.8Z >       self.assertTrue(entered.is_set())
+2026-12-29T10:23:50.8Z E       AssertionError: False is not true
+2026-12-29T10:23:50.8Z
+2026-12-29T10:23:50.8Z tests/unit/test_export.py:73: AssertionError
+2026-12-29T10:23:50.8Z ____________________________ test_second ____________________________
+2026-12-29T10:23:50.8Z >       assert answer == 42
+2026-12-29T10:23:50.8Z E       assert 41 == 42
+2026-12-29T10:23:50.8Z tests/unit/test_other.py:9: AssertionError
+2026-12-29T10:23:50.8Z =========================== short test summary info ============================
+2026-12-29T10:23:50.8Z FAILED tests/unit/test_export.py::ExportTests::test_deadline_shared - AssertionError: False is not true
+2026-12-29T10:23:50.8Z FAILED tests/unit/test_other.py::test_second - assert 41 == 42
+2026-12-29T10:23:50.8Z 2 failed, 14158 passed in 196.94s (0:03:16)
+2026-12-29T10:23:51.7Z ##[error]Process completed with exit code 1.
+2026-12-29T10:23:51.8Z ##[group]Run actions/upload-artifact@v4
+2026-12-29T10:23:52.8Z Artifact uploaded`;
+
+test('test-logs keeps every failing test with its assertion and place, and says what it left out', async () => {
+  const [step, ...rest] = analyse(PYTEST_LOG);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(
+    step.failures.map((f) => f.title),
+    ['ExportTests.test_deadline_shared', 'test_second'],
+  );
+  const short = condense(step.failures[0].lines);
+  assert.ok(short.lines.includes('E       AssertionError: False is not true'));
+  assert.ok(short.lines.includes('tests/unit/test_export.py:73: AssertionError'));
+  assert.ok(short.lines.includes('        elapsed = time.monotonic() - started'));
+  assert.ok(short.hidden >= 20);
+
+  const dir = await dist();
+  const log = path.join(dir, 'job.log');
+  await fs.writeFile(log, PYTEST_LOG);
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  for (const part of [
+    'test_export.py::ExportTests::test_deadline_shared',
+    'test_other.py::test_second',
+    'assert 41 == 42',
+    '2 failed, 14158 passed',
+    'lines left out; test="test_deadline_shared" full=true',
+  ])
+    assert.ok(text.includes(part), part);
+  assert.ok(!text.includes('upload-artifact'));
+  const full = await call(
+    dir,
+    'test-logs',
+    'failures',
+    `path=${log}`,
+    'test=test_deadline_shared',
+    'full=true',
+  );
+  assert.ok(full.includes('setup_3 = 3') && !full.includes('41 == 42'));
+});
+
+test('test-logs falls back to the loud lines and the end of a step it does not know', async () => {
+  const dir = await dist();
+  const log = path.join(dir, 'other.log');
+  const noise = Array.from({ length: 300 }, (_, i) => `Get:${i} http://archive.example/noble/${i}`).join(
+    '\n',
+  );
+  await fs.writeFile(
+    log,
+    `##[group]Run apt-get update\n##[endgroup]\n${noise}\nE: The repository is no longer signed.\nFailed to install browsers\n##[error]Process completed with exit code 1.\n`,
+  );
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  assert.ok(text.includes('no longer signed') && text.includes('Failed to install browsers'));
+  assert.ok(text.length < 1500);
+});
+
+test('code reads Python and TypeScript definitions with their real extent', () => {
+  const py = [
+    'import os',
+    '',
+    '@route(',
+    '    "/x",',
+    ')',
+    'def handler(',
+    '    a,',
+    '    b=1,',
+    '):',
+    '    """Text with',
+    'def fake(): in a string',
+    '    """',
+    '    return a',
+    '',
+    'class Box:',
+    '    def open(self):',
+    '        return 1',
+    '',
+    'LIMIT = 3',
+  ];
+  const defs = definitions('a.py', py).map((d) => [d.kind, d.name, d.start + 1, d.end + 1]);
+  assert.deepEqual(defs, [
+    ['def', 'handler', 3, 13],
+    ['class', 'Box', 15, 17],
+    ['def', 'open', 16, 17],
+    ['const', 'LIMIT', 19, 19],
+  ]);
+  const ts = [
+    'export type Kind =',
+    "  | 'a'",
+    "  | 'b'",
+    'export const clean = (v: string) => {',
+    "  return v.replace(/[{}'\"]/g, '');",
+    '};',
+    'export function View({ a }: { a: number }) {',
+    "  const inner = () => { return <p>it's {a} / 2</p>; };",
+    '  return inner();',
+    '}',
+  ];
+  const found = definitions('a.tsx', ts).map((d) => [d.name, d.start + 1, d.end + 1]);
+  assert.deepEqual(
+    found.filter(([n]) => n !== 'inner'),
+    [
+      ['Kind', 1, 3],
+      ['clean', 4, 6],
+      ['View', 7, 10],
+    ],
+  );
+  assert.equal(enclosing(definitions('a.py', py), 16).name, 'open');
+});
+
+test('code answers from the working tree, including files not added yet', async () => {
+  const dir = await dist();
+  const work = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-code-')));
+  const git = (...args) => exec('git', ['-C', work, ...args]);
+  try {
+    await git('init', '-q');
+    await fs.mkdir(path.join(work, 'pkg'));
+    await fs.mkdir(path.join(work, 'tests'));
+    await fs.writeFile(path.join(work, 'pkg', '__init__.py'), '');
+    await fs.writeFile(path.join(work, 'pkg', 'core.py'), 'def total(items):\n    return sum(items)\n');
+    await fs.writeFile(
+      path.join(work, 'pkg', 'api.py'),
+      'from pkg.core import total\n\ndef serve():\n    return total([1])\n',
+    );
+    await fs.writeFile(
+      path.join(work, 'tests', 'test_core.py'),
+      'from pkg.core import total\n\ndef test_total():\n    assert total([2]) == 2\n',
+    );
+    await git('add', '.');
+    await fs.writeFile(
+      path.join(work, 'pkg', 'fresh.py'),
+      'from pkg import core\n\ndef again():\n    return core.total([3])\n',
+    );
+    const symbol = await call(dir, 'code', 'symbol', `dir=${work}`, 'name=total');
+    assert.match(symbol, /DEF pkg\/core\.py:1-2\ndef total\(items\):\n {4}return sum\(items\)/);
+    assert.match(symbol, /pkg\/api\.py: serve 4/);
+    assert.match(symbol, /pkg\/fresh\.py: again 4/);
+    assert.match(symbol, /tests: tests\/test_core\.py \(2\)/);
+    const impact = await call(dir, 'code', 'impact', `dir=${work}`, 'files=pkg/core.py');
+    assert.match(impact, /imported by 2 source, 1 test files/);
+    assert.match(impact, /tests to run first \(1\):\n {2}tests\/test_core\.py/);
+    assert.match(await call(dir, 'code', 'search', `dir=${work}`, 'query=nothing here'), /^No match/);
+    const byPattern = await call(
+      dir,
+      ...['code', 'search', `dir=${work}`, String.raw`query=^def\s+[\w]+\(\w*\):`, 'regex=true'],
+    );
+    assert.match(byPattern, /pkg\/core\.py/);
+    assert.match(byPattern, /pkg\/fresh\.py/);
+    assert.match(
+      await call(dir, 'code', 'search', `dir=${work}`, 'query=x', 'path=../..'),
+      /^ERROR: path is outside/,
+    );
+  } finally {
+    await fs.rm(work, { recursive: true, force: true });
+  }
+});
+
+const DIFF = `diff --git a/src/a.py b/src/a.py
+index 111..222 100644
+--- a/src/a.py
++++ b/src/a.py
+@@ -1,2 +1,2 @@
+-old = 1
++new = 2
+ keep = 3
+diff --git a/tests/test_a.py b/tests/test_a.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_a.py
+@@ -0,0 +1,2 @@
++def test_new():
++    assert True
+diff --git a/package-lock.json b/package-lock.json
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1 +1 @@
+-1
++2
+`;
+test('pr-review orders source first, keeps every changed line reachable and names added tests', () => {
+  const files = parseDiff(DIFF);
+  assert.deepEqual(
+    rank(files).map((f) => [f.path, f.kind, f.added, f.removed]),
+    [
+      ['src/a.py', 'source', 1, 1],
+      ['tests/test_a.py', 'test', 2, 0],
+      ['package-lock.json', 'generated', 1, 1],
+    ],
+  );
+  assert.ok(files[0].text.includes('-old = 1\n+new = 2\n keep = 3'));
+  assert.ok(files[1].text.endsWith('def test_new():\n    assert True'));
+  assert.deepEqual(testNames(files[1]), ['test_new']);
+});
+
+test(
+  'pr-review and github report state, stale verdicts and omissions from one GitHub answer',
+  { skip: process.platform === 'win32' && 'the gh stand-in is a shell script' },
+  async () => {
+    const dir = await dist();
+    const bin = path.join(dir, 'fake-bin');
+    await fs.mkdir(bin, { recursive: true });
+    const head = 'a'.repeat(40);
+    const commits = {
+      totalCount: 1,
+      nodes: [
+        {
+          commit: {
+            statusCheckRollup: {
+              state: 'FAILURE',
+              contexts: {
+                totalCount: 2,
+                nodes: [
+                  { __typename: 'CheckRun', name: 'unit', conclusion: 'FAILURE', databaseId: 77 },
+                  { __typename: 'CheckRun', name: 'lint', conclusion: 'SUCCESS', databaseId: 78 },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    };
+    const pull = {
+      number: 5,
+      title: 'Fix totals (Refs #3)',
+      state: 'OPEN',
+      isDraft: false,
+      mergeable: 'CONFLICTING',
+      mergeStateStatus: 'DIRTY',
+      reviewDecision: null,
+      headRefOid: head,
+      headRefName: 'fix',
+      baseRefName: 'main',
+      baseRefOid: 'b'.repeat(40),
+      additions: 4,
+      deletions: 2,
+      changedFiles: 3,
+      autoMergeRequest: null,
+      labels: { nodes: [] },
+      commits,
+      updatedAt: '2026-12-31T00:00:00Z',
+      timelineItems: { nodes: [] },
+      body: '## Summary\nAdds up again.\n## Executed verification\nvery long evidence\n',
+      closingIssuesReferences: {
+        nodes: [
+          {
+            number: 3,
+            title: 'Totals are wrong',
+            state: 'OPEN',
+            body: '## Acceptance criteria\n- [ ] sums match\n## Provenance\nboilerplate',
+          },
+        ],
+      },
+      comments: {
+        totalCount: 2,
+        nodes: [
+          {
+            databaseId: 1,
+            author: { login: 'r1' },
+            createdAt: '2026-12-29T00:00:00Z',
+            body: `Independent review GO on ${'c'.repeat(40)}`,
+          },
+          {
+            databaseId: 2,
+            author: { login: 'r2' },
+            createdAt: '2026-12-30T00:00:00Z',
+            body: `Review NO-GO on ${head}\n\nThe empty list case returns None.`,
+          },
+        ],
+      },
+      reviews: { nodes: [] },
+      reviewThreads: {
+        totalCount: 1,
+        nodes: [
+          {
+            isResolved: false,
+            isOutdated: false,
+            path: 'src/a.py',
+            line: 2,
+            comments: { nodes: [{ author: { login: 'r2' }, body: 'What about zero?' }] },
+          },
+        ],
+      },
+    };
+    const answer = {
+      data: { repository: { pullRequest: pull, p5: pull, mergeQueue: null, defaultBranchRef: null } },
+    };
+    await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
+    await fs.writeFile(path.join(bin, 'pr.diff'), DIFF);
+    await fs.writeFile(
+      path.join(bin, 'gh'),
+      `#!/bin/sh\ncase "$2" in graphql) cat '${bin}/graphql.json';; *) cat '${bin}/pr.diff';; esac\n`,
+      { mode: 0o755 },
+    );
+    const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+    const run = async (...words) =>
+      (
+        await exec(
+          process.execPath,
+          [cli, 'packs', 'call', '--registry', path.join(dir, 'registry.json'), '--allow-exec', ...words],
+          { env },
+        )
+      ).stdout;
+    const review = await run('pr-review', 'bundle', 'repo=o/r', 'pr=5');
+    for (const part of [
+      'conflicting',
+      'unit (job 77)',
+      'NO-GO by r2',
+      '(current head)',
+      'The empty list case returns None.',
+      'GO by r1',
+      '(OLD HEAD)',
+      'src/a.py:2',
+      'What about zero?',
+      'sums match',
+      'Adds up again.',
+      '+new = 2',
+      'tests/test_a.py adds: test_new',
+      'not shown: Executed verification',
+      'package-lock.json (generated)',
+    ])
+      assert.ok(review.includes(part), part);
+    assert.ok(!review.includes('boilerplate') && !review.includes('very long evidence'));
+    assert.match(
+      await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
+      /def test_new\(\):\n {4}assert True/,
+    );
+    const status = await run('github', 'status', 'repo=o/r', 'prs=5');
+    assert.match(status, /1 FAILED: unit \(job 77\)/);
+    assert.match(status, /review: NO-GO by r2/);
+  },
+);
+
+test('orca answers a job, a command and an unknown question without running Orca', async () => {
+  const dir = await dist();
+  const [job, command, group, unknown, question, before] = await Promise.all([
+    call(dir, 'orca', 'help', 'q=worker was lost, retry?'),
+    call(dir, 'orca', 'help', 'q=orca bot item show'),
+    call(dir, 'orca', 'help', 'q=automations'),
+    call(dir, 'orca', 'help', 'q=xyzzy frobnicate'),
+    call(dir, 'orca', 'help', 'q=is release_unknown safe to ignore'),
+    call(dir, 'orca', 'help', 'q=brief lead'),
+  ]);
+  assert.match(job, /--retry-of <dispatch_id>/);
+  assert.match(command, /^orca bot item show <id> \[--after <eventId>\]/m);
+  assert.match(group, /orca automations create: /);
+  assert.match(unknown, /No good match for "xyzzy frobnicate".*Not guessing/);
+  assert.match(question, /release_unknown/);
+  // Two jobs fit, so neither is presented as the answer.
+  assert.match(
+    await call(dir, 'orca', 'help', 'q=worker status by dispatch id'),
+    /No sure match[^]*worker-show/,
+  );
+  assert.match(before, /worker-start .*[^]*worker-release/);
+  for (const text of [job, command, question]) assert.match(text, /source: /);
+  for (const text of [job, command, group, unknown, question, before]) assert.match(text, /Orca 1\.4\.328/);
+  assert.match(await call(dir, 'orca', 'help', 'q=brief nope'), /A brief is for one of/);
+});
+
+// Questions agents really asked while working as a Lead. Each has to lead with its command.
+test('orca answers the questions agents ask about running workers', async () => {
+  const dir = await dist();
+  const asked = {
+    'start-worker': /^orca orchestration worker-start .*--worktree new-child/m,
+    'orchestration worker-read': /^orca orchestration worker-read --dispatch/m,
+    'how do i answer a worker': /^orca orchestration reply --id/m,
+    'see live workers': /^orca orchestration worker-list .*--terminal-state active/m,
+    'peek at unread mail': /^orca orchestration check --peek/m,
+    'orchestration worker commands': /worker-start[^]*worker-list[^]*worker-release/,
+    'start a worker, retry a lost worker and report a task done':
+      /^(?=[^]*worker-start .*new-child)(?=[^]*--retry-of)(?=[^]*--type worker_done)/,
+  };
+  for (const [q, want] of Object.entries(asked)) {
+    const text = await call(dir, 'orca', 'help', `q=${q}`);
+    assert.doesNotMatch(text, /No (sure|good) match/, q);
+    assert.match(text, want, q);
+    // Without this line an agent left <dispatch_id> standing although it had been given the id.
+    assert.match(text, /Put the ids and names you were given in place of <\.\.\.>/, q);
+  }
+});
+
+test('a build against the installed Orca answers for that version and refuses recipes it would reject', async () => {
+  const source = path.join(repo, 'packs', 'src', 'orca');
+  const read = async (f) => JSON.parse(await fs.readFile(path.join(source, f), 'utf8'));
+  const pinned = (await Promise.all((await read('index.json')).commandFiles.map(read))).flat();
+  const commands = pinned
+    .filter((c) => c.c !== 'bot item show')
+    .map((c) => ({
+      command: c.c,
+      aliases: c.a ?? [],
+      summary: c.s,
+      usage: c.u,
+      flags: ['json', 'environment', ...[...c.u.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1])],
+      examples: c.e ?? [],
+      notes: c.n ?? [],
+    }));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-orca-installed-'));
+  const build = async (name, list) => {
+    const file = path.join(base, `${name}.json`);
+    await fs.writeFile(file, JSON.stringify({ version: '1.9.0', commands: list }));
+    const args = [path.join(repo, 'packs', 'build.mjs'), '--out', path.join(base, name)];
+    await exec(process.execPath, [...args, '--orca', file, '--packs', 'test-logs,orca']);
+    return path.join(base, name);
+  };
+  try {
+    const dir = await build('good', commands);
+    assert.deepEqual((await fs.readdir(path.join(dir, 'packs'))).sort(), ['orca', 'test-logs']);
+    const lead = JSON.parse(await fs.readFile(path.join(dir, 'clients', 'lead.mcp.json'), 'utf8'));
+    assert.deepEqual(
+      lead.mcpServers.mterm.args.filter((a, i, all) => all[i - 1] === '--allow-pack'),
+      ['orca'],
+    );
+    assert.match(
+      await call(dir, 'orca', 'help', 'q=start-worker'),
+      /Orca 1\.9\.0.*Guide text is from 1\.4\.328/,
+    );
+    assert.match(
+      await call(dir, 'orca', 'help', 'q=bot item show'),
+      /Not in this Orca's own command list; facts from 1\.4\.328/,
+    );
+    const without = commands.filter((c) => c.command !== 'orchestration worker-release');
+    await assert.rejects(
+      build('bad', without),
+      /would refuse these recipe lines[^]*close-worker: no such command/,
+    );
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
+});
+
+/** A folder laid out like an Orca install, just enough to read a version from. */
+async function fakeOrca(dir, version) {
+  const body = Buffer.from(JSON.stringify({ name: 'orca', version }));
+  const header = Buffer.from(
+    JSON.stringify({ files: { 'package.json': { size: body.length, offset: '0' } } }),
+  );
+  const padded = Math.ceil(header.length / 4) * 4;
+  const head = Buffer.alloc(16);
+  head.writeUInt32LE(4, 0);
+  head.writeUInt32LE(padded + 8, 4);
+  head.writeUInt32LE(padded + 4, 8);
+  head.writeUInt32LE(header.length, 12);
+  await fs.mkdir(path.join(dir, 'resources', 'bin'), { recursive: true });
+  await fs.writeFile(path.join(dir, 'resources', 'bin', 'orca'), 'never run');
+  await fs.writeFile(
+    path.join(dir, 'resources', 'app.asar'),
+    Buffer.concat([head, header, Buffer.alloc(padded - header.length), body]),
+  );
+  return path.join(dir, 'resources', 'bin');
+}
+
+test('orca says when its facts were checked on another version than the installed one', async () => {
+  const dir = await dist();
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-orca-version-'));
+  try {
+    const ask = async (version) => {
+      const bin = await fakeOrca(path.join(base, version), version);
+      const args = ['packs', 'call', '--registry', path.join(dir, 'registry.json'), '--allow-exec'];
+      const key = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH');
+      const env = { ...process.env, [key]: bin };
+      return (await exec(process.execPath, [cli, ...args, 'orca', 'help', 'q=worktree current'], { env }))
+        .stdout;
+    };
+    const [same, newer] = await Promise.all([ask('1.4.328'), ask('1.5.0')]);
+    assert.doesNotMatch(same, /1\.5\.0|could not be read/);
+    assert.match(newer, /1\.4\.328[^]*1\.5\.0/);
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
+});
+
+test('orca reads a local corpus only while it matches the manifest it was built against', async () => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-orca-corpus-')));
+  const corpus = path.join(base, 'corpus');
+  const out = path.join(base, 'out');
+  try {
+    const { DatabaseSync } = await import('node:sqlite');
+    const { createHash } = await import('node:crypto');
+    const rel = 'snapshots/site/quokka.md';
+    const text = '# Quokka mode\n\nQuokka mode dims the sidebar at sunset.\n';
+    const sha = createHash('sha256').update(text).digest('hex');
+    await fs.mkdir(path.join(corpus, 'snapshots', 'site'), { recursive: true });
+    await fs.mkdir(path.join(corpus, 'knowledge-v1'));
+    await fs.writeFile(path.join(corpus, rel), text);
+    await fs.writeFile(path.join(corpus, 'PUBLIC-MANIFEST.json'), JSON.stringify({ [rel]: sha }));
+    const db = new DatabaseSync(path.join(corpus, 'knowledge-v1', 'search.sqlite'));
+    // The tables knowledge-v1/query.py builds.
+    db.exec(`create table meta(key text primary key,value text);
+      create table files(path text primary key,sha256 text,scope text,kind text,url text,version text,commit_sha text,status text);
+      create table sections(id text primary key,path text,start integer,end integer,heading text);
+      create virtual table search using fts5(id UNINDEXED, heading, body, path, scope UNINDEXED, version UNINDEXED);
+      insert into meta values('version', '1.4.328');`);
+    const full = path.join(corpus, rel);
+    db.prepare('insert into files values(?,?,?,?,?,?,?,?)').run(full, sha, 'web', '', '', '1.4.328', '', '');
+    db.prepare('insert into sections values(?,?,1,3,?)').run('a', full, 'Quokka mode');
+    db.prepare('insert into search values(?,?,?,?,?,?)').run('a', 'Quokka mode', text, rel, 'web', '1.4.328');
+    db.close();
+    await exec(process.execPath, [path.join(repo, 'packs', 'build.mjs'), '--out', out, '--corpus', corpus]);
+    const ask = () => call(out, 'orca', 'help', 'q=quokka mode sunset');
+    const found = await ask();
+    assert.match(found, /dims the sidebar at sunset/);
+    assert.match(found, /source: Orca website, snapshots\/site\/quokka\.md:1-3, may differ/);
+    await fs.writeFile(path.join(corpus, rel), text.replace('dims', 'hides'));
+    assert.match(await ask(), /No good match/, 'a changed file is not quoted');
+    await fs.appendFile(path.join(corpus, 'PUBLIC-MANIFEST.json'), ' ');
+    assert.match(await ask(), /No good match.*corpus.*chang/, 'a changed manifest closes the corpus');
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
+});
+
+test('the committed examples are what the build writes, with the paths left open', async () => {
+  const dir = await dist();
+  const json = (v) => JSON.stringify(v).slice(1, -1);
+  const open = (text) =>
+    [
+      [process.execPath, '<NODE_24>'],
+      [dir, '<PACKS_OUT>'],
+      [repo, '<MTERM_CLI>'],
+    ]
+      .reduce((t, [from, to]) => t.replaceAll(json(from), to), text)
+      .replaceAll('\\\\', '/');
+  for (const job of Object.keys(EXPECTED))
+    for (const kind of ['mcp.json', 'codex.toml', 'dsh.yml']) {
+      const built = open(await fs.readFile(path.join(dir, 'clients', `${job}.${kind}`), 'utf8'));
+      const example = path.join(repo, 'packs', 'examples', `${job}.${kind}`);
+      if (process.env.UPDATE_PACK_EXAMPLES) await fs.writeFile(example, built);
+      assert.equal(built, (await fs.readFile(example, 'utf8')).replaceAll('\r\n', '\n'), `${job}.${kind}`);
+    }
+});
+
+test('every recipe names only commands and flags that the captured Orca CLI has', async () => {
+  const source = path.join(repo, 'packs', 'src', 'orca');
+  const read = async (f) => JSON.parse(await fs.readFile(path.join(source, f), 'utf8'));
+  const commands = (await Promise.all((await read('index.json')).commandFiles.map(read))).flat();
+  const names = commands.map((c) => c.c).sort((a, b) => b.length - a.length);
+  // Help drops these from every usage line because nearly all commands take them.
+  const common = ['--environment', '--json', '--full', '--help'];
+  for (const recipe of await read('recipes.json'))
+    for (const line of recipe.text.split('\n').flatMap((l) => l.split('then: '))) {
+      const text = /^orca (.+)$/.exec(line.trim())?.[1];
+      if (!text) continue;
+      const name = names.find((n) => text === n || text.startsWith(n + ' '));
+      assert.ok(name, `${recipe.id}: ${line}`);
+      const usage = commands.find((c) => c.c === name).u;
+      for (const [flag] of text.matchAll(/--[a-z][a-z-]+/g))
+        assert.ok(common.includes(flag) || usage.includes(flag), `${recipe.id}: ${name} has no ${flag}`);
+    }
+});

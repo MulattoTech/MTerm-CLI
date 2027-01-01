@@ -1,3 +1,9 @@
+# Tool packs for coding agents - December 31, 2026
+
+Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, code, Orca facts), `mcp --packs-only`, `packs call` and ready client files per job. Nothing is enabled by default and the pack ABI is unchanged. Output sizes were measured without a model; real runs cover one model on three jobs, and github and code are unproven there. Author review only; hosted qualification pending. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2026-12-31-orca-tool-packs.json.
+
+---
+
 # Cross-snapshot taskbook reference consistency - December 11, 2026
 
 PR #297 passed all six post-merge checks; PR #298 merged after six candidate successes at main 8c44796a27bdef1480884f9e7f76e10eddaf12da. The scoped follow-up identifies conflicting immutable checkpoint associations across task rows in the two supplied snapshots. Three baseline failures reproduced; all 27 affected compiled tests passed, including four new cases. Existing partial-observation semantics, validation and manual-review requirements remain. No dependency install, retrieval, runtime integration, permissions, production or model API changes. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-taskbook-reference-consistency.json.

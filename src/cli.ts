@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2026-12-31-orca-tool-packs; packs-only MCP host option.
 // Modified: 2026-11-09-managed-process-budgets; preserve selected budgets through managed setup.
 // Modified: 2026-11-08-aug012-resource-budgets; explicit immutable startup budgets and no silent registration downgrade.
 // Modified: 2026-11-07-aug001-pack-boundary; explicit local pack registration and execution grants.
@@ -18,7 +19,8 @@ export function parseHost(args: string[]) {
     allowExec = false,
     allowIsolatedExec = false,
     compatDesktopCommander = false,
-    allowConfigWrite = false;
+    allowConfigWrite = false,
+    packsOnly = false;
   let compatConfig: string | undefined;
   let packRegistry: string | undefined;
   let processBudget: ProcessBudget | undefined;
@@ -76,6 +78,7 @@ export function parseHost(args: string[]) {
     else if (option === '--allow-isolated-exec') allowIsolatedExec = true;
     else if (option === '--compat-desktop-commander') compatDesktopCommander = true;
     else if (option === '--allow-config-write') allowConfigWrite = true;
+    else if (option === '--packs-only') packsOnly = true;
     else fail('USAGE', 'Unsupported MCP option.');
   }
   if (roots.length < 1 || roots.length > 16)
@@ -86,6 +89,10 @@ export function parseHost(args: string[]) {
   if (allowedShells.length > 16) fail('USAGE', 'At most sixteen owner-selected shells are supported.');
   if (allowPacks.length > 16 || (allowPacks.length && !packRegistry))
     fail('USAGE', 'At most sixteen --allow-pack grants require an explicit --pack-registry.');
+  if (packsOnly && (!allowPacks.length || !allowExec))
+    fail('USAGE', '--packs-only requires --pack-registry, --allow-exec and at least one --allow-pack.');
+  if (packsOnly && (compatDesktopCommander || allowWrite || allowIsolatedExec))
+    fail('USAGE', '--packs-only advertises pack tools alone; drop the other tool options.');
   if (allowIsolatedExec && !isolationPolicy)
     fail('USAGE', '--allow-isolated-exec requires an explicit --isolation-policy.');
   return {
@@ -101,12 +108,13 @@ export function parseHost(args: string[]) {
     allowedShells,
     packRegistry,
     allowPacks,
+    packsOnly,
     processBudget,
   };
 }
 
 function help() {
-  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack).\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
+  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack) [--packs-only].\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
 }
 async function doctor(args: string[]) {
   const { settings } = await import('./config.js');

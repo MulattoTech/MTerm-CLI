@@ -98,6 +98,8 @@ async function named(top, wanted, globs, budget, seen) {
     (x, y) =>
       TEST.test(x.f) - TEST.test(y.f) || (x.d.indent ?? 0) - (y.d.indent ?? 0) || x.f.localeCompare(y.f),
   );
+  // A field, a dictionary key or an error code has no definition of its own: its lines say more.
+  if (!defs.length) return found(top, dotted.length > 1 ? wanted : name, globs, budget);
   const real = defs.filter((x) => !TEST.test(x.f));
   const listed = real.length ? real : defs;
   for (const [i, { f, d, lines, owner }] of listed.slice(0, 8).entries()) {
@@ -106,7 +108,6 @@ async function named(top, wanted, globs, budget, seen) {
     else budget.add(`${title}\n  ${signature(lines, d)}`);
   }
   if (listed.length > 8) budget.note(`[${listed.length - 8} more definitions]`);
-  if (!defs.length) budget.add(`${wanted}: no definition found here (it may come from a package).`);
 
   const isDef = (h) => defs.some((x) => x.f === h.file && (x.d.line ?? x.d.start) + 1 === h.line);
   const uses = byFile(hits.filter((h) => !isDef(h)));
@@ -268,7 +269,7 @@ function whole(f, lines, about, budget, seen) {
         .filter((x) => x.start <= i && i <= x.end)
         .sort((x, y) => x.end - x.start - (y.end - y.start))[0];
       const [from, to] = d && d.end - d.start < 120 ? [d.start, d.end] : [Math.max(0, i - 4), Math.min(last, i + 10)];
-      if (pieces.length && from <= pieces.at(-1).to + 3) pieces.at(-1).to = Math.max(to, pieces.at(-1).to);
+      if (pieces.length && from <= pieces.at(-1).to) pieces.at(-1).to = Math.max(to, pieces.at(-1).to);
       else pieces.push({ from, to });
     }
     budget.add(`== ${f} (${lines.length} lines; ${pieces.length ? 'the parts that match' : 'nothing matches "about"'})`);

@@ -295,7 +295,7 @@ async function fullReview(pr) {
   // Ask for everything the first page left out, until each source and test line has been shown.
   for (let guard = 0; guard < 12; guard++) {
     const last = all.at(-1).text;
-    const more = /\[(.+): \d+ more diff lines; ask with files=\["(.+?)"\] from=(\d+)\]/.exec(last);
+    const more = /\[(.+): \d+ more diff lines; ask with files:\["(.+?)"\], from:(\d+)\]/.exec(last);
     const rest = /\[not reached: (.+)\]/.exec(last)?.[1].split(', ') ?? [];
     let files;
     let from;

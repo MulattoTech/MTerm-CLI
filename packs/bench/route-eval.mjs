@@ -29,7 +29,9 @@ for (const [name, x] of sets) {
       `${pack.padEnd(10)} needed ${needed} (${pct(needed, x.length)}), named ${said}, found ${pct(both, needed)}, right when named ${pct(both, said)}`,
     );
     if (show !== pack || x !== sets[0][1]) continue;
-    const picked = x.filter((s, i) => (what === 'miss' ? s.need[pack] && !named[i].has(pack) : !s.need[pack] && named[i].has(pack)));
+    const picked = x.filter((s, i) =>
+      what === 'miss' ? s.need[pack] && !named[i].has(pack) : !s.need[pack] && named[i].has(pack),
+    );
     const step = Math.ceil(picked.length / 14);
     for (const s of picked.filter((_, i) => i % step === 0))
       console.log('  #', s.cwd, JSON.stringify(s.need), s.job.slice(0, 420).replace(/\s+/g, ' '));

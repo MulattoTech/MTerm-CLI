@@ -12,7 +12,9 @@ const option = (name) => (own.includes(name) ? own[own.indexOf(name) + 1] : unde
 const [command, ...args] = split < 0 ? [] : process.argv.slice(split + 1);
 const [name, out] = [option('--name'), option('--out')];
 if (!name || !out || !path.isAbsolute(out) || !command || !path.isAbsolute(command))
-  throw new Error('Use: node packs/upstream.mjs --name NAME --out ABS_FILE [--omit TOOL,TOOL] -- ABS_COMMAND [ARGS...]');
+  throw new Error(
+    'Use: node packs/upstream.mjs --name NAME --out ABS_FILE [--omit TOOL,TOOL] -- ABS_COMMAND [ARGS...]',
+  );
 const omit = new Set(option('--omit')?.split(','));
 
 const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });

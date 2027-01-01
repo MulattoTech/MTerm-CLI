@@ -61,8 +61,7 @@ export function parseHost(args: string[]) {
         if (showPacks.includes(value)) fail('USAGE', '--show-pack requires a distinct pack ID.');
         showPacks.push(value);
       } else if (option === '--upstream') {
-        if (upstream || !path.isAbsolute(value))
-          fail('USAGE', '--upstream requires one absolute file path.');
+        if (upstream || !path.isAbsolute(value)) fail('USAGE', '--upstream requires one absolute file path.');
         upstream = path.resolve(value);
       } else if (option === '--isolation-policy') {
         if (isolationPolicy || Buffer.byteLength(value) > 2048)
@@ -108,7 +107,8 @@ export function parseHost(args: string[]) {
   if (packsOnly && (compatDesktopCommander || allowWrite || allowIsolatedExec))
     fail('USAGE', '--packs-only advertises pack tools alone; drop the other tool options.');
   if (router && !packsOnly) fail('USAGE', '--router works with --packs-only.');
-  if (!router && (upstream || showPacks.length)) fail('USAGE', '--upstream and --show-pack require --router.');
+  if (!router && (upstream || showPacks.length))
+    fail('USAGE', '--upstream and --show-pack require --router.');
   if (showPacks.some((id) => !allowPacks.includes(id)))
     fail('USAGE', '--show-pack takes packs that --allow-pack also names.');
   if (allowIsolatedExec && !isolationPolicy)

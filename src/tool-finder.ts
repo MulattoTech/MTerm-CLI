@@ -31,7 +31,8 @@ type Entry = Listed & { run: Run; pack?: string };
 /** The owner's description of a larger MCP server: how to start it, and its tool list as it was when the file was made. */
 export async function readUpstream(file: string): Promise<Upstream> {
   const stat = await fs.stat(file);
-  if (!stat.isFile() || stat.size > MAX_FILE) fail('UPSTREAM_FILE', 'The upstream file must be a JSON file of at most 256 KiB.');
+  if (!stat.isFile() || stat.size > MAX_FILE)
+    fail('UPSTREAM_FILE', 'The upstream file must be a JSON file of at most 256 KiB.');
   let value: unknown;
   try {
     value = JSON.parse(await fs.readFile(file, 'utf8'));
@@ -43,7 +44,12 @@ export async function readUpstream(file: string): Promise<Upstream> {
   return parsed.data;
 }
 
-type Message = { id?: number | string; method?: string; result?: Record<string, unknown>; error?: { message?: unknown } };
+type Message = {
+  id?: number | string;
+  method?: string;
+  result?: Record<string, unknown>;
+  error?: { message?: unknown };
+};
 type Waiting = { resolve: (value: Record<string, unknown>) => void; reject: (error: unknown) => void };
 /** A stdio MCP client for one server. The server starts at the first call, not before, and ends with this host. */
 class UpstreamServer {
@@ -58,7 +64,8 @@ class UpstreamServer {
     await (this.ready ??= this.start());
     cancelled(signal);
     const result = await this.request('tools/call', { name, arguments: args }, signal);
-    if (!Array.isArray(result.content)) fail('UPSTREAM_ANSWER', `${this.upstream.name} sent an answer without content.`);
+    if (!Array.isArray(result.content))
+      fail('UPSTREAM_ANSWER', `${this.upstream.name} sent an answer without content.`);
     return result as unknown as DesktopTextResult;
   }
 
@@ -97,14 +104,21 @@ class UpstreamServer {
     try {
       await this.request(
         'initialize',
-        { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mterm-cli', version: '0.0.1-preview.1' } },
+        {
+          protocolVersion: '2025-06-18',
+          capabilities: {},
+          clientInfo: { name: 'mterm-cli', version: '0.0.1-preview.1' },
+        },
         started,
       );
       this.send({ method: 'notifications/initialized' });
     } catch {
       child.kill();
       gone();
-      fail('UPSTREAM_START', `${this.upstream.name} did not start. Use your own shell or file tools for this step.`);
+      fail(
+        'UPSTREAM_START',
+        `${this.upstream.name} did not start. Use your own shell or file tools for this step.`,
+      );
     }
   }
   private stopped() {
@@ -135,7 +149,8 @@ class UpstreamServer {
     if (!waiting) return;
     this.waiting.delete(message.id as number);
     if (message.error) {
-      const text = typeof message.error.message === 'string' ? message.error.message.slice(0, 400) : 'unknown error';
+      const text =
+        typeof message.error.message === 'string' ? message.error.message.slice(0, 400) : 'unknown error';
       waiting.reject(new ToolError('UPSTREAM_ERROR', text));
     } else waiting.resolve(message.result ?? {});
   }
@@ -200,26 +215,47 @@ const ALSO: Record<string, string> = {
   mterm_repo_inspect: 'repository state status scripts',
 };
 const SHELL: Array<[string, string]> = [
-  ['read github issue details criteria body comments', 'gh issue view N -R OWNER/REPO --json title,state,body,labels,comments'],
-  ['list search find github issues', 'gh issue list -R OWNER/REPO --search "WORDS" --json number,title,state'],
-  ['read github pull request pr details state mergeable', 'gh pr view N -R OWNER/REPO --json title,state,headRefOid,mergeable,body'],
+  [
+    'read github issue details criteria body comments',
+    'gh issue view N -R OWNER/REPO --json title,state,body,labels,comments',
+  ],
+  [
+    'list search find github issues',
+    'gh issue list -R OWNER/REPO --search "WORDS" --json number,title,state',
+  ],
+  [
+    'read github pull request pr details state mergeable',
+    'gh pr view N -R OWNER/REPO --json title,state,headRefOid,mergeable,body',
+  ],
   ['github pull request pr checks status ci', 'gh pr checks N -R OWNER/REPO'],
-  ['list search open github pull requests prs', 'gh pr list -R OWNER/REPO --json number,title,headRefName,isDraft'],
+  [
+    'list search open github pull requests prs',
+    'gh pr list -R OWNER/REPO --json number,title,headRefName,isDraft',
+  ],
   ['github pull request pr changed files diff', 'gh pr diff N -R OWNER/REPO --name-only'],
   ['github pull request pr review comments threads', 'gh api repos/OWNER/REPO/pulls/N/comments --paginate'],
   ['comment github issue pull request pr post', 'gh issue comment N -R OWNER/REPO --body-file FILE'],
   ['create open github pull request pr', 'gh pr create -R OWNER/REPO --draft --title "T" --body-file FILE'],
   ['create open new github issue', 'gh issue create -R OWNER/REPO --title "T" --body-file FILE'],
   ['edit update close github issue labels', 'gh issue edit N -R OWNER/REPO --add-label L'],
-  ['github file contents at branch commit', 'gh api "repos/OWNER/REPO/contents/PATH?ref=REF" -H "Accept: application/vnd.github.raw"'],
+  [
+    'github file contents at branch commit',
+    'gh api "repos/OWNER/REPO/contents/PATH?ref=REF" -H "Accept: application/vnd.github.raw"',
+  ],
   ['github commits branch history', 'gh api "repos/OWNER/REPO/commits?sha=BRANCH&per_page=20"'],
   ['search code across github', 'gh search code "WORDS" --repo OWNER/REPO'],
 ];
-const STOP = new Set('a an and are as at be by can do for from get give how i in into is it its me my need of on one or please some that the them there this to tool tools use using want we what when which will with you your'.split(' '));
+const STOP = new Set(
+  'a an and are as at be by can do for from get give how i in into is it its me my need of on one or please some that the them there this to tool tools use using want we what when which will with you your'.split(
+    ' ',
+  ),
+);
 export function terms(text: string): string[] {
   return (text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
     .filter((w) => !STOP.has(w) && (w.length > 1 || /\d/.test(w)))
-    .map((w) => (w.length > 4 ? w.replace(/(?:ies)$/, 'y').replace(/(?:ing|ed|es|s)$/, '') : w.replace(/s$/, '')));
+    .map((w) =>
+      w.length > 4 ? w.replace(/(?:ies)$/, 'y').replace(/(?:ing|ed|es|s)$/, '') : w.replace(/s$/, ''),
+    );
 }
 
 const first = (text: string, max: number) => {
@@ -230,7 +266,11 @@ const first = (text: string, max: number) => {
   return stop > max / 3 ? cut.slice(0, stop + 1) : cut + '...';
 };
 function kind(schema: Record<string, unknown>): string {
-  if (Array.isArray(schema.enum)) return schema.enum.map((v) => JSON.stringify(v)).join('|').slice(0, 160);
+  if (Array.isArray(schema.enum))
+    return schema.enum
+      .map((v) => JSON.stringify(v))
+      .join('|')
+      .slice(0, 160);
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   const options = (schema.anyOf ?? schema.oneOf) as Record<string, unknown>[] | undefined;
   if (Array.isArray(options)) return options.map(kind).join('|').slice(0, 160);
@@ -245,7 +285,14 @@ export function signature(schema: Record<string, unknown>): string {
   return `{${keys.map((k) => `${k}${required.has(k) ? '' : '?'}: ${kind(properties[k]!)}`).join(', ')}}`;
 }
 
-export type PackEntry = { pack: string; shown: boolean; name: string; description: string; inputSchema: Record<string, unknown>; run: Run };
+export type PackEntry = {
+  pack: string;
+  shown: boolean;
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  run: Run;
+};
 export const finderSchema = z.strictObject({
   q: z.string().max(4000).optional(),
   tool: z.string().max(128).optional(),
@@ -268,7 +315,10 @@ export class ToolFinder {
       const server = (this.server = new UpstreamServer(upstream));
       for (const tool of upstream.tools)
         if (!this.entries.has(tool.name) && !this.shown.has(tool.name))
-          this.entries.set(tool.name, { ...tool, run: (args, signal) => server.call(tool.name, args, signal) });
+          this.entries.set(tool.name, {
+            ...tool,
+            run: (args, signal) => server.call(tool.name, args, signal),
+          });
     }
     for (const tool of [...this.shown.values(), ...this.entries.values()]) {
       const counts = new Map<string, number>();
@@ -283,14 +333,21 @@ export class ToolFinder {
     }
   }
   get description(): string {
-    const what = this.upstream ? 'files, processes, searches, background jobs, math, containers, VMs, GitHub' : 'packs and GitHub';
+    const what = this.upstream
+      ? 'files, processes, searches, background jobs, math, containers, VMs, GitHub'
+      : 'packs and GitHub';
     return `Finds and runs every tool not listed here: ${what}. q says what you need and returns the best tools with their inputs. Then pass tool and args to run one.`;
   }
 
   search(q: string, max = 3): string[] {
     const wanted = [...new Set(terms(q))];
     const mean = this.index.reduce((a, e) => a + e.length, 0) / Math.max(1, this.index.length);
-    const routed = new Set(routeJob(q, [...this.shown.values(), ...this.entries.values()].flatMap((e) => e.pack ?? [])).map((p) => p.tool));
+    const routed = new Set(
+      routeJob(
+        q,
+        [...this.shown.values(), ...this.entries.values()].flatMap((e) => e.pack ?? []),
+      ).map((p) => p.tool),
+    );
     return this.index
       .map((entry) => {
         let score = routed.has(entry.name) ? 6 : 0;
@@ -334,23 +391,43 @@ export class ToolFinder {
     if (shell) lines.push(`In your shell: ${shell}`);
     if (!lines.length)
       return `No tool matches that. Your own shell may do. Every tool here: ${[...this.entries.keys()].join(', ')}.`;
-    return lines.join('\n') + (found.some((n) => this.entries.has(n)) ? '\nRun one with tool and args here.' : '');
+    return (
+      lines.join('\n') + (found.some((n) => this.entries.has(n)) ? '\nRun one with tool and args here.' : '')
+    );
   }
 
   async handle(input: unknown, signal: AbortSignal): Promise<DesktopTextResult> {
     const { q, tool, args } = finderSchema.parse(input);
     if (!tool) {
-      if (!q?.trim()) return { ...text(`Give q (what you need), or tool and args. Tools: ${[...this.entries.keys()].join(', ')}.`), isError: true };
+      if (!q?.trim())
+        return {
+          ...text(`Give q (what you need), or tool and args. Tools: ${[...this.entries.keys()].join(', ')}.`),
+          isError: true,
+        };
       return text(this.answer(q));
     }
     // Agents pass the name the way their own app writes it, with a server in front or the dashes changed.
-    const plain = (name: string) => name.replace(/^mcp__.+?__/, '').replace(/-/g, '_').toLowerCase();
-    const entry = [...this.entries.values(), ...this.shown.values()].find((e) => plain(e.name) === plain(tool));
+    const plain = (name: string) =>
+      name
+        .replace(/^mcp__.+?__/, '')
+        .replace(/-/g, '_')
+        .toLowerCase();
+    const entry = [...this.entries.values(), ...this.shown.values()].find(
+      (e) => plain(e.name) === plain(tool),
+    );
     if (!entry)
-      return { ...text(`No tool is called ${tool.slice(0, 80)}. ${this.answer(q ?? tool.replace(/[_-]+/g, ' '))}`), isError: true };
-    const missing = ((entry.inputSchema.required as string[] | undefined) ?? []).filter((key) => args?.[key] === undefined);
+      return {
+        ...text(`No tool is called ${tool.slice(0, 80)}. ${this.answer(q ?? tool.replace(/[_-]+/g, ' '))}`),
+        isError: true,
+      };
+    const missing = ((entry.inputSchema.required as string[] | undefined) ?? []).filter(
+      (key) => args?.[key] === undefined,
+    );
     if (missing.length)
-      return { ...text(`${entry.name} needs ${missing.join(', ')}. args ${signature(entry.inputSchema)}`), isError: true };
+      return {
+        ...text(`${entry.name} needs ${missing.join(', ')}. args ${signature(entry.inputSchema)}`),
+        isError: true,
+      };
     return entry.run(args ?? {}, signal);
   }
   async close(): Promise<void> {

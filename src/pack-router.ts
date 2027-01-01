@@ -29,9 +29,7 @@ const LOGS = [
   JOB_ID,
   words(String.raw`\b${FAIL}\b.*\b\d{11,12}\b|\b\d{11,12}\b.*\b${FAIL}\b`),
 ];
-const HOSTED_FAILURE = words(
-  String.raw`\b${HOSTED}\b.{0,60}\b${FAIL}\b|\b${FAIL}\b.{0,40}\b${HOSTED}\b`,
-);
+const HOSTED_FAILURE = words(String.raw`\b${HOSTED}\b.{0,60}\b${FAIL}\b|\b${FAIL}\b.{0,40}\b${HOSTED}\b`);
 const REVIEW = [
   words(String.raw`\breview\w*\b.{0,120}${PR}\d`),
   words(String.raw`${PR}\d.{0,80}\b(?:review|verdict|no-go|findings?)\b`),
@@ -67,7 +65,13 @@ export function routeJob(text: string, packs: readonly string[]): Pick[] {
 /** One line for the job's own text. Naming the tool there works in every agent app, whatever it shows of a tool list. */
 export function routeLine(picks: readonly Pick[]): string {
   const named = picks.map(
-    ({ tool, args }) => tool + (Object.keys(args).length ? ` (${Object.entries(args).map((a) => a.join('=')).join(', ')})` : ''),
+    ({ tool, args }) =>
+      tool +
+      (Object.keys(args).length
+        ? ` (${Object.entries(args)
+            .map((a) => a.join('='))
+            .join(', ')})`
+        : ''),
   );
   return named.length ? `Start with the MCP tool ${named.join(', then ')}.` : '';
 }

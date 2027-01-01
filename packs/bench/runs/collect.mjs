@@ -55,6 +55,17 @@ export function score(key, answer) {
   return { got, of: Object.keys(key).length, missed };
 }
 
+/** What a run starts with: the tools offered and the size of its first request. */
+export function start(events) {
+  const tools = events.find((e) => e.type === 'request/header')?.data.header.tools ?? [];
+  const first = events.find((e) => e.type === 'assistant/message' && e.data?.usage)?.data.usage;
+  return {
+    offered: tools.length,
+    packsOffered: tools.filter((t) => t.name.includes('mterm_pack_')).length,
+    firstRequest: first ? (first.cacheReadTokens ?? 0) + first.inputTokens + (first.cacheWriteTokens ?? 0) : 0,
+  };
+}
+
 /** One assistant/message per model request. inputTokens leaves out what came from the cache. */
 export function usage(events) {
   const sum = { requests: 0, hit: 0, miss: 0, out: 0 };
@@ -78,7 +89,12 @@ if (process.argv[1] === import.meta.filename) {
   const log = path.join(out, 'results.jsonl');
   const rows = fs.existsSync(log) ? readLines(fs.readFileSync(log, 'utf8')) : [];
   // A checkout serves several runs in turn: take the sessions, subagents included, that no earlier run has claimed.
-  const claimed = new Set(rows.flatMap((r) => r.sessions));
+  // before.json lists the sessions of an earlier series in the same checkouts.
+  const before = path.join(out, 'before.json');
+  const claimed = new Set([
+    ...rows.flatMap((r) => r.sessions),
+    ...(fs.existsSync(before) ? JSON.parse(fs.readFileSync(before, 'utf8')) : []),
+  ]);
   const found = fs
     .readdirSync(path.join(sessions, folder), { recursive: true })
     .filter((f) => f.endsWith('.jsonl.zstd') && !claimed.has(f));
@@ -110,6 +126,7 @@ if (process.argv[1] === import.meta.filename) {
     arm: run.arm,
     round: run.round,
     model,
+    ...start(events),
     ...used,
     input: used.hit + used.miss,
     seconds: times.length ? Math.round((Math.max(...times) - Math.min(...times)) / 1000) : null,

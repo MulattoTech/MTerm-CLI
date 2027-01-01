@@ -40,16 +40,16 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 
 1 January 2027, Windows, Node 24, a managed Desktop Commander gateway with 53 tools.
 
-| What                                       | Result                                                                                                      |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Size of the finder in the list             | 560 characters, about 140 tokens. The 53 tools it reaches: 62,600 characters                                |
-| Start of the host                          | 326 ms with the router, 334 ms without                                                                      |
-| First call to the larger server            | about 1 second, later calls 9 to 70 ms                                                                      |
-| Memory                                     | 81 MB for the host; 294 MB more once the larger server runs                                                 |
-| Finder, 30 questions used for tuning       | right tool first 29, listed 30                                                                              |
-| Finder, 30 questions scored once           | right tool first 24, listed 28, missed 2                                                                    |
-| `packs route`, 4,525 past jobs (tuned) | `test-logs` named for 91, right 80% of them; `pr-review` named for 512, right 98% |
-| `packs route`, 267 later jobs (tuned) | `test-logs` named for 23, right 87%; `pr-review` named for 3, right 2 |
+| What                                       | Result                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Size of the finder in the list             | 560 characters, about 140 tokens. The 53 tools it reaches: 62,600 characters                |
+| Start of the host                          | 326 ms with the router, 334 ms without                                                      |
+| First call to the larger server            | about 1 second, later calls 9 to 70 ms                                                      |
+| Memory                                     | 81 MB for the host; 294 MB more once the larger server runs                                 |
+| Finder, 30 questions used for tuning       | right tool first 29, listed 30                                                              |
+| Finder, 30 questions scored once           | right tool first 24, listed 28, missed 2                                                    |
+| `packs route`, 4,525 past jobs (tuned)     | `test-logs` named for 91, right 80% of them; `pr-review` named for 512, right 98%           |
+| `packs route`, 267 later jobs (tuned)      | `test-logs` named for 23, right 87%; `pr-review` named for 3, right 2                       |
 | `packs route`, 689 other jobs, scored once | `test-logs` named for 6, right 5; `pr-review` named for 18, right 16. Nothing named for 665 |
 
 - A job "needed" a pack when its chat ran commands that the pack replaces: CI log downloads for `test-logs`, `gh pr view`, `gh pr diff` or the pulls API for `pr-review`. Most of those 2,869 `pr-review` chats only looked at a pull request while building something, which the rule does not try to catch.
@@ -60,20 +60,37 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 
 ## First look with agents
 
-1 January 2027, outside any agent host, one run per setup, so a first look and not proof. Same two jobs, answer keys and scoring as in [the pack runs](ORCA_TOOL_PACKS.md). No job named a tool. "Without" means no MTerm tools at all.
+1 January 2027, outside any agent host. Every job has 12 questions whose answers were written down before any chat. "Hint" means the job's text ends with the line that `packs route` prints for it. "Without" means no MTerm tools at all. Low effort, full local access, one chat at a time.
 
-| Job, app                       | Input tokens with router | without | Seconds  | Right answers of 12 | Pack used |
-| ------------------------------ | ------------------------ | ------- | -------- | ------------------- | --------- |
-| Failed CI run, Codex (Luna)    | 411k                     | 507k    | 63 vs 82 | 12 vs 12            | yes       |
-| Failed CI run, Claude (Haiku)  | 424k                     | 574k    | 24 vs 38 | 12 vs 12            | yes       |
-| PR review, Codex (Luna)        | 250k                     | 310k    | 52 vs 53 | 9 vs 8              | no        |
-| PR review, Claude (Haiku)      | 424k                     | 479k    | 23 vs 36 | 12 vs 11            | yes       |
+Two jobs that no tuning had seen, a failed CI run and a pull request to review. One run per setup, except three per setup for GPT-6 Luna in Codex and two on the failed run for Claude Haiku (averages), so a single row is a first look and not proof.
 
-- The Codex review ignored the pack, so its difference is chance. Both Codex reviews missed the newest verdict, which the pack shows.
-- Codex downloaded the whole CI log before it called the pack.
-- A ninth chat ran the Codex review again with the `packs route` line in its job. It started with the pack, called `test-logs` too, and got 12 of 12 with the newest verdict, in 49 seconds and with 336k input tokens, 8% more than without the router.
-- Where Codex lost its gain: it read the whole CI log before the pack, the line in the job used a name that fails in its code (twice in the ninth chat), and the review needed a second pack for the failing test. Since then the names and the line changed, and the `pr-review` bundle holds the failing tests, shortens commit ids in prose and keeps only the findings of an old refusal. For the same pull request it is 20,300 characters instead of 22,500, with the whole source diff instead of part of it and the failing test in it. These changes are checked against a stand-in model only.
-- Not measured: DeepSeek with the router, and the larger server behind the finder.
+| Model                  | Failed CI run, input tokens with hint | without         | Change | PR review with hint | without | Change |
+| ---------------------- | ------------------------------------- | --------------- | ------ | ------------------- | ------- | ------ |
+| Codex, GPT-6.3 Astra   | 141k                                  | 188k            | -25%   | 82k                 | 136k    | -40%   |
+| Codex, GPT-6.2 Astra   | 154k                                  | 172k            | -11%   | 87k                 | 209k    | -58%   |
+| Codex, GPT-6.2 Sol     | 159k                                  | 152k            | +4%    | 118k                | 216k    | -45%   |
+| Codex, GPT-6.1 Terra   | 155k                                  | 284k            | -45%   | 142k                | 174k    | -18%   |
+| Codex, GPT-6.1 Sol     | 153k                                  | 524k            | -71%   | 113k                | 290k    | -61%   |
+| Codex, GPT-6 Astra     | 124k                                  | 356k            | -65%   | 113k                | 235k    | -52%   |
+| Codex, GPT-6 Sol       | 213k                                  | 292k            | -27%   | 112k                | 232k    | -52%   |
+| Codex, GPT-6 Luna      | 231k                                  | 667k            | -65%   | 102k                | 348k    | -71%   |
+| Codex, GPT-5.6 Luna    | 309k                                  | 1,081k (at cap) | -71%   | 174k                | 597k    | -71%   |
+| Copilot, GPT-6 Luna    | 287k                                  | 587k            | -51%   | 191k                | 344k    | -45%   |
+| Claude Haiku 5.5       | 289k                                  | 417k            | -31%   | 156k                | 305k    | -49%   |
+| Claude Sonnet 5.6      | 266k                                  | 316k            | -16%   | 156k                | 223k    | -30%   |
+| Claude Opus 5.6        | 212k                                  | 180k            | +18%   | 152k                | 178k    | -15%   |
+| Gemini 4 Hydrogen, agy | 150k                                  | 166k            | -10%   | 100k                | 120k    | -17%   |
+| Gemini Helium, agy     | 151k                                  | 151k            | 0%     | 92k                 | 77k     | +19%   |
+
+- Every chat with the hint used the pack. On the review every counted answer was right in both setups. On the failed run GPT-6 Luna got 12, 11 and 10 of 12 with the hint, against 11, 12 and 12 without: the pack printed one error six times and cut off the end of a different failure, where its error code stood. All other models got 12 with the hint; three without it got 11.
+- That is fixed: a repeated failure is shown once, each failed job gets its part of the room, and a failure that does not fit keeps the line that raised it and the start of each error. On 60 past failed runs the old build showed 81 of 106 distinct errors and the new one shows all 106, in 17% less text (no model, `test-logs` answers of at most 12,000 characters).
+- With the fix, the same failed run again with GPT-6 Luna: 12 and 12 of 12, 141k tokens each, 79% fewer than without. A new and harder run with four failed shards: 11 and 12 of 12 and 476k tokens on average with the hint, 11 of 12 and 873k in one chat without. The answer that one chat missed stood in the pack's output.
+- One question of the review job does not count: GitHub holds no verdict on that pull request, but its description claims one, so two answers are fair. `pr_review` now quotes such a claim.
+- The eight larger and older Codex models together: 54% fewer input tokens on the failed run and 55% fewer on the review. Seconds fell by 37 to 60% on the review and by 0 to 59% on the failed run.
+- Little or no gain where a model already needs only four or five requests (GPT-6.2 Sol and Claude Opus on the failed run), and for Gemini in agy. agy reads a tool's description file before the first call and puts answers over about 10,000 characters in a file that it then opens, which costs two more steps.
+- Without the hint, listing the packs is weaker: 21% fewer tokens on a failed run and no gain on a review in Codex with GPT-6 Luna, one run each. The line has to reach the job.
+- Earlier jobs, on which the packs were then improved: GPT-6 Luna 47% and 27% fewer on two failed runs, 53% fewer on a review. One chat with Claude Haiku used 23% more, because it searched the whole project for the functions of the failing test. The pack now names the modules they come from.
+- Not measured: DeepSeek with the router, the router inside Orca, and the larger server behind the finder.
 
 To repeat: `packs/bench/route-eval.mjs` and `packs/bench/finder-eval.mjs`. Past job texts stay on the computer they came from.
 

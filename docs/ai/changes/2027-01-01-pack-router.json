@@ -6,11 +6,7 @@
   "updated_at": "2027-01-01T18:58:44Z",
   "base_sha": "eea70e199fe62d6a60d5f60de0653e80fa4a8649",
   "issues": [],
-  "requirements": [
-    "CLI-265",
-    "CLI-276",
-    "CLI-287"
-  ],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
   "files": [
     "README.md",
     "docs/HANDOFF.md",
@@ -18,15 +14,18 @@
     "docs/TOOL_ROUTER.md",
     "docs/ai/changes/2027-01-01-pack-router.json",
     "docs/roadmap/review.json",
+    "packs/bench/compare.mjs",
     "packs/bench/finder-eval.mjs",
     "packs/bench/finder-questions.json",
     "packs/bench/route-eval.mjs",
     "packs/build.mjs",
+    "packs/src/pr-review/diff.mjs",
     "packs/src/pr-review/pack.json",
     "packs/src/pr-review/worker.mjs",
     "packs/src/shared/github.mjs",
     "packs/src/shared/logs.mjs",
     "packs/src/shared/parse.mjs",
+    "packs/src/test-logs/pack.json",
     "packs/src/test-logs/parse.mjs",
     "packs/src/test-logs/worker.mjs",
     "packs/upstream.mjs",
@@ -69,6 +68,14 @@
     {
       "command": "Codex 0.180 against a local stand-in model",
       "result": "PASS: the server line is shown whole, and the calls by their short names return the review bundle and the failed test"
+    },
+    {
+      "command": "75 chats on three unseen jobs, 15 model setups, with the packs route line and without MTerm tools",
+      "result": "Hint used the pack every time; input tokens per model from -71% to +19%. GPT-6 Luna missed 3 of 36 answers on one failed run because of a fault in the pack, since fixed. See docs/TOOL_ROUTER.md"
+    },
+    {
+      "command": "test-logs on 60 past failed runs, old build against new, no model",
+      "result": "Distinct errors shown: 81 of 106 before, 106 of 106 after; 17% less text"
     }
   ],
   "roadmap_updates": [

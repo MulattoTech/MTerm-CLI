@@ -109,3 +109,12 @@ export const pullLine = (p, queue) => {
     .filter(Boolean)
     .join(' | ');
 };
+
+/** The sentences in which a pull request's own description says that reviewers approved or refused it. */
+export const claimed = (body) =>
+  body
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?])\s+/)
+    .filter((l) => /\b(?:NO-GO|GO|APPROVED|LGTM)\b/.test(l) && /review|verdict/i.test(l))
+    .slice(-2)
+    .join(' ');

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { serve, gh, Budget, PackError, cut, kb } from './pack.mjs';
-import { graphql, split, checks, failedJobs, verdict, verdictLine, pullLine } from './github.mjs';
+import { graphql, split, checks, failedJobs, verdict, verdictLine, claimed, pullLine } from './github.mjs';
 import { failedLogs, renderLogs } from './logs.mjs';
 import { parseDiff, rank, testNames, sections } from './diff.mjs';
 
@@ -80,11 +80,11 @@ function reasons(body, room) {
 }
 
 /** The failing tests of the head, so that a review needs no second call for them. Never holds the review up for long. */
-async function failing(repo, commit) {
+async function failing(repo, commit, sha) {
   const jobs = failedJobs(commit).slice(0, 4);
   if (!jobs.length) return '';
   const budget = new Budget(3000);
-  renderLogs(budget, await failedLogs(repo, jobs, 15000), {});
+  await renderLogs(budget, await failedLogs(repo, jobs, 15000), {}, { repo, sha });
   return budget.toString();
 }
 
@@ -129,7 +129,11 @@ async function bundle(a) {
   }
   const p = await load(a);
   const commit = p.commits.nodes[0]?.commit;
-  const [issues, raw, tests] = await Promise.all([linked(a, p), diffText, failing(a.repo, commit)]);
+  const [issues, raw, tests] = await Promise.all([
+    linked(a, p),
+    diffText,
+    failing(a.repo, commit, p.headRefOid),
+  ]);
   budget.add(pullLine(p));
   budget.add(
     `${p.headRefName} -> ${p.baseRefName} ${p.baseRefOid.slice(0, 8)}; ${p.changedFiles} files +${p.additions} -${p.deletions}; ${p.commits.totalCount} commits; head ${p.headRefOid}`,
@@ -142,6 +146,8 @@ async function bundle(a) {
     .filter(Boolean)
     .sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
   budget.add(`\n## Earlier verdicts (${verdicts.length})`);
+  const said = verdicts.length ? '' : cut(claimed(short(p.body ?? '')), 400);
+  if (said) budget.add(`none posted on the pull request. Its description claims: "${said}"`);
   let partly = 0;
   for (const v of verdicts.slice(0, 6)) {
     budget.add(`${verdictLine(v)}, ${v.comment ? 'comment' : 'review'} ${v.id}`);

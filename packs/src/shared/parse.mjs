@@ -71,7 +71,34 @@ export function pytest(lines) {
   return { failures, named, summary };
 }
 
+const STDLIB = new Set(
+  '__future__ abc argparse array ast asyncio base64 collections concurrent contextlib copy csv dataclasses datetime decimal enum errno functools gc getpass glob gzip hashlib hmac http importlib inspect io itertools json logging math multiprocessing operator os pathlib pickle platform pytest queue random re select shutil signal socket sqlite3 ssl stat statistics string struct subprocess sys tempfile textwrap threading time traceback types typing unittest urllib uuid warnings weakref zipfile'.split(
+    ' ',
+  ),
+);
+/** Where the project's own names in a failing Python test come from: what an agent otherwise searches the whole project for. */
+export function importsUsed(source, lines) {
+  const used = new Set(lines.join('\n').match(/[A-Za-z_]\w*/g) ?? []);
+  const from = new Map();
+  const plain = source.replace(/\\\r?\n/g, ' ');
+  for (const m of plain.matchAll(/^\s*from\s+([\w.]+)\s+import\s+(?:\(([^)]*)\)|(.+))$/gm)) {
+    if (STDLIB.has(m[1].split('.')[0])) continue;
+    for (const item of (m[2] ?? m[3]).replace(/#.*$/gm, '').split(',')) {
+      const [name, alias] = item.trim().split(/\s+as\s+/);
+      if (!/^\w+$/.test(name ?? '') || !used.has(alias ?? name)) continue;
+      const list = from.get(m[1]) ?? new Set();
+      from.set(m[1], list.add(alias ? `${name} as ${alias}` : name));
+    }
+  }
+  for (const m of plain.matchAll(/^\s*import\s+([\w.]+)\s+as\s+(\w+)/gm))
+    if (!STDLIB.has(m[1].split('.')[0]) && used.has(m[2])) from.set(m[1], new Set([`as ${m[2]}`]));
+  return [...from].map(([module, names]) => `${module}: ${[...names].join(', ')}`);
+}
+
 const cap = (l, n = 260) => (l.length > n ? l.slice(0, n) + '…' : l);
+
+export const PLACE = /^\S.*:\d+: |^\S+\.\w+:\d+:?$/;
+const LIBRARY = /^\S*(?:[/\\]site-packages[/\\]|[/\\]lib[/\\]python3)\S*:\d+:/;
 
 /** Keeps the assertion, where it happened and the code right above it. `hidden` counts what was left out. */
 export function condense(lines, { errorLines = 14, context = 7, outputLines = 3 } = {}) {
@@ -80,19 +107,34 @@ export function condense(lines, { errorLines = 14, context = 7, outputLines = 3 
   const body = firstCapture < 0 ? lines.length : firstCapture;
   const pointers = [];
   const errors = [];
+  const places = [];
   for (let i = 0; i < body; i++) {
     const l = lines[i];
     if (/^> /.test(l)) pointers.push(i);
     else if (/^E( |$)/.test(l)) errors.push(i);
-    else if (/^\S.*:\d+: /.test(l) || /^\S+\.\w+:\d+:?$/.test(l)) keep.add(i);
+    else if (PLACE.test(l)) places.push(i);
   }
   const last = pointers.at(-1);
-  for (const p of pointers) keep.add(p);
+  // Frames inside an installed library say nothing that the project's own frames around them do not.
+  const inLibrary = (i) => i !== undefined && i !== places.at(-1) && LIBRARY.test(lines[i]);
+  for (const i of places)
+    if (!inLibrary(i)) {
+      keep.add(i);
+      // A short frame has its line of code right below.
+      if (/: in \S+$/.test(lines[i]) && /^ {4}\S/.test(lines[i + 1] ?? '')) keep.add(i + 1);
+    }
+  for (const p of pointers)
+    if (p === pointers[0] || p === last || !inLibrary(places.find((i) => i > p))) keep.add(p);
   // The test's own frame comes first and the raising frame last; both keep some code above the arrow.
   for (const p of new Set([pointers[0], last]))
-    if (p !== undefined) for (let i = Math.max(0, p - context); i < p; i++) if (lines[i].trim()) keep.add(i);
-  const limit = errors.length > errorLines + 3 ? errorLines : errors.length;
-  for (const e of errors.slice(0, limit)) keep.add(e);
+    if (p !== undefined)
+      for (let i = Math.max(0, p - context); i < p; i++) if (/[^_\s]/.test(lines[i])) keep.add(i);
+  // Each error of a chain keeps its first lines, so a long one cannot hide the next.
+  let run = 0;
+  for (const [n, e] of errors.entries()) {
+    run = errors[n - 1] === e - 1 ? run + 1 : 1;
+    if (run <= errorLines || errors.length <= errorLines + 3) keep.add(e);
+  }
   if (!pointers.length && !errors.length) for (let i = Math.max(0, body - 25); i < body; i++) keep.add(i);
   for (let i = body; i < lines.length; i++) {
     if (!/^-+ Captured .+ -+$/.test(lines[i])) continue;

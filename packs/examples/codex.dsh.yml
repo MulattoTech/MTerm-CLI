@@ -4,24 +4,5 @@
       config:
         serverName: mterm
         transport: stdio
-        command: '<NODE_24>'
-        args:
-          [
-            '<MTERM_CLI>/bin/mterm-cli.js',
-            'mcp',
-            '--stdio',
-            '--packs-only',
-            '--root',
-            '<PACKS_OUT>',
-            '--pack-registry',
-            '<PACKS_OUT>/registry.json',
-            '--allow-exec',
-            '--allow-pack',
-            'code',
-            '--allow-pack',
-            'pr-review',
-            '--allow-pack',
-            'test-logs',
-            '--allow-pack',
-            'github',
-          ]
+        command: "<NODE_24>"
+        args: ["<MTERM_CLI>/bin/mterm-cli.js", "mcp", "--stdio", "--packs-only", "--root", "<PACKS_OUT>", "--pack-registry", "<PACKS_OUT>/registry.json", "--allow-exec", "--allow-pack", "code", "--allow-pack", "pr-review", "--allow-pack", "test-logs", "--allow-pack", "github"]

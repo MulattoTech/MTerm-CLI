@@ -23,6 +23,18 @@ import { ProcessService, processSchemas } from './processes.js';
 import { WorkAdmission } from './resource-budgets.js';
 import { GitService, gitSchemas } from './git.js';
 import { safeError, fail, cancelled } from './errors.js';
+/** A { text: [...] } result as plain text: the same content as JSON costs the reader 5 to 15% more tokens in escapes. */
+const packText = (result: Record<string, unknown>): DesktopTextResult => ({
+  content: [
+    {
+      type: 'text',
+      text:
+        Object.keys(result).length === 1 && Array.isArray(result.text)
+          ? result.text.join('')
+          : JSON.stringify(result),
+    },
+  ],
+});
 export interface HostOptions {
   root: string;
   roots?: readonly string[];
@@ -210,9 +222,11 @@ export async function runMcp(options: HostOptions): Promise<void> {
           tool.description,
           tool.inputSchema,
           false,
-          (args, signal) => tool.invoke(args, signal),
-          false,
-          { outputSchema: tool.outputSchema, _meta: tool.metadata },
+          options.packsOnly
+            ? async (args, signal) => packText(await tool.invoke(args, signal))
+            : (args, signal) => tool.invoke(args, signal),
+          options.packsOnly,
+          options.packsOnly ? undefined : { outputSchema: tool.outputSchema, _meta: tool.metadata },
         ),
       }));
       // Every advertised tool costs context on every turn, so this host stops at the approved packs.

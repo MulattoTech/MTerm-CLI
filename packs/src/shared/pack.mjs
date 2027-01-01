@@ -22,7 +22,7 @@ export function run(command, args, { cwd, timeoutMs = 25000, okCodes = [0], maxB
         const reason = String(stderr || error.message)
           .trim()
           .split('\n')
-          .slice(-3)
+          .slice(0, 4)
           .join(' ')
           .slice(0, 400);
         reject(new PackError(`${command} ${args.slice(0, 2).join(' ')} failed: ${reason}`));

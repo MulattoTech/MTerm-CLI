@@ -103,20 +103,12 @@ async function named(top, wanted, globs, budget, seen) {
   const real = defs.filter((x) => !TEST.test(x.f));
   const listed = real.length ? real : defs;
   // Who uses it is asked as often as what it does, so a long definition must not crowd that out.
-  const bodies = new Budget(Math.max(400, budget.left - 1500));
-  for (const [i, { f, d, lines, owner }] of listed.slice(0, 8).entries()) {
-    const title = `== ${f}:${d.start + 1}-${d.end + 1} ${name}${owner ? ` in ${owner.name}` : ''}`;
-    if (i < (listed.length > 3 ? 1 : 3)) block(bodies, seen, f, lines, d.start, d.end, title, 120);
-    else bodies.add(`${title}\n  ${signature(lines, d)}`);
-  }
-  budget.note(bodies.toString());
-  if (listed.length > 8) budget.note(`[${listed.length - 8} more definitions]`);
-
+  const usage = new Budget(Math.max(400, Math.min(1800, budget.left / 2)));
   const isDef = (h) => defs.some((x) => x.f === h.file && (x.d.line ?? x.d.start) + 1 === h.line);
   const uses = byFile(hits.filter((h) => !isDef(h)));
   const source = [...uses].filter(([f]) => !TEST.test(f)).sort((x, y) => y[1].length - x[1].length);
   const tests = [...uses].filter(([f]) => TEST.test(f)).sort((x, y) => y[1].length - x[1].length);
-  budget.add(`${name} is used in ${source.length} source and ${tests.length} test files`);
+  usage.add(`${name} is used in ${source.length} source and ${tests.length} test files`);
   const limit = 10;
   await Promise.all(source.slice(0, limit).map(([f]) => load(f)));
   for (const [f, hs] of source.slice(0, limit)) {
@@ -136,16 +128,25 @@ async function named(top, wanted, globs, budget, seen) {
         .slice(0, 6)
         .map(([w, ls]) => `${w} ${ranges(ls)}`)
         .join('; ') + (places.size > 6 ? `; +${places.size - 6} more` : '');
-    if (!budget.add(`  ${f}: ${text || (imported ? 'import only' : '')}`)) break;
+    if (!usage.add(`  ${f}: ${text || (imported ? 'import only' : '')}`)) break;
   }
-  if (source.length > limit) budget.note(`  [${source.length - limit} more source files]`);
+  if (source.length > limit) usage.note(`  [${source.length - limit} more source files]`);
   if (tests.length)
-    budget.add(
+    usage.add(
       `  tests: ${tests
         .slice(0, 8)
         .map(([f, h]) => `${f} (${h.length})`)
         .join(', ')}${tests.length > 8 ? `, +${tests.length - 8} more` : ''}`,
     );
+  const bodies = new Budget(Math.max(400, budget.left - usage.used));
+  for (const [i, { f, d, lines, owner }] of listed.slice(0, 8).entries()) {
+    const title = `== ${f}:${d.start + 1}-${d.end + 1} ${name}${owner ? ` in ${owner.name}` : ''}`;
+    if (i < (listed.length > 3 ? 1 : 3)) block(bodies, seen, f, lines, d.start, d.end, title, 120);
+    else bodies.add(`${title}\n  ${signature(lines, d)}`);
+  }
+  budget.note(bodies.toString());
+  if (listed.length > 8) budget.note(`[${listed.length - 8} more definitions]`);
+  budget.note(usage.toString());
 }
 
 const GENERATED =
@@ -157,6 +158,15 @@ async function found(top, query, globs, budget) {
   let hits = regex ? await search('-E', portable(query)).catch(() => undefined) : await search('-F', query);
   // "price(" is no valid pattern, and "a.b()" is usually meant literally.
   if (regex && !hits?.length) hits = await search('-F', query);
+  if (!hits.length && /\s/.test(query)) {
+    // Several words that stand nowhere together: the names among them are usually what is meant.
+    const names = [
+      ...new Set(query.match(/[A-Za-z_$][\w$]*/g)?.filter((n) => /_|[a-z][A-Z]|^[A-Z]{4,}$/.test(n))),
+    ];
+    budget.add(`"${query}": not found as one text. Several words: "one|other".`);
+    for (const n of names.slice(0, 2)) await found(top, n, globs, budget);
+    return true;
+  }
   if (!hits.length) return budget.add(`"${query}": no match in tracked or new files.`);
   const rankOf = (f) => (GENERATED.test(f) ? 3 : /\.(md|rst|txt)$/.test(f) ? 2 : TEST.test(f) ? 1 : 0);
   const files = [...byFile(hits)].sort(
@@ -317,10 +327,8 @@ function whole(f, lines, about, budget, seen) {
 /** Several things to read in one answer: files, line ranges, definitions by name, or text to find. */
 async function read(a) {
   const top = await root(a.dir);
-  const budget = new Budget(a.max ?? 24000);
   const about = a.about ? pattern(a.about) : undefined;
   const scope = (a.in ?? []).map((p) => inside(top, p).rel || '.');
-  const seen = new Map();
   let tracked;
   const files = async () =>
     (tracked ??= (await git(top, ['ls-files', '-co', '--exclude-standard'])).split('\n'));
@@ -335,14 +343,18 @@ async function read(a) {
     const like = (await files()).filter((f) => f.endsWith('/' + rel.replace(/^.*\.\.\//, '')));
     return like.length === 1 ? { rel: like[0] } : { like };
   };
-  for (const [i, raw] of a.want.entries()) {
+  const EXT = String.raw`\.(?:pyi?|[mc]?[tj]sx?|md|json|ya?ml|toml|txt|css|html|sql|sh|ps1)`;
+  const NAME = String.raw`[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*`;
+  const KIND = String.raw`(?:(?:async\s+)?(?:def|class|function|const)\s+)?`;
+  const IN_FILE = new RegExp(String.raw`^(\S+${EXT})(?:\s*[:#]\s*|\s+)(\D.*)$`);
+  const DEFINED = new RegExp(`^${KIND}(${NAME})\\(?$`);
+  /** One wish answered within its room. Takes the spellings agents use: "a.py:save", "a.py save", "def save". */
+  const answer = async (raw, room, seen) => {
     const w = raw.trim();
-    const share = Math.floor(budget.left / (a.want.length - i));
-    const isText = /\s|[|()^$*?]/.test(w) && !/^\S+:\d+(-\d+)?$/.test(w);
-    const part = new Budget(Math.max(400, isText ? Math.min(share, 6500) : share));
-    const at = /^(.+?):(\d+)(?:-(\d+))?$/.exec(w);
-    const member = /^([^#\s]+)#([\w$.]+)$/.exec(w);
-    const target = at?.[1] ?? member?.[1] ?? w;
+    const part = new Budget(room);
+    const inFile = IN_FILE.exec(w);
+    const at = inFile ? undefined : /^(.+?):(\d+)(?:-(\d+))?$/.exec(w);
+    const target = inFile?.[1] ?? at?.[1] ?? w;
     const file = /\s|[|()^$*?]/.test(target) ? {} : await locate(target);
     if (file.dir) {
       const under = (await files()).filter(
@@ -354,24 +366,16 @@ async function read(a) {
     } else if (file.rel) {
       const lines = await readLines(top, file.rel);
       if (lines.length > 1 && !lines.at(-1)) lines.pop();
-      if (member) {
-        const names = member[2].split('.');
-        const defs = definitions(file.rel, lines).filter((d) => d.name === names.at(-1));
+      if (inFile) {
+        const name = DEFINED.exec(inFile[2])?.[1]?.split('.').at(-1);
+        const defs = name ? definitions(file.rel, lines).filter((d) => d.name === name) : [];
+        for (const d of defs.slice(0, 3)) {
+          const title = `== ${file.rel}:${d.start + 1}-${d.end + 1} ${d.name}`;
+          block(part, seen, file.rel, lines, d.start, d.end, title, 1e9);
+        }
+        // No definition of that name: where the words stand in this file.
         if (!defs.length)
-          part.add(
-            `${file.rel}: no definition of ${member[2]}\n${cut(outline(file.rel, lines, partsOf(file.rel, lines)), 2000)}`,
-          );
-        for (const d of defs.slice(0, 3))
-          block(
-            part,
-            seen,
-            file.rel,
-            lines,
-            d.start,
-            d.end,
-            `== ${file.rel}:${d.start + 1}-${d.end + 1} ${d.name}`,
-            1e9,
-          );
+          await found(top, name ?? inFile[2].trim().replace(/^[\w$\s]+$/, (t) => t.split(/\s+/).join('|')), [file.rel], part);
       } else if (at) {
         const from = Math.min(Number(at[2]), lines.length) - 1;
         const d = at[3] ? undefined : enclosing(definitions(file.rel, lines), from);
@@ -381,18 +385,36 @@ async function read(a) {
       } else whole(file.rel, lines, about, part, seen);
     } else if (file.like?.length)
       part.add(`${w}: several files end like this: ${cut(file.like.join(', '), 800)}`);
-    else if (!isText && /\.(pyi?|[mc]?[tj]sx?|md|json|ya?ml|toml|txt|css|html|sql|sh|ps1)$/.test(target))
+    else if (!/\s|[|()^$*?]/.test(target) && new RegExp(`${EXT}$`).test(target))
       part.add(`${target}: no such file in this checkout.`);
-    else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(w))
-      await named(top, w, scope.length ? scope : CODE, part, seen);
-    else await found(top, w, scope, part);
-    budget.note(part.toString());
-    if (budget.left < 400 && i + 1 < a.want.length) {
-      budget.note(`[no room left for: ${a.want.slice(i + 1).join(', ')}; ask again for these]`);
-      break;
+    else {
+      const name = DEFINED.exec(w)?.[1];
+      if (name) await named(top, name, scope.length ? scope : CODE, part, seen);
+      else {
+        // A search gets its point across in a few thousand characters.
+        const text = new Budget(Math.min(part.left, 6500));
+        await found(top, w, scope, text);
+        part.note(text.toString());
+      }
     }
+    return part.toString();
+  };
+  // First how much each one needs, then the room is shared so that small wishes leave theirs to large ones.
+  const total = a.max ?? 24000;
+  const sizes = [];
+  for (const w of a.want) sizes.push((await answer(w, total, new Map())).length + 300);
+  const rooms = new Map();
+  let left = total;
+  const bySize = sizes.map((size, i) => ({ size, i })).sort((x, y) => x.size - y.size);
+  for (const [n, { size, i }] of bySize.entries()) {
+    const room = Math.max(400, Math.min(size, Math.floor(left / (bySize.length - n))));
+    rooms.set(i, room);
+    left -= room;
   }
-  return budget.toString();
+  const seen = new Map();
+  const out = [];
+  for (const [i, w] of a.want.entries()) out.push(await answer(w, rooms.get(i), seen));
+  return out.join('\n');
 }
 
 /** What a change to these files can reach: importers one and two steps away, and the tests to run. */

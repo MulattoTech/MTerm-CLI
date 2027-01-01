@@ -375,6 +375,12 @@ test('code answers from the working tree, including files not added yet', async 
     ])
       assert.ok(many.includes(part), part);
 
+    // The spellings that agents really use, and words that stand nowhere together.
+    const loose = await read('want=pkg/fresh.py:again,pkg/fresh.py def again,def again,where core.total is called');
+    assert.equal(loose.match(/def again\(\):/g).length, 1, loose);
+    assert.equal(loose.match(/\(shown above\)/g).length, 2);
+    assert.match(loose, /not found as one text/);
+
     // A long file gives the parts that matter whole and says what else it holds; nothing is dropped silently.
     const long = Array.from(
       { length: 80 },

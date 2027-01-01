@@ -569,7 +569,15 @@ test(
     };
     const answer = {
       data: {
-        repository: { pullRequest: pull, p5: pull, p3: issue, p7: merged, p8: done, mergeQueue: null, defaultBranchRef: null },
+        repository: {
+          pullRequest: pull,
+          p5: pull,
+          p3: issue,
+          p7: merged,
+          p8: done,
+          mergeQueue: null,
+          defaultBranchRef: null,
+        },
       },
     };
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));

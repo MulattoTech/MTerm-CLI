@@ -114,7 +114,7 @@ export function routeLine(picks: readonly Pick[], codexServer?: string): string 
       if (!args.repo) inputs.unshift('repo:OWNER_AND_NAME');
       return `text((await tools.mcp__${server}__${tool}({${inputs.join(',')}})).content[0].text)`;
     });
-    return `Start with exec: ${calls.join('; ')}`;
+    return `Start with exec, no lookup needed, the name and inputs are complete: ${calls.join('; ')}`;
   }
   const named = picks.map(({ tool, args }) => {
     const inputs = Object.entries(args).map((a) => a.join('='));

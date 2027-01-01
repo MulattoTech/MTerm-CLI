@@ -181,7 +181,7 @@ test('for Codex the job line is the call itself', () => {
   const line = routeLine(picks, 'mterm');
   assert.equal(
     line,
-    'Start with exec: text((await tools.mcp__mterm__ci_failures({repo:"acme/app",run:52364418820})).content[0].text)',
+    'Start with exec, no lookup needed, the name and inputs are complete: text((await tools.mcp__mterm__ci_failures({repo:"acme/app",run:52364418820})).content[0].text)',
   );
   assert.match(
     routeLine(routeJob('Review PR #7 at its published head.', PACKS), 'my-tools'),

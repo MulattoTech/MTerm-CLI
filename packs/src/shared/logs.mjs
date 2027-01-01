@@ -6,13 +6,13 @@ import { analyse, condense, generic } from './parse.mjs';
 const GATE = /(gate did not succeed|did not all succeed|Require .* to have (passed|succeeded))/i;
 
 /** Newer gh versions refuse to print a log that holds colour codes unless told to; older ones do not know the flag. */
-async function jobLog(repo, id) {
+async function jobLog(repo, id, timeoutMs) {
   const call = `repos/${repo}/actions/jobs/${id}/logs`;
   try {
-    return await gh(['api', '--allow-escape-sequences', call]);
+    return await gh(['api', '--allow-escape-sequences', call], { timeoutMs });
   } catch (error) {
     if (!/unknown flag/.test(error.message)) throw error;
-    return gh(['api', call]);
+    return gh(['api', call], { timeoutMs });
   }
 }
 
@@ -78,11 +78,11 @@ export function render(budget, label, raw, { test, full }) {
 }
 
 /** The logs of these failed jobs, without the gate jobs that only repeat that another job failed. */
-export async function failedLogs(repo, jobs) {
+export async function failedLogs(repo, jobs, timeoutMs) {
   const logs = await Promise.all(
     jobs.map(async (job) => {
       try {
-        return { job, raw: await jobLog(repo, job.id) };
+        return { job, raw: await jobLog(repo, job.id, timeoutMs) };
       } catch (error) {
         return { job, error: error.message };
       }

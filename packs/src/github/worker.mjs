@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { serve, Budget, PackError, ago } from './pack.mjs';
+import { serve, Budget, PackError, ago, cut } from './pack.mjs';
 import { graphql, split, checks, verdict, verdictLine, pullLine } from './github.mjs';
 
 const CONTEXTS = `statusCheckRollup{state contexts(first:100){totalCount nodes{__typename
@@ -14,6 +14,44 @@ const PULL = `number title state isDraft mergeable mergeStateStatus reviewDecisi
 const QUEUE = `mergeQueue{entries(first:30){totalCount nodes{position state enqueuedAt
  pullRequest{number title} headCommit{oid ${CONTEXTS}}}}}`;
 
+// issueState: a PR's state has another type, and GraphQL refuses two types under one name.
+const ISSUE = `number title issueState:state stateReason updatedAt body labels(first:10){nodes{name}} assignees(first:5){nodes{login}}
+ comments(last:8){totalCount nodes{author{login} createdAt body}}
+ closedByPullRequestsReferences(first:5,includeClosedPrs:true){nodes{number state}}
+ timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],last:15){nodes{... on CrossReferencedEvent{source{... on PullRequest{number state title}}}}}`;
+
+/** An issue the way a worker needs it: the text it has to meet, who is on it, and what was said last. */
+function issueLines(i, budget, room) {
+  const labels = i.labels.nodes.map((l) => l.name).join(', ');
+  const people = i.assignees.nodes.map((a) => a.login).join(', ');
+  const reason = i.stateReason && i.issueState !== 'OPEN' ? ` (${i.stateReason.toLowerCase().replace(/_/g, ' ')})` : '';
+  budget.add(
+    `issue #${i.number} ${i.issueState.toLowerCase()}${reason} | ${cut(i.title, 140)}${labels ? ` | [${cut(labels, 140)}]` : ''}${people ? ` | assigned ${people}` : ''} | updated ${ago(i.updatedAt)} ago`,
+  );
+  const seen = new Map();
+  for (const p of i.closedByPullRequestsReferences.nodes) seen.set(p.number, `#${p.number} ${p.state.toLowerCase()} (closes it)`);
+  for (const t of i.timelineItems.nodes)
+    if (t.source?.number && !seen.has(t.source.number)) seen.set(t.source.number, `#${t.source.number} ${t.source.state.toLowerCase()}`);
+  if (seen.size) budget.add(`  PRs: ${[...seen.values()].slice(-10).join(', ')}`);
+  const tidy = (text) =>
+    (text ?? '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\r/g, '')
+      .replace(/\n{2,}/g, '\n')
+      .trim();
+  const body = tidy(i.body);
+  const most = Math.max(600, Math.floor(room * 0.65));
+  budget.add(body ? cut(body, most) : '(no text)');
+  if (body.length > most) budget.note(`[${body.length - most} more characters of text; ask for this one alone, or raise max]`);
+  const last = i.comments.nodes.slice(-3).reverse();
+  for (const c of last) {
+    const text = tidy(c.body);
+    const each = Math.max(250, Math.floor((room * 0.35) / last.length));
+    budget.add(`comment by ${c.author?.login ?? 'unknown'} ${ago(c.createdAt)} ago: ${cut(text, each)}`);
+  }
+  if (i.comments.totalCount > last.length) budget.note(`[${i.comments.totalCount - last.length} older comments]`);
+}
+
 function newestVerdict(p) {
   return [...p.comments.nodes, ...p.reviews.nodes]
     .map((c) => verdict(c, p.headRefOid))
@@ -21,13 +59,19 @@ function newestVerdict(p) {
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
 }
 
-async function status(a) {
+/** PRs and issues by number, in any mix; without numbers the queue and the open PRs. */
+async function read(a) {
   const repo = split(a.repo);
   const budget = new Budget(a.max ?? 12000);
-  const wanted = a.prs ?? [];
+  const wanted = a.numbers ?? [];
   // Aliases fetch every PR, the queue and main in one round trip.
   const pulls = wanted.length
-    ? wanted.map((n) => `p${n}:pullRequest(number:${Number(n)}){${PULL}}`).join('\n')
+    ? wanted
+        .map(
+          (n) =>
+            `p${n}:issueOrPullRequest(number:${Number(n)}){__typename ... on PullRequest{${PULL}} ... on Issue{${ISSUE}}}`,
+        )
+        .join('\n')
     : `pullRequests(states:OPEN,first:${Math.min(a.limit ?? 30, 50)},orderBy:{field:UPDATED_AT,direction:DESC}){totalCount nodes{
        number title state isDraft mergeable mergeStateStatus reviewDecision headRefOid updatedAt autoMergeRequest{enabledAt}
        labels(first:10){nodes{name}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}`;
@@ -50,6 +94,17 @@ async function status(a) {
       const p = r[`p${n}`];
       if (!p) {
         budget.add(`#${n} not found`);
+        continue;
+      }
+      if (p.__typename === 'Issue') {
+        const left = wanted.length - wanted.indexOf(n);
+        const part = new Budget(Math.max(900, Math.floor(budget.left / left) - 200));
+        issueLines(p, part, part.left);
+        budget.note(part.toString());
+        if (budget.left < 900 && left > 1) {
+          budget.note(`[stopped after #${n}; ask for the rest: ${wanted.slice(wanted.indexOf(n) + 1).join(', ')}]`);
+          break;
+        }
         continue;
       }
       const lines = [pullLine(p, queue)];
@@ -85,8 +140,8 @@ async function status(a) {
     }
   }
   if (list.totalCount > list.nodes.length)
-    budget.note(`[${list.totalCount - list.nodes.length} older open PRs; raise limit, or pass prs]`);
+    budget.note(`[${list.totalCount - list.nodes.length} older open PRs; raise limit, or pass numbers]`);
   return budget.toString();
 }
 
-await serve({ status });
+await serve({ read });

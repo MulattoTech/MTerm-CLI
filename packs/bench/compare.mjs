@@ -133,7 +133,7 @@ const lean = async (n) => [
 ];
 for (const n of [2377, 2375, 2401])
   add('github', `state of PR ${n}`, { careful: () => state(n), lean: () => lean(n) }, [
-    ['github', 'status', { repo: R, prs: [n] }],
+    ['github', 'read', { repo: R, numbers: [n] }],
   ]);
 add(
   'github',
@@ -142,7 +142,7 @@ add(
     careful: async () => (await Promise.all([2377, 2375, 2401, 2379, 2383].map(state))).flat(),
     lean: async () => (await Promise.all([2377, 2375, 2401, 2379, 2383].map(lean))).flat(),
   },
-  [['github', 'status', { repo: R, prs: [2377, 2375, 2401, 2379, 2383] }]],
+  [['github', 'read', { repo: R, numbers: [2377, 2375, 2401, 2379, 2383] }]],
 );
 add(
   'github',
@@ -205,7 +205,7 @@ add(
       ),
     ],
   },
-  [['github', 'status', { repo: R }]],
+  [['github', 'read', { repo: R }]],
 );
 add(
   'github',
@@ -215,7 +215,7 @@ add(
       await gh('pr', 'view', '2377', '-R', R, '--json', 'headRefOid,state', '--jq', '.headRefOid,.state'),
     ],
   },
-  [['github', 'status', { repo: R, prs: [2377] }]],
+  [['github', 'read', { repo: R, numbers: [2377] }]],
 );
 
 // --- review ----------------------------------------------------------------------------------------------------------

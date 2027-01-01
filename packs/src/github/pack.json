@@ -1,10 +1,10 @@
 {
   "id": "github",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "tools": [
     {
-      "name": "status",
-      "description": "PR state in one call: checks with failed job ids, merge queue place, latest review verdict and whether it covers the current head, unresolved threads. Without prs: main, the queue and open PRs.",
+      "name": "read",
+      "description": "Read GitHub PRs and issues by number, several in one call. Issue: its text, linked PRs, newest comments. PR: checks with failed job ids, merge queue place, latest review verdict and whether it covers the current head, unresolved threads. Without numbers: main, the queue and open PRs.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -13,7 +13,7 @@
             "minLength": 1,
             "maxLength": 200
           },
-          "prs": {
+          "numbers": {
             "type": "array",
             "items": {
               "type": "integer",

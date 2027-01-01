@@ -18,8 +18,8 @@ const cli = path.join(repo, 'bin', 'mterm-cli.js');
 const EXPECTED = {
   build: ['code__impact', 'code__read', 'orca__help', 'test-logs__failures'],
   review: ['code__impact', 'code__read', 'pr-review__bundle', 'test-logs__failures'],
-  'fix-ci': ['code__impact', 'code__read', 'github__status', 'test-logs__failures'],
-  lead: ['github__status', 'orca__help'],
+  'fix-ci': ['code__impact', 'code__read', 'github__read', 'test-logs__failures'],
+  lead: ['github__read', 'orca__help'],
 };
 
 let built;
@@ -141,7 +141,7 @@ test('packs call keeps the pack gates: approval, pins and typed input', async ()
   await fails(['--registry', registry, '--allow-exec', 'code', 'nope'], /PACK_TOOL/);
   await fails(['--registry', registry, '--allow-exec', 'code', 'read', 'dirr=.'], /Inputs: dir, want/);
   await fails(
-    ['--registry', registry, '--allow-exec', 'github', 'status', 'repo=a/b', 'prs=x'],
+    ['--registry', registry, '--allow-exec', 'github', 'read', 'repo=a/b', 'numbers=x'],
     /USAGE: Invalid input/,
   );
   const copy = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-tampered-')));
@@ -479,8 +479,27 @@ test(
         ],
       },
     };
+    const issue = {
+      __typename: 'Issue',
+      number: 3,
+      title: 'Totals are wrong',
+      issueState: 'OPEN',
+      stateReason: null,
+      updatedAt: '2026-12-31T00:00:00Z',
+      body: '<!-- marker -->\n## Acceptance\n- sums match\n' + 'x'.repeat(9000),
+      labels: { nodes: [{ name: 'bug' }] },
+      assignees: { nodes: [] },
+      comments: {
+        totalCount: 5,
+        nodes: [{ author: { login: 'r3' }, createdAt: '2026-12-31T00:00:00Z', body: 'Also for refunds.' }],
+      },
+      closedByPullRequestsReferences: { nodes: [{ number: 5, state: 'OPEN' }] },
+      timelineItems: { nodes: [{}, { source: { number: 4, state: 'MERGED' } }] },
+    };
     const answer = {
-      data: { repository: { pullRequest: pull, p5: pull, mergeQueue: null, defaultBranchRef: null } },
+      data: {
+        repository: { pullRequest: pull, p5: pull, p3: issue, mergeQueue: null, defaultBranchRef: null },
+      },
     };
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
     await fs.writeFile(path.join(bin, 'pr.diff'), DIFF);
@@ -522,9 +541,20 @@ test(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
       /def test_new\(\):\n {4}assert True/,
     );
-    const status = await run('github', 'status', 'repo=o/r', 'prs=5');
+    const status = await run('github', 'read', 'repo=o/r', 'numbers=5,3');
     assert.match(status, /1 FAILED: unit \(job 77\)/);
     assert.match(status, /review: NO-GO by r2/);
+    for (const part of [
+      'issue #3 open | Totals are wrong | [bug]',
+      'PRs: #5 open (closes it), #4 merged',
+      '- sums match',
+      'comment by r3',
+      'Also for refunds.',
+      '[4 older comments]',
+    ])
+      assert.ok(status.includes(part), part);
+    assert.match(status, /\[\d+ more characters of text/);
+    assert.ok(!status.includes('marker'));
   },
 );
 

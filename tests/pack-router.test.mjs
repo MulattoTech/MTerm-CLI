@@ -87,7 +87,7 @@ async function host(dir, extra, body) {
   let errors = '';
   let id = 0;
   child.stderr.on('data', (d) => (errors += d));
-  child.stdout.on('data', (d) => {
+  child.stdout.setEncoding('utf8').on('data', (d) => {
     buffer += d;
     for (let i; (i = buffer.indexOf('\n')) >= 0; buffer = buffer.slice(i + 1)) {
       const message = JSON.parse(buffer.slice(0, i));
@@ -227,7 +227,7 @@ test('the finder reaches every tool that is not listed, and starts the larger se
       isError: true,
     });
     const words = 'ü'.repeat(70000);
-    assert.equal((await find({ tool: 'echo_back', args: { words } })).text, 'echo: ' + words);
+    assert.ok((await find({ tool: 'echo_back', args: { words } })).text === 'echo: ' + words);
     // The name as another client would write it.
     assert.equal((await find({ tool: 'mcp__stand-in__echo-back', args: { words: 'b' } })).text, 'echo: b');
     assert.equal((await starts(dir)).length, before + 1, 'one server for the whole chat');

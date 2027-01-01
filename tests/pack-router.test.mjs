@@ -185,9 +185,15 @@ test('for Codex the job line is the call itself', () => {
   );
   assert.match(
     routeLine(routeJob('Review PR #7 at its published head.', PACKS), 'my-tools'),
-    /tools\.mcp__my_tools__pr_review\(\{repo:"OWNER\/REPO",pr:7\}\)/,
+    /tools\.mcp__my_tools__pr_review\(\{repo:OWNER_AND_NAME,pr:7\}\)/,
   );
   assert.equal(routeLine([], 'mterm'), '');
+  const repo = (text, fallback) => routeJob(text, PACKS, fallback)[0]?.args.repo;
+  assert.equal(repo('Review pull request 2318 of M-TechLabs/MJobs. Read only.'), 'M-TechLabs/MJobs');
+  assert.equal(repo('Full review of M-TechLabs/MJobs PR #2304 at its exact head.'), 'M-TechLabs/MJobs');
+  assert.equal(repo('Actions run 52287434799 of acme/app failed.'), 'acme/app');
+  assert.equal(repo('Review PR #7 in services/applications/main.py'), undefined);
+  assert.equal(repo('Review PR #7.', 'acme/app'), 'acme/app');
 });
 
 test('route command prints one line, or nothing', async () => {

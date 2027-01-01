@@ -11,13 +11,14 @@ mterm-cli mcp --stdio --packs-only --root ABS_DIR --pack-registry ABS_REGISTRY -
   --allow-pack test-logs --allow-pack pr-review --allow-pack orca \
   --router [--show-pack ID ...] [--upstream ABS_FILE]
 
-mterm-cli packs route [--packs ID,ID] [--json] JOB_FILE      (- reads stdin)
+mterm-cli packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] JOB_FILE      (- reads stdin)
 ```
 
 - `--upstream` names one larger MCP server, such as a Desktop Commander gateway. `packs/upstream.mjs` starts it once and writes how to start it and which tools it has. Run it again when that server changes.
 - `--show-pack` limits the list to some of the allowed packs. The others stay within reach of the finder.
 - `mterm_find_tool` takes `q` (what you need) and answers with up to three tools and their inputs on one line each, or with the `gh` command for a GitHub question. It takes `tool` and `args` to run one.
-- `packs route` prints one line to put in a job's text, or nothing when no pack clearly fits: `Start with the MCP tool mterm_pack_pr-review__bundle (repo=acme/app, pr=12).`
+- With `--router` the packs' tools get short names without dashes, such as `ci_failures`, `pr_review` and `orca_help`. Codex turns a dash into an underscore in its code, so a job that named `mterm_pack_pr-review__bundle` made it fail on the first try.
+- `packs route` prints one line to put in a job's text, or nothing when no pack clearly fits: `Start with the MCP tool pr_review (repo=acme/app, pr=12).` With `--codex` the line is the call itself, for a server that the client calls `mterm`: `Start with exec: text((await tools.mcp__mterm__pr_review({repo:"acme/app",pr:12})).content[0].text)`. `--repo` is used when the job's text names no repository.
 
 ## Where the choice is made, and why
 
@@ -31,7 +32,7 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 
 - **The list stays the same for a whole chat.** Changing it makes the app read the whole conversation again without the cache.
 - **Rules name tools, they never hide them.** Most jobs that needed a pack did not say so in their text (see below), and a hidden pack saves about 220 tokens a request while a wrong guess costs a turn.
-- **The server's first 84 characters say what the packs are for**, because that is all a Codex agent sees.
+- **The server's first 84 characters hold the calls themselves**, because that is all a Codex agent sees: `Before gh/git: ci_failures({repo,run}), pr_review({repo,pr}), orca_help({q}).` Without the name and the inputs it looks them up first, and every request reads the whole chat again, from about 25,000 tokens up.
 - **The larger server starts at the first call to one of its tools.** In the sample above, 1 of 1,885 Codex chats, none of 382 Claude chats and about 1 in 100 of 2,894 DeepSeek chats ever called one.
 
 ## Measured, without a model
@@ -70,6 +71,7 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 - The Codex review ignored the pack, so its difference is chance. Both Codex reviews missed the newest verdict, which the pack shows.
 - Codex downloaded the whole CI log before it called the pack.
 - A ninth chat ran the Codex review again with the `packs route` line in its job. It started with the pack, called `test-logs` too, and got 12 of 12 with the newest verdict, in 49 seconds and with 336k input tokens, 8% more than without the router.
+- Where Codex lost its gain: it read the whole CI log before the pack, the line in the job used a name that fails in its code (twice in the ninth chat), and the review needed a second pack for the failing test. Since then the names and the line changed, and the `pr-review` bundle holds the failing tests, shortens commit ids in prose and keeps only the findings of an old refusal. For the same pull request it is 20,300 characters instead of 22,500, with the whole source diff instead of part of it and the failing test in it. These changes are checked against a stand-in model only.
 - Not measured: DeepSeek with the router, and the larger server behind the finder.
 
 To repeat: `packs/bench/route-eval.mjs` and `packs/bench/finder-eval.mjs`. Past job texts stay on the computer they came from.

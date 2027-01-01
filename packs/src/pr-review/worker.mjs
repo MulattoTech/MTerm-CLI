@@ -72,7 +72,9 @@ function reasons(body, room) {
     }))
     .filter((s) => s.text);
   const wanted = parts.filter((s) => WHY.test(s.title));
-  const chosen = wanted.length ? wanted.sort((a, b) => /verdict/i.test(b.title) - /verdict/i.test(a.title)) : parts;
+  const chosen = wanted.length
+    ? wanted.sort((a, b) => /verdict/i.test(b.title) - /verdict/i.test(a.title))
+    : parts;
   const whole = chosen.map((s) => (s.title ? `[${s.title}]\n` : '') + s.text).join('\n');
   return { text: cut(whole, room), left: whole.length > room || chosen.length < parts.length };
 }

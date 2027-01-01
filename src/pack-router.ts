@@ -38,6 +38,12 @@ const LIMIT = /\b(?:never|do not|don't|must not|not_run|without|unless|instead o
 const PR = String.raw`(?:\bPRs?|\bpull requests?|\/pull\/)\s*#?\s*`;
 const JOB_ID = /(?:\bjobs?\b|\/job\/)[\s#:]*(\d{10,13})\b/i;
 const RUN_ID = /(?:\bruns?\b|\/runs\/)[\s#:]*(\d{9,13})\b/i;
+const NAME = String.raw`([\w.-]+\/[\w-]+(?:\.[\w-]+)*)`;
+const REPO = [
+  words(String.raw`(?:github\.com\/|\brepo(?:sitory)?[\s:]+|-R )${NAME}`),
+  words(String.raw`(?:${PR}\d+|\bruns?\s+\d+) (?:of|in|on|for) ${NAME}(?![\w/])`),
+  words(String.raw`(?:^|[\s(])${NAME}(?:#\d| (?:PR|pull request)\b)`),
+];
 const FAILURE = words(String.raw`\b${FAIL}\b`);
 const LOGS = [
   /--log\b|\b(?:run|job|ci|hosted|failed|failure) logs?\b/i,
@@ -61,7 +67,7 @@ const LOCAL = new RegExp(
 );
 
 /** The pack tools that this job's text calls for, the surest first. Empty when unsure: then nothing is suggested. */
-export function routeJob(text: string, packs: readonly string[]): Pick[] {
+export function routeJob(text: string, packs: readonly string[], defaultRepo?: string): Pick[] {
   // Orca's Lead may paste a rules file first, closed by a line such as "--- end worker-safety.txt ---".
   const job = (
     text
@@ -73,7 +79,7 @@ export function routeJob(text: string, packs: readonly string[]): Pick[] {
   const any = (tests: RegExp[], among = sentences) => among.some((s) => tests.some((re) => re.test(s)));
   const all = sentences.join('\n');
   const args: Record<string, string> = {};
-  const repo = /(?:github\.com\/|\brepo(?:sitory)?[\s:]+|-R )([\w.-]+\/[\w-]+(?:\.[\w-]+)*)/i.exec(job)?.[1];
+  const repo = REPO.map((re) => re.exec(job)?.[1]).find(Boolean) ?? defaultRepo;
   if (repo) args.repo = repo;
   const pr = words(PR + String.raw`(\d{1,6})\b`).exec(all)?.[1];
   const picks: Pick[] = [];
@@ -101,9 +107,11 @@ export function routeLine(picks: readonly Pick[], codexServer?: string): string 
   if (codexServer !== undefined) {
     const server = codexServer.replace(/[^A-Za-z0-9_]/g, '_');
     const calls = picks.map(({ tool, args }) => {
-      const inputs = Object.entries({ repo: 'OWNER/REPO', ...args }).map(
+      const inputs = Object.entries(args).map(
         ([key, value]) => `${key}:${/^\d+$/.test(value) ? value : JSON.stringify(value)}`,
       );
+      // An input to fill in stands bare, so a line that is run as it is stops at once and asks GitHub nothing.
+      if (!args.repo) inputs.unshift('repo:OWNER_AND_NAME');
       return `text((await tools.mcp__${server}__${tool}({${inputs.join(',')}})).content[0].text)`;
     });
     return `Start with exec: ${calls.join('; ')}`;

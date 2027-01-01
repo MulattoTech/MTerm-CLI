@@ -466,7 +466,10 @@ test(
     };
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
     await fs.writeFile(path.join(bin, 'pr.diff'), DIFF);
-    await fs.writeFile(path.join(bin, 'job.log'), '##[group]Run npm test\n##[endgroup]\nnot ok 3 sums an empty list\n##[error]Process completed with exit code 1.\n');
+    await fs.writeFile(
+      path.join(bin, 'job.log'),
+      '##[group]Run npm test\n##[endgroup]\nnot ok 3 sums an empty list\n##[error]Process completed with exit code 1.\n',
+    );
     await fs.writeFile(
       path.join(bin, 'gh'),
       `#!/bin/sh\ncase "$*" in *graphql*) cat '${bin}/graphql.json';; *jobs/77/logs*) cat '${bin}/job.log';; *) cat '${bin}/pr.diff';; esac\n`,
@@ -501,7 +504,11 @@ test(
       'package-lock.json (generated)',
     ])
       assert.ok(review.includes(part), part);
-    assert.ok(!review.includes('session 12') && !review.includes('boilerplate') && !review.includes('very long evidence'));
+    assert.ok(
+      !review.includes('session 12') &&
+        !review.includes('boilerplate') &&
+        !review.includes('very long evidence'),
+    );
     assert.match(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
       /def test_new\(\):\n {4}assert True/,

@@ -6,7 +6,11 @@
   "updated_at": "2027-01-01T18:58:44Z",
   "base_sha": "eea70e199fe62d6a60d5f60de0653e80fa4a8649",
   "issues": [],
-  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "requirements": [
+    "CLI-265",
+    "CLI-276",
+    "CLI-287"
+  ],
   "files": [
     "README.md",
     "docs/HANDOFF.md",
@@ -17,12 +21,21 @@
     "packs/bench/finder-eval.mjs",
     "packs/bench/finder-questions.json",
     "packs/bench/route-eval.mjs",
+    "packs/build.mjs",
+    "packs/src/pr-review/pack.json",
+    "packs/src/pr-review/worker.mjs",
+    "packs/src/shared/github.mjs",
+    "packs/src/shared/logs.mjs",
+    "packs/src/shared/parse.mjs",
+    "packs/src/test-logs/parse.mjs",
+    "packs/src/test-logs/worker.mjs",
     "packs/upstream.mjs",
     "src/cli.ts",
     "src/mcp.ts",
     "src/pack-router.ts",
     "src/tool-finder.ts",
     "src/tool-packs.ts",
+    "tests/orca-tool-packs.test.mjs",
     "tests/pack-router.test.mjs"
   ],
   "decisions": [
@@ -35,7 +48,7 @@
   "tests": [
     {
       "command": "node --test tests/pack-router.test.mjs",
-      "result": "PASS 11/11, Windows, Node 24; tests/tool-packs.test.mjs passes as well"
+      "result": "PASS 12/12, Windows, Node 24; tests/tool-packs.test.mjs passes as well"
     },
     {
       "command": "node --test tests/orca-tool-packs.test.mjs",
@@ -52,6 +65,10 @@
     {
       "command": "packs/bench/route-eval.mjs and finder-eval.mjs",
       "result": "See docs/TOOL_ROUTER.md. Aggregates only; job texts stay local"
+    },
+    {
+      "command": "Codex 0.180 against a local stand-in model",
+      "result": "PASS: the server line is shown whole, and the calls by their short names return the review bundle and the failed test"
     }
   ],
   "roadmap_updates": [
@@ -73,6 +90,7 @@
   ],
   "limitations": [
     "Eight agent chats, one per setup, are a first look only: one Codex review of two router chats ignored the pack, and DeepSeek was not run.",
+    "The short names, the --codex line and the changed review bundle have not been used by a real model yet.",
     "On 689 past jobs scored once, the route rules named a pack 24 times and were right 21 times; they stay silent on most jobs that could use one.",
     "DeepSeek Harness has not been started with the finder tool.",
     "One upstream server; tools only, no resources or prompts."

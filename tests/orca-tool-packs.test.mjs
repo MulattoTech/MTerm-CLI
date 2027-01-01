@@ -387,6 +387,24 @@ diff --git a/package-lock.json b/package-lock.json
 -1
 +2
 `;
+test('pr-review names what a long diff adds, with the line in the new file', () => {
+  const [file] = parseDiff(`diff --git a/src/b.ts b/src/b.ts
+--- a/src/b.ts
++++ b/src/b.ts
+@@ -10,2 +10,5 @@ export class Old {
+ const kept = 1;
+-export function gone() {}
++export async function added(a: string) {}
++const arrow = async (b) => b;
++const plain = 2;
++  def python_style(self):
+@@ -40 +43 @@
+-x
++class Late {}
+`);
+  assert.deepEqual(file.defs, [['added:11', 'arrow:12', 'python_style:14'], ['Late:43']]);
+});
+
 test('pr-review orders source first, keeps every changed line reachable and names added tests', () => {
   const files = parseDiff(DIFF);
   assert.deepEqual(

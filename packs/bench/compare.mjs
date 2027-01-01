@@ -304,7 +304,7 @@ async function fullReview(pr) {
       from = Number(more[3]);
       pending.unshift(...rest.filter((f) => !pending.includes(f)));
     } else if (guard === 0) {
-      pending = (first.text.split('\n## NOT SHOWN, ask again with files=[...]\n')[1] ?? '')
+      pending = (first.text.split(/\n## NOT SHOWN.*\n/)[1] ?? '')
         .split('\n')
         .filter(Boolean)
         .map((l) => l.split(' ')[0]);

@@ -614,16 +614,17 @@ async function routeMain(args: string[]): Promise<number> {
   const packs = at < 0 ? ['test-logs', 'pr-review', 'orca'] : (args[at + 1] ?? '').split(',');
   const rest = at < 0 ? args : args.filter((_, i) => i !== at && i !== at + 1);
   const json = rest.includes('--json');
-  const [file, ...extra] = rest.filter((a) => a !== '--json');
+  const codex = rest.includes('--codex');
+  const [file, ...extra] = rest.filter((a) => a !== '--json' && a !== '--codex');
   if (!file || extra.length || packs.some((id) => !packId.safeParse(id).success))
-    fail('USAGE', 'Use packs route [--packs ID,ID] [--json] FILE, or - to read the job from stdin.');
+    fail('USAGE', 'Use packs route [--packs ID,ID] [--codex|--json] FILE, or - to read the job from stdin.');
   let text = '';
   if (file === '-') for await (const chunk of process.stdin.setEncoding('utf8')) text += chunk;
   else text = await fs.readFile(path.resolve(file), 'utf8');
   const { routeJob, routeLine } = await import('./pack-router.js');
   const picks = routeJob(text, packs);
   if (json) console.log(JSON.stringify(picks));
-  else if (picks.length) console.log(routeLine(picks));
+  else if (picks.length) console.log(routeLine(picks, codex ? 'mterm' : undefined));
   return 0;
 }
 
@@ -633,7 +634,7 @@ export async function packsMain(args: string[]): Promise<number> {
   if (args[0] === 'update') return (await import('./pack-updates.js')).packUpdateMain(args.slice(1));
   if (args[0] === 'help' || args[0] === '--help' || args.length === 0) {
     console.log(
-      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs route [--packs ID,ID] [--json] FILE|-\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
+      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs route [--packs ID,ID] [--codex|--json] FILE|-\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
     );
     return 0;
   }

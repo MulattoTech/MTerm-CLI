@@ -26,7 +26,7 @@ const upstreamSchema = z.strictObject({
 export type Upstream = z.infer<typeof upstreamSchema>;
 type Listed = z.infer<typeof toolSchema>;
 type Run = (args: unknown, signal: AbortSignal) => Promise<DesktopTextResult>;
-type Entry = Listed & { run: Run; pack?: string };
+type Entry = Listed & { run: Run; pack?: string; fullName?: string };
 
 /** The owner's description of a larger MCP server: how to start it, and its tool list as it was when the file was made. */
 export async function readUpstream(file: string): Promise<Upstream> {
@@ -293,6 +293,8 @@ export type PackEntry = {
   pack: string;
   shown: boolean;
   name: string;
+  /** The name that the host uses without the router. */
+  fullName: string;
   description: string;
   inputSchema: Record<string, unknown>;
   run: Run;
@@ -329,12 +331,15 @@ export class ToolFinder {
       const add = (words: string[], weight: number) => {
         for (const w of words) counts.set(w, Math.min(8, (counts.get(w) ?? 0) + weight));
       };
-      add(terms(tool.name.replace(/^mterm_(?:pack_)?/, '')), 3);
+      add(terms((tool.fullName ?? tool.name).replace(/^mterm_(?:pack_)?/, '')), 3);
       add(terms(ALSO[tool.name] ?? ''), 2);
       add(terms(first(tool.description, 400)), 1);
       for (const w of counts.keys()) this.spread.set(w, (this.spread.get(w) ?? 0) + 1);
       this.index.push({ name: tool.name, counts, length: [...counts.values()].reduce((a, b) => a + b, 0) });
     }
+  }
+  private get packs(): string[] {
+    return [...this.shown.values(), ...this.entries.values()].flatMap((e) => e.pack ?? []);
   }
   get description(): string {
     const what = this.upstream
@@ -346,12 +351,7 @@ export class ToolFinder {
   search(q: string, max = 3): string[] {
     const wanted = [...new Set(terms(q))];
     const mean = this.index.reduce((a, e) => a + e.length, 0) / Math.max(1, this.index.length);
-    const routed = new Set(
-      routeJob(
-        q,
-        [...this.shown.values(), ...this.entries.values()].flatMap((e) => e.pack ?? []),
-      ).map((p) => p.tool),
-    );
+    const routed = new Set(routeJob(q, this.packs).map((p) => p.tool));
     return this.index
       .map((entry) => {
         let score = routed.has(entry.name) ? 6 : 0;
@@ -384,7 +384,8 @@ export class ToolFinder {
     return this.entries.size ? ` Tools I can run: ${[...this.entries.keys()].join(', ')}.` : '';
   }
   private answer(q: string): string {
-    const shell = this.shell(q);
+    // A question that a pack answers whole needs no gh command beside it.
+    const shell = routeJob(q, this.packs).length ? undefined : this.shell(q);
     // GitHub's own questions are answered by gh, so one tool beside that line is enough.
     const found = this.search(q, shell ? 1 : 3);
     const lines = shell ? [`In your shell: ${shell}`] : [];
@@ -419,7 +420,7 @@ export class ToolFinder {
         .replace(/-/g, '_')
         .toLowerCase();
     const entry = [...this.entries.values(), ...this.shown.values()].find(
-      (e) => plain(e.name) === plain(tool),
+      (e) => plain(e.name) === plain(tool) || plain(e.fullName ?? e.name) === plain(tool),
     );
     if (!entry)
       return {

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parseHost } from '../dist/cli.js';
-import { routeJob, routeLine, serverLine } from '../dist/pack-router.js';
+import { routeJob, routeLine, serverLine, shortNames } from '../dist/pack-router.js';
 import { ToolFinder, readUpstream, signature } from '../dist/tool-finder.js';
 
 const exec = promisify(execFile);
@@ -161,12 +161,33 @@ test('rules stay silent when a job does not clearly call for a pack', () => {
   assert.equal(routeLine([]), '');
 });
 
-test('the line that Codex shows of a server says what the tools are for', () => {
-  const line = serverLine(PACKS, true);
-  assert.match(line, /failed CI or tests, PR reviews, Orca commands; finds any MTerm tool/);
+test('the line that Codex shows of a server holds the calls themselves, in names that work in its code', () => {
+  const full = ['mterm_pack_test-logs__failures', 'mterm_pack_pr-review__bundle', 'mterm_pack_orca__help'];
+  const line = serverLine(full);
+  assert.equal(line, 'Before gh/git: ci_failures({repo,run}), pr_review({repo,pr}), orca_help({q}).');
   // Codex 0.180 cut a server's text after 84 characters.
   assert.ok(line.length <= 84, String(line.length));
-  assert.equal(serverLine(['own-pack'], false), 'Use first for own-pack.');
+  const more = [...full, 'mterm_pack_github__read', 'mterm_pack_code__read', 'mterm_pack_code__impact'];
+  const crowded = serverLine(more);
+  assert.ok(crowded.length <= 84 && crowded.includes('ci_failures'), crowded);
+  for (const name of shortNames(more).values()) assert.match(name, /^[a-z][a-z0-9_]*$/);
+  // Two names that would become one, or the finder's own, stay whole.
+  const clash = ['mterm_pack_a-b__c', 'mterm_pack_a__b-c', 'mterm_pack_mterm__find-tool'];
+  assert.deepEqual([...shortNames(clash).values()], clash);
+});
+
+test('for Codex the job line is the call itself', () => {
+  const picks = routeJob('CI failed in run 52364418820 of https://github.com/acme/app. Why?', PACKS);
+  const line = routeLine(picks, 'mterm');
+  assert.equal(
+    line,
+    'Start with exec: text((await tools.mcp__mterm__ci_failures({repo:"acme/app",run:52364418820})).content[0].text)',
+  );
+  assert.match(
+    routeLine(routeJob('Review PR #7 at its published head.', PACKS), 'my-tools'),
+    /tools\.mcp__my_tools__pr_review\(\{repo:"OWNER\/REPO",pr:7\}\)/,
+  );
+  assert.equal(routeLine([], 'mterm'), '');
 });
 
 test('route command prints one line, or nothing', async () => {
@@ -174,10 +195,7 @@ test('route command prints one line, or nothing', async () => {
   const job = path.join(dir, 'job.md');
   await fs.writeFile(job, 'Review PR #12 in repo acme/app.\n');
   const run = async (...args) => (await exec(process.execPath, [cli, 'packs', 'route', ...args])).stdout;
-  assert.equal(
-    await run(job),
-    'Start with the MCP tool mterm_pack_pr-review__bundle (repo=acme/app, pr=12).\n',
-  );
+  assert.equal(await run(job), 'Start with the MCP tool pr_review (repo=acme/app, pr=12).\n');
   assert.equal(JSON.parse(await run('--json', job))[0].pack, 'pr-review');
   assert.equal(await run('--packs', 'orca', job), '');
   await assert.rejects(run(), /USAGE|packs route/);
@@ -214,15 +232,15 @@ test('the finder reaches every tool that is not listed, and starts the larger se
   const upstream = ['--router', '--upstream', path.join(dir, 'upstream.json')];
   const before = (await starts(dir)).length;
   await host(dir, upstream, async ({ instructions, tools, find }) => {
-    assert.match(instructions, /^Use first for failed CI or tests, .* When one fits, call it first,/);
+    assert.match(
+      instructions,
+      /^Before gh\/git: ci_failures\(.* mterm_find_tool finds .* When one fits, call it first,/,
+    );
     assert.deepEqual(tools.map((t) => t.name).slice(-1), ['mterm_find_tool']);
     assert.ok(!JSON.stringify(tools).includes('echo_back'));
     const found = await find({ q: 'run a shell command' });
     assert.match(found.text, /^start_process: .*\n {2}args \{words\?: string\}/);
-    assert.match(
-      (await find({ q: 'why did CI fail on PR 12' })).text,
-      /^(In your shell: .*\n)?mterm_pack_test-logs__failures \(already/,
-    );
+    assert.match((await find({ q: 'why did CI fail in run 52364418820' })).text, /^ci_failures \(already/);
     assert.match((await find({ q: 'read github issue 5' })).text, /^In your shell: gh issue view/);
     assert.match((await find({ q: 'qwertyuiop' })).text, /No tool matches.*echo_back/);
     assert.match((await find({})).text, /Give q/);
@@ -271,12 +289,9 @@ test('a pack can be left out of the list and still be found and run', async () =
   await host(dir, ['--router', '--show-pack', 'orca'], async ({ tools, find }) => {
     assert.deepEqual(
       tools.map((t) => t.name),
-      ['mterm_pack_orca__help', 'mterm_find_tool'],
+      ['orca_help', 'mterm_find_tool'],
     );
-    assert.match(
-      (await find({ q: 'review pull request 5' })).text,
-      /mterm_pack_pr-review__bundle: Everything/,
-    );
+    assert.match((await find({ q: 'review pull request 5' })).text, /pr_review: Everything/);
     const ran = await find({
       tool: 'mterm_pack_test-logs__failures',
       args: { path: path.join(dir, 'server.mjs') },

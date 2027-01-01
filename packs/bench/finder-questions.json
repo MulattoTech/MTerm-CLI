@@ -25,9 +25,9 @@
     ["solve x^2 = 2", ["mterm_math_solve"]],
     ["start the windows vm", ["mterm_vm_start"]],
     ["make a pdf report", ["write_pdf"]],
-    ["why did CI fail on PR 2359 of M-TechLabs/MJobs", ["mterm_pack_test-logs__failures"]],
-    ["review pull request 2318", ["mterm_pack_pr-review__bundle"]],
-    ["which orca command starts a worker", ["mterm_pack_orca__help"]],
+    ["why did CI fail on PR 2359 of M-TechLabs/MJobs", ["ci_failures"]],
+    ["review pull request 2318", ["pr_review"]],
+    ["which orca command starts a worker", ["orca_help"]],
     ["read github issue 459", ["gh issue view"]],
     ["checks of pull request 12", ["gh pr checks"]]
   ],
@@ -57,10 +57,10 @@
     ["take a checkpoint of the virtual machine before I change it", ["mterm_vm_checkpoint_create"]],
     ["does this patch apply cleanly", ["mterm_patch_apply_checked"]],
     ["all places that reference an identifier", ["mterm_code_references"]],
-    ["the hosted run 52364418820 is red, which tests broke", ["mterm_pack_test-logs__failures"]],
-    ["independent review of PR #2380 at its exact head", ["mterm_pack_pr-review__bundle"]],
-    ["how do I tell orca that my task is finished", ["mterm_pack_orca__help"]],
+    ["the hosted run 52364418820 is red, which tests broke", ["ci_failures"]],
+    ["independent review of PR #2380 at its exact head", ["pr_review"]],
+    ["how do I tell orca that my task is finished", ["orca_help"]],
     ["comments on github issue 232", ["gh issue view"]],
-    ["which files does pull request 2348 change", ["gh pr diff", "mterm_pack_pr-review__bundle"]]
+    ["which files does pull request 2348 change", ["gh pr diff", "pr_review"]]
   ]
 }

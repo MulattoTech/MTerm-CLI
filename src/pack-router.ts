@@ -2,17 +2,32 @@
 // AI-Change: 2027-01-01-pack-router (Anthropic / Claude; self-reported); free rules that name the pack tool for a job.
 // Plain rules, no model and no network. They only ever name a tool: nothing is hidden on their word.
 
-/** What a pack is for, in the words of the host's one visible line. Codex shows an agent only about 84 characters. */
-const USES: Record<string, string> = {
-  'test-logs': 'failed CI or tests',
-  'pr-review': 'PR reviews',
-  orca: 'Orca commands',
-  github: 'PR state',
-  code: 'finding code',
+// What a router host calls a pack tool, and the inputs it is mostly called with. Codex writes a tool's name with every dash
+// turned into an underscore, so a name with dashes fails there when a job names it. These read the same in every agent app.
+const SHORT: Record<string, { name: string; inputs?: string }> = {
+  'mterm_pack_test-logs__failures': { name: 'ci_failures', inputs: 'repo,run' },
+  'mterm_pack_pr-review__bundle': { name: 'pr_review', inputs: 'repo,pr' },
+  mterm_pack_orca__help: { name: 'orca_help', inputs: 'q' },
 };
-export function serverLine(packs: readonly string[], more: boolean): string {
-  const uses = packs.map((id) => USES[id] ?? id).join(', ');
-  return `Use first for ${uses}${more ? '; finds any MTerm tool' : ''}.`;
+const plain = (tool: string) =>
+  SHORT[tool]?.name ?? tool.replace(/^mterm_pack_/, '').replace(/[^A-Za-z0-9]+/g, '_');
+/** Short names by full name. Two tools that would share a short name both keep their full one. */
+export function shortNames(tools: readonly string[]): Map<string, string> {
+  const uses = new Map<string, number>([['mterm_find_tool', 1]]);
+  for (const tool of tools) uses.set(plain(tool), (uses.get(plain(tool)) ?? 0) + 1);
+  return new Map(tools.map((tool) => [tool, uses.get(plain(tool)) === 1 ? plain(tool) : tool]));
+}
+
+const LINE = 84;
+/** The host's first line. Codex shows an agent the server's name and only 84 characters, so it holds the calls themselves. */
+export function serverLine(tools: readonly string[]): string {
+  const names = shortNames(tools);
+  const items = tools.map((tool) => ({ name: names.get(tool)!, inputs: SHORT[tool]?.inputs }));
+  const line = () =>
+    `Before gh/git: ${items.map((i) => i.name + (i.inputs ? `({${i.inputs}})` : '')).join(', ')}.`;
+  for (let i = items.length - 1; i > 0 && line().length > LINE; i--) items[i]!.inputs = undefined;
+  while (items.length > 1 && line().length > LINE) items.pop();
+  return line();
 }
 
 export type Pick = { pack: string; tool: string; args: Record<string, string> };
@@ -66,27 +81,36 @@ export function routeJob(text: string, packs: readonly string[]): Pick[] {
   const opening = sentences.filter((s) => (length += s.length) - s.length <= 300);
   const review = REVIEW_FIRST.test(job) && any(REVIEW, opening) && !LOCAL.test(job);
   if (review && pr && packs.includes('pr-review'))
-    picks.push({ pack: 'pr-review', tool: 'mterm_pack_pr-review__bundle', args: { ...args, pr } });
+    picks.push({ pack: 'pr-review', tool: 'pr_review', args: { ...args, pr } });
   const reviewer = /\breview/i.test(all.slice(0, 200));
   if (packs.includes('test-logs') && !reviewer && any(LOGS) && FAILURE.test(all)) {
     const id = JOB_ID.exec(all)?.[1];
     const run = RUN_ID.exec(all)?.[1];
     const which: Record<string, string> = id ? { job: id } : run ? { run } : pr ? { pr } : {};
-    picks.push({ pack: 'test-logs', tool: 'mterm_pack_test-logs__failures', args: { ...args, ...which } });
+    picks.push({ pack: 'test-logs', tool: 'ci_failures', args: { ...args, ...which } });
   }
   return picks;
 }
 
-/** One line for the job's own text. Naming the tool there works in every agent app, whatever it shows of a tool list. */
-export function routeLine(picks: readonly Pick[]): string {
-  const named = picks.map(
-    ({ tool, args }) =>
-      tool +
-      (Object.keys(args).length
-        ? ` (${Object.entries(args)
-            .map((a) => a.join('='))
-            .join(', ')})`
-        : ''),
-  );
-  return named.length ? `Start with the MCP tool ${named.join(', then ')}.` : '';
+/**
+ * One line for the job's own text. Naming the tool there works in every agent app, whatever it shows of a tool list.
+ * For Codex the line is the call itself: otherwise it spends a request on looking up the name and the inputs.
+ */
+export function routeLine(picks: readonly Pick[], codexServer?: string): string {
+  if (!picks.length) return '';
+  if (codexServer !== undefined) {
+    const server = codexServer.replace(/[^A-Za-z0-9_]/g, '_');
+    const calls = picks.map(({ tool, args }) => {
+      const inputs = Object.entries({ repo: 'OWNER/REPO', ...args }).map(
+        ([key, value]) => `${key}:${/^\d+$/.test(value) ? value : JSON.stringify(value)}`,
+      );
+      return `text((await tools.mcp__${server}__${tool}({${inputs.join(',')}})).content[0].text)`;
+    });
+    return `Start with exec: ${calls.join('; ')}`;
+  }
+  const named = picks.map(({ tool, args }) => {
+    const inputs = Object.entries(args).map((a) => a.join('='));
+    return tool + (inputs.length ? ` (${inputs.join(', ')})` : '');
+  });
+  return `Start with the MCP tool ${named.join(', then ')}.`;
 }

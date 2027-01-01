@@ -102,6 +102,9 @@ export async function runMcp(options: HostOptions): Promise<void> {
   const shown = (id: string) =>
     !options.router || !options.showPacks?.length || options.showPacks.includes(id);
   const routing = options.router ? await import('./pack-router.js') : undefined;
+  const names = routing?.shortNames((packs?.tools ?? []).map((t) => t.name));
+  const listedName = (tool: string) => names?.get(tool) ?? tool;
+  const packNames = new Set((packs?.tools ?? []).map((t) => listedName(t.name)));
   const finding = options.router ? await import('./tool-finder.js') : undefined;
   // A broken or missing upstream file must not cost the agent its packs.
   const upstream = options.upstream
@@ -115,7 +118,8 @@ export async function runMcp(options: HostOptions): Promise<void> {
         (packs?.tools ?? []).map((tool) => ({
           pack: tool.packId,
           shown: shown(tool.packId),
-          name: tool.name,
+          name: listedName(tool.name),
+          fullName: tool.name,
           description: tool.description,
           inputSchema: z.toJSONSchema(tool.inputSchema, { io: 'input' }) as Record<string, unknown>,
           run: async (args, signal) => packText(await tool.invoke(args, signal)),
@@ -124,7 +128,8 @@ export async function runMcp(options: HostOptions): Promise<void> {
       )
     : undefined;
   const packsLine = routing
-    ? routing.serverLine([...new Set((packs?.tools ?? []).map((t) => t.packId))].filter(shown), !!upstream)
+    ? routing.serverLine((packs?.tools ?? []).filter((t) => shown(t.packId)).map((t) => t.name)) +
+      (upstream ? ' mterm_find_tool finds and runs any other MTerm tool.' : '')
     : 'These few tools were picked for your job.';
   const cleanupTools = new Set([
     'mterm_stop_process',
@@ -190,9 +195,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
               readOnlyHint: readOnly,
               destructiveHint: !readOnly,
               openWorldHint:
-                name === 'mterm_start_process' ||
-                name === 'mterm_find_tool' ||
-                name.startsWith('mterm_pack_'),
+                name === 'mterm_start_process' || name === 'mterm_find_tool' || packNames.has(name),
             },
           },
           async (args, ctx) => {
@@ -255,7 +258,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
         .map((tool) => ({
           id: tool.packId,
           handle: add(
-            tool.name,
+            listedName(tool.name),
             tool.description,
             tool.inputSchema,
             false,

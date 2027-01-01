@@ -28,9 +28,9 @@ const sha = (data) => createHash('sha256').update(data).digest('hex');
 const commit = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
 const SHARED = {
-  'test-logs': ['pack.mjs'],
+  'test-logs': ['pack.mjs', 'logs.mjs', 'parse.mjs'],
   github: ['pack.mjs', 'github.mjs'],
-  'pr-review': ['pack.mjs', 'github.mjs'],
+  'pr-review': ['pack.mjs', 'github.mjs', 'logs.mjs', 'parse.mjs'],
   code: ['pack.mjs'],
   orca: ['pack.mjs'],
 };

@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ToolFinder } from '../../dist/tool-finder.js';
+import { shortNames } from '../../dist/pack-router.js';
 
 const [upstreamFile, dist, flag] = process.argv.slice(2);
 const upstream = JSON.parse(fs.readFileSync(upstreamFile, 'utf8'));
@@ -12,7 +13,10 @@ const packs = registry.packs.flatMap(({ id, manifestPath }) =>
   JSON.parse(fs.readFileSync(manifestPath, 'utf8')).tools.map((t) => ({
     pack: id,
     shown: true,
-    name: `mterm_pack_${id}__${t.name}`,
+    name: shortNames([`mterm_pack_${id}__${t.name}`])
+      .values()
+      .next().value,
+    fullName: `mterm_pack_${id}__${t.name}`,
     description: t.description,
     inputSchema: t.inputSchema,
     run: () => {},

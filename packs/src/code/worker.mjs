@@ -163,7 +163,7 @@ async function found(top, query, globs, budget) {
     const names = [
       ...new Set(query.match(/[A-Za-z_$][\w$]*/g)?.filter((n) => /_|[a-z][A-Z]|^[A-Z]{4,}$/.test(n))),
     ];
-    budget.add(`"${query}": not found as one text. Several words: "one|other".`);
+    budget.add(`"${query}": no match as one text; for several words write "one|other".`);
     for (const n of names.slice(0, 2)) await found(top, n, globs, budget);
     return true;
   }
@@ -375,7 +375,12 @@ async function read(a) {
         }
         // No definition of that name: where the words stand in this file.
         if (!defs.length)
-          await found(top, name ?? inFile[2].trim().replace(/^[\w$\s]+$/, (t) => t.split(/\s+/).join('|')), [file.rel], part);
+          await found(
+            top,
+            name ?? inFile[2].trim().replace(/^[\w$\s]+$/, (t) => t.split(/\s+/).join('|')),
+            [file.rel],
+            part,
+          );
       } else if (at) {
         const from = Math.min(Number(at[2]), lines.length) - 1;
         const d = at[3] ? undefined : enclosing(definitions(file.rel, lines), from);

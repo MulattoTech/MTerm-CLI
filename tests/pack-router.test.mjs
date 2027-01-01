@@ -130,18 +130,14 @@ test('rules name the pack tool for the jobs it is made for', () => {
     pick('Hosted run 50383668291 job 155443123114 now fails with RuntimeError. Fix it in M-TechLabs/MJobs.'),
     [['test-logs', { job: '155443123114' }]],
   );
-  assert.deepEqual(pick('CI is red on PR #12 of https://github.com/acme/app.git. Find out why.'), [
-    ['test-logs', { repo: 'acme/app.git', pr: '12' }],
-  ]);
-  const both = 'Review PR #7 again. The merge queue failed in run 52364418820.';
   assert.deepEqual(
-    pick(both).map(([pack]) => pack),
-    ['pr-review', 'test-logs'],
+    pick('CI is red on PR #12 of https://github.com/acme/app.git, run 52364418820. Find out why.'),
+    [['test-logs', { repo: 'acme/app.git', run: '52364418820' }]],
   );
-  assert.deepEqual(
-    pick(both, ['test-logs']).map(([pack]) => pack),
-    ['test-logs'],
-  );
+  // A rules file pasted ahead of the job doesn't count as its opening.
+  const rules = 'role=reviewer\nTests may fail: read the CI logs.\n--- end worker-safety.txt ---\n';
+  assert.deepEqual(pick(rules + 'Review PR #7 at its published head.'), [['pr-review', { pr: '7' }]]);
+  assert.deepEqual(pick('Review PR #7 again.', ['test-logs']), []);
 });
 
 test('rules stay silent when a job does not clearly call for a pack', () => {
@@ -150,6 +146,16 @@ test('rules stay silent when a job does not clearly call for a pack', () => {
     'Add a dark theme to the settings page with unit tests.',
     'Never rerun failed CI jobs. Do not review PR #12. Implement issue #5.',
     'Review exact local commit 44a32ba1e over 0b5b7cbce. Report GO or NO-GO.',
+    // The pack reads GitHub, and these reviews are of something else, or not reviews at all.
+    'Independent review of PR #12. Review the unpublished candidate in this worktree.',
+    'Independent read-only local review of PR #12 at its exact head.',
+    'Review PR #12. No GitHub calls.',
+    'Publish the exact-reviewed repair to PR #12.',
+    'Resolve the reviewer NO-GO on PR #12 with a test-only repair.',
+    // No run or job to read, a job that passed, and a review that only cites one.
+    'PR #12 conflicts with main. Merge main and fix failed checks.',
+    'Run 51961339898 job 160655233570 passed. Update the record.',
+    'Review exact commit 44a32ba1e. It fixes the failure in job 160655233570.',
   ])
     assert.deepEqual(routeJob(text, PACKS), [], text);
   assert.equal(routeLine([]), '');

@@ -62,7 +62,9 @@ export function start(events) {
   return {
     offered: tools.length,
     packsOffered: tools.filter((t) => t.name.includes('mterm_pack_')).length,
-    firstRequest: first ? (first.cacheReadTokens ?? 0) + first.inputTokens + (first.cacheWriteTokens ?? 0) : 0,
+    firstRequest: first
+      ? (first.cacheReadTokens ?? 0) + first.inputTokens + (first.cacheWriteTokens ?? 0)
+      : 0,
   };
 }
 

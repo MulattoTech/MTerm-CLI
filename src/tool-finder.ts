@@ -300,7 +300,7 @@ export type PackEntry = {
 export const finderSchema = z.strictObject({
   q: z.string().max(4000).optional(),
   tool: z.string().max(128).optional(),
-  args: z.record(z.string(), z.unknown()).optional(),
+  args: z.looseObject({}).optional(),
 });
 const text = (value: string): DesktopTextResult => ({ content: [{ type: 'text', text: value }] });
 

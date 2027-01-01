@@ -71,6 +71,30 @@ export function pytest(lines) {
   return { failures, named, summary };
 }
 
+const STDLIB = new Set(
+  '__future__ abc argparse array ast asyncio base64 collections concurrent contextlib copy csv dataclasses datetime decimal enum errno functools gc getpass glob gzip hashlib hmac http importlib inspect io itertools json logging math multiprocessing operator os pathlib pickle platform pytest queue random re select shutil signal socket sqlite3 ssl stat statistics string struct subprocess sys tempfile textwrap threading time traceback types typing unittest urllib uuid warnings weakref zipfile'.split(
+    ' ',
+  ),
+);
+/** Where the project's own names in a failing Python test come from: what an agent otherwise searches the whole project for. */
+export function importsUsed(source, lines) {
+  const used = new Set(lines.join('\n').match(/[A-Za-z_]\w*/g) ?? []);
+  const from = new Map();
+  const plain = source.replace(/\\\r?\n/g, ' ');
+  for (const m of plain.matchAll(/^\s*from\s+([\w.]+)\s+import\s+(?:\(([^)]*)\)|(.+))$/gm)) {
+    if (STDLIB.has(m[1].split('.')[0])) continue;
+    for (const item of (m[2] ?? m[3]).replace(/#.*$/gm, '').split(',')) {
+      const [name, alias] = item.trim().split(/\s+as\s+/);
+      if (!/^\w+$/.test(name ?? '') || !used.has(alias ?? name)) continue;
+      const list = from.get(m[1]) ?? new Set();
+      from.set(m[1], list.add(alias ? `${name} as ${alias}` : name));
+    }
+  }
+  for (const m of plain.matchAll(/^\s*import\s+([\w.]+)\s+as\s+(\w+)/gm))
+    if (!STDLIB.has(m[1].split('.')[0]) && used.has(m[2])) from.set(m[1], new Set([`as ${m[2]}`]));
+  return [...from].map(([module, names]) => `${module}: ${[...names].join(', ')}`);
+}
+
 const cap = (l, n = 260) => (l.length > n ? l.slice(0, n) + '…' : l);
 
 /** Keeps the assertion, where it happened and the code right above it. `hidden` counts what was left out. */

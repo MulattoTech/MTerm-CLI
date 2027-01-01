@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Reads the logs of failed jobs and prints what failed. Shared by the test-logs and pr-review packs.
 import { gh } from './pack.mjs';
-import { analyse, condense, generic } from './parse.mjs';
+import { analyse, condense, generic, importsUsed } from './parse.mjs';
 
 const GATE = /(gate did not succeed|did not all succeed|Require .* to have (passed|succeeded))/i;
 
@@ -22,12 +22,22 @@ const nameOf = (title) =>
     .split('.')
     .at(-1);
 
-/** A note that a few lines are missing makes the reader ask again, which costs far more than the lines. */
-function shortened(lines) {
+/** A note that lines are missing makes the reader ask again, which costs far more than a few lines do. */
+function shortened(lines, alone) {
   const short = condense(lines);
-  if (short.hidden > 12) return short;
+  if (short.hidden > 12 && !alone) return short;
   const all = lines.filter((l) => l.trim());
-  return all.join('\n').length > 2500 ? short : { lines: all, hidden: 0 };
+  return all.join('\n').length > (alone ? 4000 : 2500) ? short : { lines: all, hidden: 0 };
+}
+
+/** The test file as it was in that run. A help, not the answer: when it can't be read in time the answer goes without. */
+async function sourceOf(repo, sha, file) {
+  try {
+    const call = `repos/${repo}/contents/${file}?ref=${sha}`;
+    return await gh(['api', '-H', 'Accept: application/vnd.github.raw', call], { timeoutMs: 6000 });
+  } catch {
+    return '';
+  }
 }
 
 export function render(budget, label, raw, { test, full }) {
@@ -58,7 +68,7 @@ export function render(budget, label, raw, { test, full }) {
       // The inputs of a sub-test stand only in the title. Without them nobody can tell which case failed.
       const inputs = id && / (\(.*\))$/.exec(failure.title)?.[1];
       const head = `\nFAILED ${id ? id.id : failure.title}${inputs ? ` ${inputs.slice(0, 300)}` : ''}`;
-      const body = full ? { lines: failure.lines, hidden: 0 } : shortened(failure.lines);
+      const body = full ? { lines: failure.lines, hidden: 0 } : shortened(failure.lines, wanted.length === 1);
       if (!budget.add(head)) {
         budget.note(
           `[${remaining + 1} more failures: ${wanted
@@ -107,11 +117,31 @@ export async function failedLogs(repo, jobs, timeoutMs) {
   if (gates.length === logs.length) return { real: logs, gates: [] };
   return { real: logs.filter((l) => !gates.includes(l)), gates };
 }
-export function renderLogs(budget, { real, gates }, options) {
-  for (const { job, raw, error } of real) {
+/** Which modules the first failing tests take their names from, read from the commit that the job tested. */
+async function origins(repo, { job, raw }, sha) {
+  const tests = [];
+  for (const part of raw ? analyse(raw) : [])
+    for (const f of part.failures ?? []) {
+      const id = part.named.find((n) => n.id.endsWith(nameOf(f.title)))?.id;
+      const file = id?.split('::')[0];
+      if (file && /^[\w./-]+\.py$/.test(file) && !file.includes('..') && tests.length < 3)
+        tests.push({ file, lines: f.lines });
+    }
+  const commit = job.head_sha ?? sha;
+  if (!repo || !commit) return [];
+  const sources = new Map();
+  for (const { file } of tests) if (!sources.has(file)) sources.set(file, sourceOf(repo, commit, file));
+  const found = await Promise.all(tests.map(async (t) => importsUsed(await sources.get(t.file), t.lines)));
+  return [...new Set(found.flat())].slice(0, 12);
+}
+
+export async function renderLogs(budget, { real, gates }, options, { repo, sha } = {}) {
+  const from = await Promise.all(real.map((log) => origins(repo, log, sha)));
+  for (const [i, { job, raw, error }] of real.entries()) {
     const label = `JOB ${job.id}${job.name === 'job' ? '' : ` ${job.name}`}`;
     if (error) budget.add(`${label}\nlog unavailable: ${error}`);
     else render(budget, label, raw, options);
+    if (from[i].length) budget.add(`The test imports ${from[i].join('; ')}`.slice(0, 900));
   }
   if (gates.length) budget.note(`Also red because of the above: ${gates.map((g) => g.job.name).join(', ')}`);
 }

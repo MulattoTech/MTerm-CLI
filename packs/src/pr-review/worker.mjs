@@ -80,11 +80,11 @@ function reasons(body, room) {
 }
 
 /** The failing tests of the head, so that a review needs no second call for them. Never holds the review up for long. */
-async function failing(repo, commit) {
+async function failing(repo, commit, sha) {
   const jobs = failedJobs(commit).slice(0, 4);
   if (!jobs.length) return '';
   const budget = new Budget(3000);
-  renderLogs(budget, await failedLogs(repo, jobs, 15000), {});
+  await renderLogs(budget, await failedLogs(repo, jobs, 15000), {}, { repo, sha });
   return budget.toString();
 }
 
@@ -129,7 +129,11 @@ async function bundle(a) {
   }
   const p = await load(a);
   const commit = p.commits.nodes[0]?.commit;
-  const [issues, raw, tests] = await Promise.all([linked(a, p), diffText, failing(a.repo, commit)]);
+  const [issues, raw, tests] = await Promise.all([
+    linked(a, p),
+    diffText,
+    failing(a.repo, commit, p.headRefOid),
+  ]);
   budget.add(pullLine(p));
   budget.add(
     `${p.headRefName} -> ${p.baseRefName} ${p.baseRefOid.slice(0, 8)}; ${p.changedFiles} files +${p.additions} -${p.deletions}; ${p.commits.totalCount} commits; head ${p.headRefOid}`,

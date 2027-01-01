@@ -55,7 +55,7 @@ async function failures(a) {
   else throw new PackError('Give one of pr, run, job or path.');
   for (const n of notes) budget.add(n);
   if (!jobs.length) return budget.toString() + '\nNo failed jobs.';
-  renderLogs(budget, await failedLogs(repo, jobs.slice(0, 12)), a);
+  await renderLogs(budget, await failedLogs(repo, jobs.slice(0, 12)), a, { repo });
   if (jobs.length > 12) budget.note(`[${jobs.length - 12} more failed jobs not read]`);
   return budget.toString();
 }

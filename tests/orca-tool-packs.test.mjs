@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { analyse, condense } from '../packs/src/shared/parse.mjs';
+import { analyse, condense, importsUsed } from '../packs/src/shared/parse.mjs';
 import { definitions, enclosing } from '../packs/src/code/lang.mjs';
 import { parseDiff, rank, testNames } from '../packs/src/pr-review/diff.mjs';
 
@@ -248,6 +248,25 @@ SUBFAILED(options={'context_id': True}) tests/unit/test_native.py::NativeTests::
   // The step went on with a second pytest run, which passed.
   assert.ok(text.includes('1 failed, 20 passed') && !text.includes('807 passed'), text);
   assert.ok(text.includes('def test_bad_input_is_refused') && !text.includes('left out'), text);
+});
+
+test("a failing test's own names are traced to the modules they come from", () => {
+  const source = `import json
+from pathlib import Path
+from sqlalchemy import select
+from services.operations.progress import (
+    record_progress,  # writes
+    unused,
+)
+from packages.store import Store as S, other
+import packages.models as m
+`;
+  const lines = ['    store = S()', '>   record_progress(store, json.dumps({}), Path("x"), m.audit)'];
+  assert.deepEqual(importsUsed(source, lines), [
+    'services.operations.progress: record_progress',
+    'packages.store: Store as S',
+    'packages.models: as m',
+  ]);
 });
 
 test('test-logs falls back to the loud lines and the end of a step it does not know', async () => {
@@ -520,7 +539,7 @@ test(
     );
     await fs.writeFile(
       path.join(bin, 'gh'),
-      `#!/bin/sh\ncase "$*" in *graphql*) cat '${bin}/graphql.json';; *jobs/77/logs*) cat '${bin}/job.log';; *) cat '${bin}/pr.diff';; esac\n`,
+      `#!/bin/sh\ncase "$*" in *contents/tests/unit/test_export.py*ref=${head}*) echo 'from app.export import entered';; *graphql*) cat '${bin}/graphql.json';; *jobs/77/logs*) cat '${bin}/job.log';; *) cat '${bin}/pr.diff';; esac\n`,
       { mode: 0o755 },
     );
     const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
@@ -560,6 +579,12 @@ test(
     assert.match(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
       /def test_new\(\):\n {4}assert True/,
+    );
+    // A failing pytest in the same place: the answer also says where the test's own names come from.
+    await fs.writeFile(path.join(bin, 'job.log'), PYTEST_LOG);
+    assert.match(
+      await run('pr-review', 'bundle', 'repo=o/r', 'pr=5'),
+      /test_deadline_shared[^]*The test imports app\.export: entered\n/,
     );
     const status = await run('github', 'status', 'repo=o/r', 'prs=5');
     assert.match(status, /1 FAILED: unit \(job 77\)/);

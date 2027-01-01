@@ -4,9 +4,12 @@
 
 // What a router host calls a pack tool, and the inputs it is mostly called with. Codex writes a tool's name with every dash
 // turned into an underscore, so a name with dashes fails there when a job names it. These read the same in every agent app.
+// The order is that of the host's first line, which may not have room for all: what costs a worker most comes first.
 const SHORT: Record<string, { name: string; inputs?: string }> = {
+  mterm_pack_code__read: { name: 'code_read', inputs: 'dir,want' },
   'mterm_pack_test-logs__failures': { name: 'ci_failures', inputs: 'repo,run' },
   'mterm_pack_pr-review__bundle': { name: 'pr_review', inputs: 'repo,pr' },
+  mterm_pack_github__read: { name: 'github_read', inputs: 'repo,numbers' },
   mterm_pack_orca__help: { name: 'orca_help', inputs: 'q' },
 };
 const plain = (tool: string) =>
@@ -22,7 +25,10 @@ const LINE = 84;
 /** The host's first line. Codex shows an agent the server's name and only 84 characters, so it holds the calls themselves. */
 export function serverLine(tools: readonly string[]): string {
   const names = shortNames(tools);
-  const items = tools.map((tool) => ({ name: names.get(tool)!, inputs: SHORT[tool]?.inputs }));
+  const order = Object.keys(SHORT);
+  const rank = (tool: string) => (order.indexOf(tool) + 1 || order.length + 1) - 1;
+  const ranked = [...tools].sort((a, b) => rank(a) - rank(b));
+  const items = ranked.map((tool) => ({ name: names.get(tool)!, inputs: SHORT[tool]?.inputs }));
   const line = () =>
     `Before gh/git: ${items.map((i) => i.name + (i.inputs ? `({${i.inputs}})` : '')).join(', ')}.`;
   for (let i = items.length - 1; i > 0 && line().length > LINE; i--) items[i]!.inputs = undefined;
@@ -114,7 +120,7 @@ export function routeLine(picks: readonly Pick[], codexServer?: string): string 
       if (!args.repo) inputs.unshift('repo:OWNER_AND_NAME');
       return `text((await tools.mcp__${server}__${tool}({${inputs.join(',')}})).content[0].text)`;
     });
-    return `Start with exec: ${calls.join('; ')}`;
+    return `Start with exec, no lookup needed, the name and inputs are complete: ${calls.join('; ')}`;
   }
   const named = picks.map(({ tool, args }) => {
     const inputs = Object.entries(args).map((a) => a.join('='));

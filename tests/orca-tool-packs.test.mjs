@@ -222,6 +222,36 @@ test('test-logs keeps every failing test with its assertion and place, and says 
   assert.ok(full.includes('setup_3 = 3') && !full.includes('41 == 42'));
 });
 
+test('test-logs names the case of a sub-test and shows a short failure whole', async () => {
+  const dir = await dist();
+  const log = path.join(dir, 'subtest.log');
+  await fs.writeFile(
+    log,
+    `=== FAILURES ===
+_ NativeTests.test_bad_input_is_refused (options={'context_id': True}) _
+self = <tests.NativeTests testMethod=test_bad_input_is_refused>
+    def test_bad_input_is_refused(self):
+        for options in ({"target_id": "PRIVATE"}, {"context_id": True}):
+            with self.subTest(options=options):
+>               self.assertEqual(self.snapshot(options), "FAILED")
+E               AssertionError: 'TIMEOUT' != 'FAILED'
+tests/unit/test_native.py:603: AssertionError
+=== short test summary info ===
+SUBFAILED(options={'context_id': True}) tests/unit/test_native.py::NativeTests::test_bad_input_is_refused - AssertionError: 'TIMEOUT' != 'FAILED'
+1 failed, 20 passed in 2.11s
+=== 807 passed in 979.84s (0:16:19) ===
+`,
+  );
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  assert.ok(
+    text.includes("test_native.py::NativeTests::test_bad_input_is_refused (options={'context_id': True})"),
+    text,
+  );
+  // The step went on with a second pytest run, which passed.
+  assert.ok(text.includes('1 failed, 20 passed') && !text.includes('807 passed'), text);
+  assert.ok(text.includes('def test_bad_input_is_refused') && !text.includes('left out'), text);
+});
+
 test('test-logs falls back to the loud lines and the end of a step it does not know', async () => {
   const dir = await dist();
   const log = path.join(dir, 'other.log');
@@ -504,10 +534,42 @@ test(
       },
       closedByPullRequestsReferences: { nodes: [{ number: 5, state: 'OPEN' }] },
       timelineItems: { nodes: [{}, { source: { number: 4, state: 'MERGED' } }] },
+      closedBy: { nodes: [] },
+    };
+    const done = {
+      ...issue,
+      number: 8,
+      issueState: 'CLOSED',
+      stateReason: 'COMPLETED',
+      closedBy: { nodes: [{ closer: { __typename: 'PullRequest', number: 7, pullState: 'MERGED' } }] },
+    };
+    const merged = {
+      ...pull,
+      number: 7,
+      state: 'MERGED',
+      mergedAt: '2026-12-31T10:20:30Z',
+      commits: {
+        nodes: [
+          {
+            commit: {
+              statusCheckRollup: {
+                state: 'FAILURE',
+                contexts: {
+                  totalCount: 2,
+                  nodes: [
+                    { name: 'gate', conclusion: 'FAILURE', databaseId: 1 },
+                    { name: 'gate', conclusion: 'SUCCESS', databaseId: 2 },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
     };
     const answer = {
       data: {
-        repository: { pullRequest: pull, p5: pull, p3: issue, mergeQueue: null, defaultBranchRef: null },
+        repository: { pullRequest: pull, p5: pull, p3: issue, p7: merged, p8: done, mergeQueue: null, defaultBranchRef: null },
       },
     };
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
@@ -559,6 +621,14 @@ test(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
       /def test_new\(\):\n {4}assert True/,
     );
+    const old = await run('github', 'read', 'repo=o/r', 'numbers=7,8');
+    for (const part of [
+      'merged 2026-12-31 10:20 UTC',
+      'checks: 1 ok; GitHub still shows a failed older run of gate',
+      'issue #8 closed (completed)',
+      'PRs: #7 merged (closed it), #5 open (closes it), #4 merged',
+    ])
+      assert.ok(old.includes(part), part);
     const status = await run('github', 'read', 'repo=o/r', 'numbers=5,3');
     assert.match(status, /1 FAILED: unit \(job 77\)/);
     assert.match(status, /review: NO-GO by r2/);

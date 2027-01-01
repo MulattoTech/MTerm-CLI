@@ -18,7 +18,9 @@ const QUEUE = `mergeQueue{entries(first:30){totalCount nodes{position state enqu
 const ISSUE = `number title issueState:state stateReason updatedAt body labels(first:10){nodes{name}} assignees(first:5){nodes{login}}
  comments(last:8){totalCount nodes{author{login} createdAt body}}
  closedByPullRequestsReferences(first:5,includeClosedPrs:true){nodes{number state}}
- timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],last:15){nodes{... on CrossReferencedEvent{source{... on PullRequest{number state title}}}}}`;
+ timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],last:15){nodes{... on CrossReferencedEvent{source{... on PullRequest{number state title}}}}}
+ closedBy:timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{createdAt closer{__typename ... on PullRequest{number pullState:state}
+ ... on Commit{oid associatedPullRequests(first:1){nodes{number state}}}}}}}`;
 
 /** An issue the way a worker needs it: the text it has to meet, who is on it, and what was said last. */
 function issueLines(i, budget, room) {
@@ -30,12 +32,22 @@ function issueLines(i, budget, room) {
     `issue #${i.number} ${i.issueState.toLowerCase()}${reason} | ${cut(i.title, 140)}${labels ? ` | [${cut(labels, 140)}]` : ''}${people ? ` | assigned ${people}` : ''} | updated ${ago(i.updatedAt)} ago`,
   );
   const seen = new Map();
+  const closing = i.issueState === 'OPEN' ? undefined : i.closedBy?.nodes[0]?.closer;
+  const closer =
+    closing?.__typename === 'PullRequest'
+      ? { number: closing.number, state: closing.pullState }
+      : closing?.associatedPullRequests?.nodes[0];
+  if (closer) seen.set(closer.number, `#${closer.number} ${closer.state.toLowerCase()} (closed it)`);
   for (const p of i.closedByPullRequestsReferences.nodes)
-    seen.set(p.number, `#${p.number} ${p.state.toLowerCase()} (closes it)`);
+    if (!seen.has(p.number)) seen.set(p.number, `#${p.number} ${p.state.toLowerCase()} (closes it)`);
+  const sure = seen.size;
   for (const t of i.timelineItems.nodes)
     if (t.source?.number && !seen.has(t.source.number))
       seen.set(t.source.number, `#${t.source.number} ${t.source.state.toLowerCase()}`);
-  if (seen.size) budget.add(`  PRs: ${[...seen.values()].slice(-10).join(', ')}`);
+  // The sure ones first, then the newest that only mention it.
+  const all = [...seen.values()];
+  const shown = [...all.slice(0, sure), ...all.slice(sure).slice(-5)];
+  if (shown.length) budget.add(`  PRs: ${shown.join(', ')}`);
   const tidy = (text) =>
     (text ?? '')
       .replace(/<!--[\s\S]*?-->/g, '')
@@ -55,6 +67,19 @@ function issueLines(i, budget, room) {
   }
   if (i.comments.totalCount > last.length)
     budget.note(`[${i.comments.totalCount - last.length} older comments]`);
+}
+
+/** GitHub keeps calling a commit failed when a check failed once and a newer run of it passed. Say so, or the reader checks again. */
+function checkLine(commit) {
+  const line = checks(commit);
+  const rollup = commit?.statusCheckRollup;
+  if (rollup?.state !== 'FAILURE' || / FAILED: /.test(line)) return line;
+  const old = new Set(
+    rollup.contexts.nodes.filter((c) => c.conclusion === 'FAILURE').map((c) => c.name ?? c.context),
+  );
+  return old.size
+    ? `${line}; GitHub still shows a failed older run of ${[...old].slice(0, 3).join(', ')}`
+    : line;
 }
 
 function newestVerdict(p) {
@@ -117,7 +142,7 @@ async function read(a) {
       const merged = p.mergedAt ? ` | merged ${p.mergedAt.slice(0, 16).replace('T', ' ')} UTC` : '';
       const lines = [pullLine(p, queue) + merged];
       const e = queue.get(p.number);
-      lines.push('  ' + checks(p.commits.nodes[0]?.commit));
+      lines.push('  ' + checkLine(p.commits.nodes[0]?.commit));
       if (e) lines.push('  queue ' + checks(e.headCommit));
       const dropped = p.timelineItems.nodes[0];
       if (dropped && !e && p.state === 'OPEN')

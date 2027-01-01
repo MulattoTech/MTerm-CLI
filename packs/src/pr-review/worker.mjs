@@ -84,12 +84,7 @@ async function failing(repo, commit) {
   const jobs = failedJobs(commit).slice(0, 4);
   if (!jobs.length) return '';
   const budget = new Budget(3000);
-  let timer;
-  const late = new Promise((resolve) => (timer = setTimeout(resolve, 15000)));
-  const logs = await Promise.race([failedLogs(repo, jobs), late]);
-  clearTimeout(timer);
-  if (!logs) return 'Logs not read in time: ask the failed-tests tool.';
-  renderLogs(budget, logs, {});
+  renderLogs(budget, await failedLogs(repo, jobs, 15000), {});
   return budget.toString();
 }
 

@@ -40,16 +40,20 @@ export function pytest(lines) {
   let section = '';
   let block;
   let summary = '';
+  // One step can run pytest more than once. The closing line of a run that failed beats that of a later one that passed.
+  const close = (text) => {
+    if (!/\b(failed|errors?)\b/.test(summary) || /\b(failed|errors?)\b/.test(text)) summary = text;
+  };
   for (const line of lines) {
     const rule = RULE.exec(line);
     if (rule) {
       section = rule[1];
       block = undefined;
-      if (/\b(failed|passed|errors?)\b.* in [\d.]+s/.test(section)) summary = section;
+      if (/\b(failed|passed|errors?)\b.* in [\d.]+s/.test(section)) close(section);
       continue;
     }
     if (/^\d+ (failed|passed|error)\b.* in [\d.]+s/.test(line)) {
-      summary = line;
+      close(line);
       continue;
     }
     if (section === 'FAILURES' || section === 'ERRORS') {

@@ -36,7 +36,7 @@ readline.createInterface({ input: process.stdin }).on('line', (l) => {
   const { name, arguments: a } = m.params;
   if (name === 'crash') process.exit(1);
   if (name === 'refuse') return send({ id: m.id, error: { code: -32000, message: 'not allowed here' } });
-  if (name === 'slow') return;
+  if (name === 'slow') return fs.appendFileSync(process.argv[2], 'slow\\n');
   send({ id: 'ask-1', method: 'roots/list' });
   process.stdout.write('not json\\n');
   // Split in two writes, as a pipe may do with any long answer.
@@ -169,7 +169,9 @@ test('the line that Codex shows of a server holds the calls themselves, in names
   assert.ok(line.length <= 84, String(line.length));
   const more = [...full, 'mterm_pack_github__read', 'mterm_pack_code__read', 'mterm_pack_code__impact'];
   const crowded = serverLine(more);
-  assert.ok(crowded.length <= 84 && crowded.includes('ci_failures'), crowded);
+  assert.ok(crowded.length <= 84, crowded);
+  // Reading code costs a worker most, so it stays first with its inputs.
+  assert.match(crowded, /^Before gh\/git: code_read\(\{dir,want\}\), ci_failures\b.*, pr_review\b/);
   for (const name of shortNames(more).values()) assert.match(name, /^[a-z][a-z0-9_]*$/);
   // Two names that would become one, or the finder's own, stay whole.
   const clash = ['mterm_pack_a-b__c', 'mterm_pack_a__b-c', 'mterm_pack_mterm__find-tool'];
@@ -181,7 +183,7 @@ test('for Codex the job line is the call itself', () => {
   const line = routeLine(picks, 'mterm');
   assert.equal(
     line,
-    'Start with exec: text((await tools.mcp__mterm__ci_failures({repo:"acme/app",run:52364418820})).content[0].text)',
+    'Start with exec, no lookup needed, the name and inputs are complete: text((await tools.mcp__mterm__ci_failures({repo:"acme/app",run:52364418820})).content[0].text)',
   );
   assert.match(
     routeLine(routeJob('Review PR #7 at its published head.', PACKS), 'my-tools'),
@@ -281,11 +283,16 @@ test('cancelling a call tells the larger server', async () => {
     ['--router', '--upstream', path.join(dir, 'upstream.json')],
     async ({ find, send, lastId }) => {
       await find({ tool: 'echo_back', args: { words: 'up' } });
+      const reached = async (word) => {
+        for (let i = 0; i < 300 && !(await starts(dir)).includes(word); i++)
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        assert.ok((await starts(dir)).includes(word), word);
+      };
       void find({ tool: 'slow' });
+      // A call that is cancelled before it reaches the server has nothing to cancel there.
+      await reached('slow');
       send({ method: 'notifications/cancelled', params: { requestId: lastId() } });
-      for (let i = 0; i < 100 && !(await starts(dir)).includes('cancelled'); i++)
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      assert.ok((await starts(dir)).includes('cancelled'));
+      await reached('cancelled');
     },
   );
 });

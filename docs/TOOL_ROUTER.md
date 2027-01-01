@@ -18,7 +18,7 @@ mterm-cli packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] JOB_F
 - `--show-pack` limits the list to some of the allowed packs. The others stay within reach of the finder.
 - `mterm_find_tool` takes `q` (what you need) and answers with up to three tools and their inputs on one line each, or with the `gh` command for a GitHub question. It takes `tool` and `args` to run one.
 - With `--router` the packs' tools get short names without dashes, such as `ci_failures`, `pr_review` and `orca_help`. Codex turns a dash into an underscore in its code, so a job that named `mterm_pack_pr-review__bundle` made it fail on the first try.
-- `packs route` prints one line to put in a job's text, or nothing when no pack clearly fits: `Start with the MCP tool pr_review (repo=acme/app, pr=12).` With `--codex` the line is the call itself, for a server that the client calls `mterm`: `Start with exec: text((await tools.mcp__mterm__pr_review({repo:"acme/app",pr:12})).content[0].text)`. `--repo` is used when the job's text names no repository.
+- `packs route` prints one line to put in a job's text, or nothing when no pack clearly fits: `Start with the MCP tool pr_review (repo=acme/app, pr=12).` With `--codex` the line is the call itself, for a server that the client calls `mterm`: `Start with exec, no lookup needed, the name and inputs are complete: text((await tools.mcp__mterm__pr_review({repo:"acme/app",pr:12})).content[0].text)`. `--repo` is used when the job's text names no repository.
 
 ## Where the choice is made, and why
 

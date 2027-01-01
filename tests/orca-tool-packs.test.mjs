@@ -220,6 +220,33 @@ test('test-logs keeps every failing test with its assertion and place, and says 
   assert.ok(full.includes('setup_3 = 3') && !full.includes('41 == 42'));
 });
 
+test('test-logs names the case of a sub-test and shows a short failure whole', async () => {
+  const dir = await dist();
+  const log = path.join(dir, 'subtest.log');
+  await fs.writeFile(
+    log,
+    `=== FAILURES ===
+_ NativeTests.test_bad_input_is_refused (options={'context_id': True}) _
+self = <tests.NativeTests testMethod=test_bad_input_is_refused>
+    def test_bad_input_is_refused(self):
+        for options in ({"target_id": "PRIVATE"}, {"context_id": True}):
+            with self.subTest(options=options):
+>               self.assertEqual(self.snapshot(options), "FAILED")
+E               AssertionError: 'TIMEOUT' != 'FAILED'
+tests/unit/test_native.py:603: AssertionError
+=== short test summary info ===
+SUBFAILED(options={'context_id': True}) tests/unit/test_native.py::NativeTests::test_bad_input_is_refused - AssertionError: 'TIMEOUT' != 'FAILED'
+1 failed, 20 passed in 2.11s
+`,
+  );
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  assert.ok(
+    text.includes("test_native.py::NativeTests::test_bad_input_is_refused (options={'context_id': True})"),
+    text,
+  );
+  assert.ok(text.includes('def test_bad_input_is_refused') && !text.includes('left out'), text);
+});
+
 test('test-logs falls back to the loud lines and the end of a step it does not know', async () => {
   const dir = await dist();
   const log = path.join(dir, 'other.log');

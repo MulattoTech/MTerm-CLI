@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-pack-router; name the pack tool for a job's text, and describe a larger MCP server for the router.
 // Modified: 2026-12-31-orca-tool-packs; call one approved pack tool from a shell.
 // Modified: 2026-11-08-aug011-update-check; retain immutable verified payload snapshots and expose a read-only registry version.
 // Modified: 2026-11-08-aug003-registry-persistence; preserve commit and lock-cleanup outcomes.
@@ -607,12 +608,45 @@ async function callPack(args: string[]): Promise<number> {
   }
 }
 
+/** Prints the line to put in a job's text, or nothing when no pack clearly fits. Reads the job from a file or stdin. */
+async function routeMain(args: string[]): Promise<number> {
+  const rest = [...args];
+  const option = (name: string) => {
+    const at = rest.indexOf(name);
+    return at < 0 ? undefined : (rest.splice(at, 2)[1] ?? '');
+  };
+  const packs = option('--packs')?.split(',') ?? ['test-logs', 'pr-review', 'orca'];
+  const repo = option('--repo');
+  const json = rest.includes('--json');
+  const codex = rest.includes('--codex');
+  const [file, ...extra] = rest.filter((a) => a !== '--json' && a !== '--codex');
+  if (
+    !file ||
+    extra.length ||
+    packs.some((id) => !packId.safeParse(id).success) ||
+    (repo !== undefined && !/^[\w.-]+\/[\w.-]+$/.test(repo))
+  )
+    fail(
+      'USAGE',
+      'Use packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] FILE, or - to read the job from stdin.',
+    );
+  let text = '';
+  if (file === '-') for await (const chunk of process.stdin.setEncoding('utf8')) text += chunk;
+  else text = await fs.readFile(path.resolve(file), 'utf8');
+  const { routeJob, routeLine } = await import('./pack-router.js');
+  const picks = routeJob(text, packs, repo);
+  if (json) console.log(JSON.stringify(picks));
+  else if (picks.length) console.log(routeLine(picks, codex ? 'mterm' : undefined));
+  return 0;
+}
+
 export async function packsMain(args: string[]): Promise<number> {
   if (args[0] === 'call') return callPack(args.slice(1));
+  if (args[0] === 'route') return routeMain(args.slice(1));
   if (args[0] === 'update') return (await import('./pack-updates.js')).packUpdateMain(args.slice(1));
   if (args[0] === 'help' || args[0] === '--help' || args.length === 0) {
     console.log(
-      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
+      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] FILE|-\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
     );
     return 0;
   }
@@ -624,7 +658,7 @@ export async function packsMain(args: string[]): Promise<number> {
     list: ['--registry'],
   };
   if (!operation || !Object.hasOwn(permitted, operation))
-    fail('USAGE', 'Use packs inspect|install|uninstall|list|call|help.');
+    fail('USAGE', 'Use packs inspect|install|uninstall|list|call|route|help.');
   const options = new Map<string, string>();
   for (let i = 1; i < args.length; i++) {
     const key = args[i]!;

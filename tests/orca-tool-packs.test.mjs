@@ -8,9 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { analyse, condense } from '../packs/src/test-logs/parse.mjs';
+import { analyse, condense, importsUsed } from '../packs/src/shared/parse.mjs';
 import { definitions, enclosing } from '../packs/src/code/lang.mjs';
 import { parseDiff, rank, testNames } from '../packs/src/pr-review/diff.mjs';
+import { claimed } from '../packs/src/shared/github.mjs';
 
 const exec = promisify(execFile);
 const repo = path.resolve(import.meta.dirname, '..');
@@ -199,7 +200,10 @@ test('test-logs keeps every failing test with its assertion and place, and says 
   const dir = await dist();
   const log = path.join(dir, 'job.log');
   await fs.writeFile(log, PYTEST_LOG);
-  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  // Two small failures fit whole. With less room each keeps its assertion, and the answer says what is missing.
+  const whole = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  assert.ok(whole.includes('setup_3 = 3') && !whole.includes('left out'), whole);
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`, 'max=1500');
   for (const part of [
     'test_export.py::ExportTests::test_deadline_shared',
     'test_other.py::test_second',
@@ -218,6 +222,112 @@ test('test-logs keeps every failing test with its assertion and place, and says 
     'full=true',
   );
   assert.ok(full.includes('setup_3 = 3') && !full.includes('41 == 42'));
+});
+
+test('test-logs shows one error once, and keeps the end of a failure that does not fit', async () => {
+  const same = (n, at) =>
+    [
+      `____________________ T.test_${n} ____________________`,
+      '',
+      '    def setUp(self):',
+      `>       self.assertEqual(self.store.profile("${n.length}")["version"], 1)`,
+      '',
+      'tests/test_store.py:27:',
+      '_ _ _ _ _ _ _ _ _ _',
+      `self = <store.Broken object at ${at}>`,
+      '>       return self.bounds.run(fn)',
+      `E       AttributeError: '<Broken at ${at}>' object has no attribute 'bounds'`,
+      '',
+      'app/store.py:102: AttributeError',
+    ].join('\n');
+  const deep = Array.from(
+    { length: 60 },
+    (_, i) =>
+      `/opt/py/lib/python3.12/site-packages/sql/f${i}.py:${i + 1}: in step_${i}\n    return inner_${i}()`,
+  );
+  const log = [
+    '=================================== FAILURES ===================================',
+    same('first', '0x7f01'),
+    same('second', '0x7f02'),
+    same('third', '0x7f03'),
+    '____________________ test_deadline ____________________',
+    'tests/test_deadline.py:9: in test_deadline',
+    '    client.ping()',
+    ...deep,
+    'E   TimeoutError: slow',
+    '',
+    'During handling of the above exception, another exception occurred:',
+    '>       raise Refused("PING_TIMEOUT")',
+    'E       app.errors.Refused: PING_TIMEOUT',
+    'app/bounds.py:88: Refused',
+    '=========================== short test summary info ============================',
+    "FAILED tests/test_store.py::T::test_first - AttributeError: 'x'",
+    "FAILED tests/test_store.py::T::test_second - AttributeError: 'x'",
+    "FAILED tests/test_store.py::T::test_third - AttributeError: 'x'",
+    'FAILED tests/test_deadline.py::test_deadline - app.errors.Refused',
+    '========================= 4 failed, 10 passed in 3.10s =========================',
+  ].join('\n');
+  const dir = await dist();
+  const file = path.join(dir, 'same.log');
+  await fs.writeFile(file, log);
+  const text = await call(dir, 'test-logs', 'failures', `path=${file}`);
+  assert.equal(text.match(/no attribute 'bounds'/g).length, 1, text);
+  assert.match(text, /Same error at the same place in 2 more: test_second; test_third/);
+  assert.match(text, /client\.ping\(\)/);
+  assert.match(text, /E {7}app\.errors\.Refused: PING_TIMEOUT\napp\/bounds\.py:88: Refused/);
+  assert.ok(
+    text.match(/site-packages/g).length < 5 && /\[\d+ lines left out; test="test_deadline"/.test(text),
+    text,
+  );
+});
+
+test('test-logs names the case of a sub-test and shows a short failure whole', async () => {
+  const dir = await dist();
+  const log = path.join(dir, 'subtest.log');
+  await fs.writeFile(
+    log,
+    `=== FAILURES ===
+_ NativeTests.test_bad_input_is_refused (options={'context_id': True}) _
+self = <tests.NativeTests testMethod=test_bad_input_is_refused>
+    def test_bad_input_is_refused(self):
+        for options in ({"target_id": "PRIVATE"}, {"context_id": True}):
+            with self.subTest(options=options):
+>               self.assertEqual(self.snapshot(options), "FAILED")
+E               AssertionError: 'TIMEOUT' != 'FAILED'
+tests/unit/test_native.py:603: AssertionError
+=== short test summary info ===
+SUBFAILED(options={'context_id': True}) tests/unit/test_native.py::NativeTests::test_bad_input_is_refused - AssertionError: 'TIMEOUT' != 'FAILED'
+1 failed, 20 passed in 2.11s
+=== 807 passed in 979.84s (0:16:19) ===
+`,
+  );
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  assert.ok(
+    text.includes("test_native.py::NativeTests::test_bad_input_is_refused (options={'context_id': True})"),
+    text,
+  );
+  // The step went on with a second pytest run, which passed.
+  assert.ok(text.includes('1 failed, 20 passed') && !text.includes('807 passed'), text);
+  assert.ok(text.includes('def test_bad_input_is_refused') && !text.includes('left out'), text);
+});
+
+test("a failing test's own names are traced to the modules they come from", () => {
+  const source = `import json
+from pathlib import Path
+from sqlalchemy import select
+from services.operations.progress import (
+    record_progress,  # writes
+    unused,
+)
+from packages.store import Store as S, other
+import packages.models as m
+`;
+  const lines = ['    store = S()', '>   record_progress(store, json.dumps({}), Path("x"), m.audit)'];
+  assert.deepEqual(importsUsed(source, lines), [
+    'services.operations.progress: record_progress',
+    'packages.store: Store as S',
+    'packages.models: as m',
+  ]);
 });
 
 test('test-logs falls back to the loud lines and the end of a step it does not know', async () => {
@@ -357,6 +467,31 @@ diff --git a/package-lock.json b/package-lock.json
 -1
 +2
 `;
+test('pr-review finds a verdict that only the description claims', () => {
+  const body =
+    'Keep labels. Go to settings first.\n- The run passed 480 tests. Two independent\nreviewers returned GO on this commit.\n- A fresh build passed.';
+  assert.equal(claimed(body), 'Two independent reviewers returned GO on this commit.');
+  assert.equal(claimed('Reviewers can go through this in any order.'), '');
+});
+
+test('pr-review names what a long diff adds, with the line in the new file', () => {
+  const [file] = parseDiff(`diff --git a/src/b.ts b/src/b.ts
+--- a/src/b.ts
++++ b/src/b.ts
+@@ -10,2 +10,5 @@ export class Old {
+ const kept = 1;
+-export function gone() {}
++export async function added(a: string) {}
++const arrow = async (b) => b;
++const plain = 2;
++  def python_style(self):
+@@ -40 +43 @@
+-x
++class Late {}
+`);
+  assert.deepEqual(file.defs, [['added:11', 'arrow:12', 'python_style:14'], ['Late:43']]);
+});
+
 test('pr-review orders source first, keeps every changed line reachable and names added tests', () => {
   const files = parseDiff(DIFF);
   assert.deepEqual(
@@ -443,7 +578,7 @@ test(
             databaseId: 2,
             author: { login: 'r2' },
             createdAt: '2026-12-30T00:00:00Z',
-            body: `Review NO-GO on ${head}\n\nThe empty list case returns None.`,
+            body: `Review NO-GO on ${head}\n\nReviewer: session 12\nThe empty list case returns None since ${'d'.repeat(40)}.`,
           },
         ],
       },
@@ -467,8 +602,12 @@ test(
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
     await fs.writeFile(path.join(bin, 'pr.diff'), DIFF);
     await fs.writeFile(
+      path.join(bin, 'job.log'),
+      '##[group]Run npm test\n##[endgroup]\nnot ok 3 sums an empty list\n##[error]Process completed with exit code 1.\n',
+    );
+    await fs.writeFile(
       path.join(bin, 'gh'),
-      `#!/bin/sh\ncase "$2" in graphql) cat '${bin}/graphql.json';; *) cat '${bin}/pr.diff';; esac\n`,
+      `#!/bin/sh\ncase "$*" in *contents/tests/unit/test_export.py*ref=${head}*) echo 'from app.export import entered';; *graphql*) cat '${bin}/graphql.json';; *jobs/77/logs*) cat '${bin}/job.log';; *) cat '${bin}/pr.diff';; esac\n`,
       { mode: 0o755 },
     );
     const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
@@ -486,7 +625,8 @@ test(
       'unit (job 77)',
       'NO-GO by r2',
       '(current head)',
-      'The empty list case returns None.',
+      'The empty list case returns None since dddddddd.',
+      'not ok 3 sums an empty list',
       'GO by r1',
       '(OLD HEAD)',
       'src/a.py:2',
@@ -499,10 +639,20 @@ test(
       'package-lock.json (generated)',
     ])
       assert.ok(review.includes(part), part);
-    assert.ok(!review.includes('boilerplate') && !review.includes('very long evidence'));
+    assert.ok(
+      !review.includes('session 12') &&
+        !review.includes('boilerplate') &&
+        !review.includes('very long evidence'),
+    );
     assert.match(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
       /def test_new\(\):\n {4}assert True/,
+    );
+    // A failing pytest in the same place: the answer also says where the test's own names come from.
+    await fs.writeFile(path.join(bin, 'job.log'), PYTEST_LOG);
+    assert.match(
+      await run('pr-review', 'bundle', 'repo=o/r', 'pr=5'),
+      /test_deadline_shared[^]*The test imports app\.export: entered\n/,
     );
     const status = await run('github', 'status', 'repo=o/r', 'prs=5');
     assert.match(status, /1 FAILED: unit \(job 77\)/);

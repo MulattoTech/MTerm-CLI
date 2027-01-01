@@ -2,13 +2,13 @@
 
 Five optional packs ([ABI 1](OPTIONAL_PACKS.md)) that answer in one short call what agents otherwise piece together from `gh`, `git`, `rg`, full logs and `orca --help`. They need no model, no index and no extra dependency, and any agent that speaks MCP or has a shell can call them. They are examples to build locally: nothing here is installed in a client or switched on by default.
 
-| Pack        | Tool                         | Answers                                                                                                                                                  |
-| ----------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test-logs` | `failures`                   | Why a PR, run or job failed: only the failing tests with their assertion and place.                                                                      |
-| `github`    | `read`                       | Issues and PRs by number, several in one request: issue text, linked PRs and newest comments; PR state, checks with job ids, merge queue, latest verdict. |
-| `pr-review` | `bundle`                     | What a reviewer needs: PR text, linked issue, earlier verdicts, open threads, changed files, then the diff in pages.                                     |
-| `code`      | `read`, `impact`             | Several files, line ranges, definitions with their users and text searches in one call; what a change can break and which tests to run.                   |
-| `orca`      | `help`                       | One Orca fact with its source and the version it was checked on, or "no good match". `q="brief ROLE"` gives the facts to hand a worker before it starts. |
+| Pack        | Tool             | Answers                                                                                                                                                   |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test-logs` | `failures`       | Why a PR, run or job failed: only the failing tests with their assertion and place.                                                                       |
+| `github`    | `read`           | Issues and PRs by number, several in one request: issue text, linked PRs and newest comments; PR state, checks with job ids, merge queue, latest verdict. |
+| `pr-review` | `bundle`         | What a reviewer needs: PR text, linked issue, earlier verdicts, open threads, changed files, then the diff in pages.                                      |
+| `code`      | `read`, `impact` | Several files, line ranges, definitions with their users and text searches in one call; what a change can break and which tests to run.                   |
+| `orca`      | `help`           | One Orca fact with its source and the version it was checked on, or "no good match". `q="brief ROLE"` gives the facts to hand a worker before it starts.  |
 
 Every answer that is cut says what was left out and how to get it.
 
@@ -23,13 +23,13 @@ node packs/build.mjs --out ABS_DIR [--corpus ABS_ORCA_KNOWLEDGE_DIR] [--orca ABS
 
 That writes the pinned packs, a registry, a shell launcher, and one client file per job into `ABS_DIR`. [`packs/examples`](../packs/examples) shows each client file with its paths left open. `--packs` leaves the other packs out of the build and of every client file.
 
-| Job      | Packs                      | Tools |
-| -------- | -------------------------- | ----- |
-| `build`  | code, test-logs, orca      | 4     |
-| `review` | pr-review, code, test-logs | 4     |
-| `fix-ci` | test-logs, github, code    | 4     |
-| `lead`   | orca, github               | 2     |
-| `codex`  | code, pr-review, test-logs, github | 5 |
+| Job      | Packs                              | Tools |
+| -------- | ---------------------------------- | ----- |
+| `build`  | code, test-logs, orca              | 4     |
+| `review` | pr-review, code, test-logs         | 4     |
+| `fix-ci` | test-logs, github, code            | 4     |
+| `lead`   | orca, github                       | 2     |
+| `codex`  | code, pr-review, test-logs, github | 5     |
 
 ```text
 claude --strict-mcp-config --mcp-config ABS_DIR/clients/review.mcp.json --allowedTools mcp__mterm

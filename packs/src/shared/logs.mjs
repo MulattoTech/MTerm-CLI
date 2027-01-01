@@ -32,22 +32,46 @@ function shortened(lines, few, share) {
   return short;
 }
 
-const size = (lines) => lines.reduce((n, l) => n + l.length + 1, 0);
-/** What does not fit goes from the middle: the test stands first, and the error that ended it last. */
+/** What does not fit goes by weight: the line that raised the error and the error's own first lines stay longest. */
 function fit({ lines, hidden }, share) {
-  if (size(lines) <= share) return { lines, hidden };
-  const end = [];
-  let room = share - 24;
-  for (let i = lines.length - 1; i >= 0 && size(end) + lines[i].length < room * 0.65; i--)
-    end.unshift(lines[i]);
-  const start = [];
-  room -= size(end);
-  for (const l of lines.slice(0, lines.length - end.length)) {
-    if (size(start) + l.length >= room) break;
-    start.push(l);
+  if (lines.join('\n').length < share) return { lines, hidden };
+  const weight = lines.map(() => 1);
+  const raise = (i, w) => {
+    if (i >= 0 && i < lines.length) weight[i] = Math.max(weight[i], w);
+  };
+  const isError = (l) => /^E( |$)/.test(l ?? '');
+  const starts = lines.flatMap((l, i) => (isError(l) && !isError(lines[i - 1]) ? [i] : []));
+  for (const s of starts)
+    for (let i = s; i < s + 4 && isError(lines[i]); i++) raise(i, s === starts.at(-1) ? 5 : 3);
+  const arrow = lines.findLastIndex((l) => /^> /.test(l));
+  raise(arrow, 5);
+  raise(
+    lines.findLastIndex((l) => PLACE.test(l)),
+    5,
+  );
+  for (let i = 0; i < 4; i++) raise(i, 4);
+  for (let i = arrow - 3; i < arrow; i++) raise(i, 3);
+  for (const [i, l] of lines.entries()) if (PLACE.test(l) || /^> /.test(l)) raise(i, 2);
+  const kept = new Set();
+  let room = share - 60;
+  const order = lines.map((_, i) => i).sort((x, y) => weight[y] - weight[x] || x - y);
+  for (const i of order) {
+    if (lines[i].length + 1 > room) break;
+    room -= lines[i].length + 1;
+    kept.add(i);
   }
-  const left = lines.length - start.length - end.length;
-  return { lines: [...start, `  [${left} lines]`, ...end], hidden: hidden + left };
+  const out = [];
+  let gap = 0;
+  for (const [i, l] of lines.entries()) {
+    if (!kept.has(i)) gap++;
+    else {
+      if (gap) out.push(`  [${gap} lines]`);
+      gap = 0;
+      out.push(l);
+    }
+  }
+  if (gap) out.push(`  [${gap} lines]`);
+  return { lines: out, hidden: hidden + lines.length - kept.size };
 }
 
 /** Failures with the same error at the same place are one thing to fix, so only the first is shown. */

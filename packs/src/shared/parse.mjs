@@ -129,8 +129,12 @@ export function condense(lines, { errorLines = 14, context = 7, outputLines = 3 
   for (const p of new Set([pointers[0], last]))
     if (p !== undefined)
       for (let i = Math.max(0, p - context); i < p; i++) if (/[^_\s]/.test(lines[i])) keep.add(i);
-  const limit = errors.length > errorLines + 3 ? errorLines : errors.length;
-  for (const e of errors.slice(0, limit)) keep.add(e);
+  // Each error of a chain keeps its first lines, so a long one cannot hide the next.
+  let run = 0;
+  for (const [n, e] of errors.entries()) {
+    run = errors[n - 1] === e - 1 ? run + 1 : 1;
+    if (run <= errorLines || errors.length <= errorLines + 3) keep.add(e);
+  }
   if (!pointers.length && !errors.length) for (let i = Math.max(0, body - 25); i < body; i++) keep.add(i);
   for (let i = body; i < lines.length; i++) {
     if (!/^-+ Captured .+ -+$/.test(lines[i])) continue;

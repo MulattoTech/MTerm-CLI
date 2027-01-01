@@ -200,7 +200,10 @@ test('test-logs keeps every failing test with its assertion and place, and says 
   const dir = await dist();
   const log = path.join(dir, 'job.log');
   await fs.writeFile(log, PYTEST_LOG);
-  const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  // Two small failures fit whole. With less room each keeps its assertion, and the answer says what is missing.
+  const whole = await call(dir, 'test-logs', 'failures', `path=${log}`);
+  assert.ok(whole.includes('setup_3 = 3') && !whole.includes('left out'), whole);
+  const text = await call(dir, 'test-logs', 'failures', `path=${log}`, 'max=1500');
   for (const part of [
     'test_export.py::ExportTests::test_deadline_shared',
     'test_other.py::test_second',

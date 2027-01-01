@@ -39,7 +39,7 @@ For Codex, add `clients/review.codex.toml` to the worker's own config. For DeepS
 
 `--packs-only` starts an MCP host that lists only the allowed packs' tools and answers in plain text. It cannot be combined with the native tool options. `mterm-cli packs call` runs one tool from a shell with the same pins and approval as the host.
 
-**Name the tool in the task.** In the first runs, agents that already had many other tools ignored packs that were only listed. One line in the task was enough: `Start with the tool mterm_pack_test-logs__failures.`
+**Keep the agent's other tools few, and name the pack tool in the task.** With about 52 tools, agents chose the packs by themselves in every run. With 175, they ignored packs that were only listed. One line in the task helps either way: `Start with the tool mterm_pack_test-logs__failures.`
 
 **Give a worker its facts before it starts.** The launcher can write them into the task file, which saves the turns a worker would spend looking them up:
 
@@ -80,24 +80,45 @@ To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/ben
 
 ## Measured with a model
 
-18 runs in Orca on 31 December 2026 and 1 January 2027: one low-cost model, one agent app, three fixed jobs of 12 questions each, scored against a fixed key. Every run got 12 of 12. Tokens count input (cached input included) and output. This is a small sample, and the model and app are not the ones that used most tokens before.
+One low-cost model in one agent app, in Orca, on three fixed jobs of 12 questions each, scored against a fixed key. Tokens count input (cached input included) and output. Two or three runs per setup is a small sample, and neither the model nor the app is the one that used most tokens before.
+
+### With few other tools: 24 runs, 1 January 2027
+
+Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5 tools and 600 to 1,400 tokens.
+
+| Job                              | Setup                  | Tokens per run (3 runs) | Mean change | Seconds per run |
+| -------------------------------- | ---------------------- | ----------------------- | ----------- | --------------- |
+| Find why CI failed               | no packs               | 810k, 525k, 1,019k      |             | 51, 48, 51      |
+|                                  | packs listed           | 585k, 331k, 337k        | 47% less    | 44, 34, 43      |
+|                                  | tool named in the task | 284k, 260k, 383k        | 61% less    | 28, 27, 44      |
+| Review a pull request            | no packs               | 271k, 398k, 241k        |             | 22, 33, 28      |
+|                                  | packs listed           | 114k, 154k, 117k        | 58% less    | 17, 23, 13      |
+|                                  | tool named in the task | 124k, 153k, 188k        | 49% less    | 14, 19, 31      |
+| Answer 12 Orca questions as lead | no packs               | 3,799k, 2,687k, 3,389k  |             | 276, 193, 198   |
+|                                  | tool named in the task | 1,855k, 1,451k, 1,019k  | 56% less    | 147, 142, 119   |
+
+- In every setup with packs, the agent called them in every run, listed or named. The difference between listed and named is too close to call.
+- With the tool named, each run used fewer tokens than every run without packs. With packs only listed, that also holds for the review, and for two of three CI runs.
+- `test-logs` and `pr-review`: all 18 runs got 12 of 12. Both packs were used in every review, so they share that saving.
+- `orca`: without the pack 11, 11 and 12 of 12; with it 3, 12 and 11. In the run with 3, all 12 commands were right, but the agent wrote `<dispatch_id>` where the task had given the id, and the key does not accept that.
+- `github` and `code` were each called three times or less, so these runs do not prove them.
+
+### With 175 other tools: 18 runs, 31 December 2026 and 1 January 2027
+
+Each agent started with about 72,000 tokens, read again on every request. Every run got 12 of 12.
 
 | Job                              | Setup                  | Runs | Tokens per run | Mean change | Seconds per run |
 | -------------------------------- | ---------------------- | ---- | -------------- | ----------- | --------------- |
 | Find why CI failed               | no packs               | 2    | 1,432k, 2,122k |             | 53, 69          |
+|                                  | packs listed           | 1    | 1,557k         | 12% less    | 51              |
 |                                  | tool named in the task | 2    | 729k, 934k     | 53% less    | 27, 42          |
 |                                  | facts in the task      | 2    | 972k, 1,449k   | 32% less    | 27, 45          |
-|                                  | only listed            | 1    | 1,557k         | 12% less    | 51              |
 | Review a pull request            | no packs               | 2    | 806k, 818k     |             | 42, 35          |
+|                                  | packs listed           | 1    | 1,075k         | 32% more    | 47              |
 |                                  | tool named in the task | 2    | 488k, 708k     | 26% less    | 17, 33          |
 |                                  | facts in the task      | 1    | 706k           | 13% less    | 32              |
-|                                  | only listed            | 1    | 1,075k         | 32% more    | 47              |
 | Answer 12 Orca questions as lead | no packs               | 2    | 5,228k, 4,086k |             | 258, 188        |
 |                                  | tool named in the task | 2    | 8,335k, 3,204k | 24% more    | 338, 131        |
 |                                  | facts in the task      | 1    | 2,998k         | 36% less    | 131             |
 
-- `test-logs` and `pr-review` saved tokens in every run that named them, with no loss of speed or quality. Both named review runs also called `test-logs`, so that saving is shared.
-- `orca` is undecided. One run used less than both plain runs and one used more than both. In the costly one the agent asked all 12 questions in one call and got no match. In both it went on to read the help pages and other guides on the machine. Putting the facts in the task looked better, but that is one run.
-- `github` was called once and `code` never, so these runs say nothing about them.
-- The run that only listed the packs for review used an earlier wording of the host's instructions. The later wording asks to use the packs first. It changed nothing when they were only listed.
-- Each agent started with 175 other tools, about 72,000 tokens, read again on every request. The packs added 2 or 5 tools and at most about 1,400 tokens.
+Packs that were only listed were ignored. The review run with listed packs used an earlier wording of the host's instructions.

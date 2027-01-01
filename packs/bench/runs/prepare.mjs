@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Writes the task files of the model runs: three jobs, three arms, two rounds. Spends nothing and starts nothing.
-// Arms: today (no packs), named (the job's packs, and the task names the tool to start with), handed (the job's packs,
-// and their facts in the task). Packs that are only listed were ignored in the first runs, so that is no arm here.
+// Writes the task files of the model runs: three jobs, three arms, three rounds. Spends nothing and starts nothing.
+// Arms: today (no packs), listed (the job's packs), named (the same, and the task names the tool to start with).
+// It also writes each job's task with the packs' facts in it (handed), for anyone who wants to run that as well.
 // Usage: node packs/bench/runs/prepare.mjs DIST OUT_DIR
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,13 +32,13 @@ const call = (pack, tool, input) =>
   );
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'none.dsh.yml'), '[]\n');
-const arms = ['today', 'named', 'handed'];
+const arms = ['today', 'listed', 'named'];
 const runs = [];
 for (const [job, spec] of Object.entries(jobs)) {
   const task = spec.task.join('\n');
   const facts = spec.facts.map((f) => call(...f)).join('\n');
   if (/^ERROR/.test(facts)) throw new Error(`${job}: ${facts.slice(0, 200)}`);
-  for (const arm of arms) {
+  for (const arm of [...arms, 'handed']) {
     const file = path.join(out, `${job}-${arm}.md`);
     const given =
       arm === 'handed'
@@ -49,10 +49,11 @@ for (const [job, spec] of Object.entries(jobs)) {
     fs.writeFileSync(file, `${task}${given}\n`);
   }
 }
-// Each round goes through the arms in another order, so that time of day and a warm cache favour none of them.
+// Each round starts with another arm, so that time of day and a warm cache favour none of them.
 const orders = [
   [0, 1, 2],
-  [2, 1, 0],
+  [1, 2, 0],
+  [2, 0, 1],
 ];
 for (const [round, order] of orders.entries())
   for (const [i, job] of Object.keys(jobs).entries())

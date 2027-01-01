@@ -3,7 +3,7 @@
   "provider": "Anthropic",
   "model": "unknown",
   "provenance": "Self-reported author; original MIT source. Orca CLI help and bundled guides are MIT (packs/src/orca/ORCA-LICENSE.txt).",
-  "updated_at": "2027-01-01T04:26:00Z",
+  "updated_at": "2027-01-01T16:57:00Z",
   "base_sha": "a5d32486dc1cb18cb077aa42622599332b2ff3cc",
   "issues": [],
   "requirements": ["CLI-265", "CLI-276", "CLI-287"],
@@ -114,8 +114,8 @@
       "result": "See docs/ORCA_TOOL_PACKS.md. packs/bench on real pull requests and logs; aggregates only, raw inputs stay local"
     },
     {
-      "command": "18 model runs in Orca with packs/bench/runs, scored against a fixed key",
-      "result": "12/12 in all 18. Named in the task, test-logs used 53 percent and pr-review 26 percent fewer tokens (two runs per setup); only listed, packs were ignored. See docs/ORCA_TOOL_PACKS.md"
+      "command": "18 and 24 model runs in Orca with packs/bench/runs, scored against a fixed key",
+      "result": "With 52 other tools and the tool named in the task (three runs per setup): 61 percent fewer tokens on failed CI, 49 percent on review, 56 percent on Orca questions, no slower on average. CI and review answers all right; one Orca run left ids as placeholders. With 175 other tools, packs that were only listed were ignored. See docs/ORCA_TOOL_PACKS.md"
     }
   ],
   "roadmap_updates": [
@@ -136,7 +136,7 @@
     }
   ],
   "limitations": [
-    "Real agent runs: 18 runs, one model, one agent app, three jobs, at most two runs per setup. github and code were not exercised by them; orca is undecided.",
+    "Real agent runs: 42 runs, one model, one agent app, three jobs, at most three runs per setup. github and code are not proven by them.",
     "Reading every changed line of a very large pull request and single-field GitHub questions do not save 20 percent.",
     "Built-in Orca facts were checked on Orca 1.4.328; the pack warns when the installed version differs.",
     "Clients other than Claude Code, Codex and DeepSeek Harness are not tested."

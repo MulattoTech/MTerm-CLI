@@ -10,7 +10,7 @@ const rows = fs
 const mean = (list, f) => list.reduce((n, r) => n + f(r), 0) / list.length;
 for (const job of new Set(rows.map((r) => r.job))) {
   const base = rows.filter((r) => r.job === job && r.arm === 'today');
-  for (const arm of ['today', 'packs', 'named', 'handed']) {
+  for (const arm of ['today', 'listed', 'named', 'handed']) {
     const set = rows.filter((r) => r.job === job && r.arm === arm);
     if (!set.length) continue;
     const packCalls = (r) =>

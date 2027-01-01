@@ -185,12 +185,12 @@ async function found(top, query, globs, budget) {
         const extent = d && d.end > d.start ? `${d.name} ${d.start + 1}-${d.end + 1}` : undefined;
         const others = own.slice(some.length).map((h) => h.line);
         if (extent) rows.push(`  ${extent}${others.length ? ` (also ${ranges(others)})` : ''}`);
-        for (const h of some) rows.push(`  ${extent ? '  ' : ''}${h.line}: ${cut(h.text.trim(), 160)}`);
+        for (const h of some) rows.push(`  ${extent ? '  ' : ''}${h.line}: ${cut(h.text.trim(), 140)}`);
         if (!extent && others.length) rows.push(`  also ${ranges(others)}`);
       }
       if (rows.length > 45) rows.splice(45, rows.length, `  [${rows.length - 45} more rows; in=["${f}"] with fewer words shows them]`);
     } else {
-      rows.push(...hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 160)}`));
+      rows.push(...hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 140)}`));
       if (hs.length > perFile)
         rows.push(`  +${hs.length - perFile} more at ${ranges(hs.slice(perFile).map((h) => h.line))}`);
     }
@@ -322,7 +322,7 @@ async function read(a) {
     const w = raw.trim();
     const share = Math.floor(budget.left / (a.want.length - i));
     const isText = /\s|[|()^$*?]/.test(w) && !/^\S+:\d+(-\d+)?$/.test(w);
-    const part = new Budget(Math.max(400, isText ? Math.min(share, 9000) : share));
+    const part = new Budget(Math.max(400, isText ? Math.min(share, 6500) : share));
     const at = /^(.+?):(\d+)(?:-(\d+))?$/.exec(w);
     const member = /^([^#\s]+)#([\w$.]+)$/.exec(w);
     const target = at?.[1] ?? member?.[1] ?? w;
@@ -347,7 +347,9 @@ async function read(a) {
         block(part, seen, file.rel, lines, first, to, `== ${file.rel}:${first + 1}-${to + 1}`, 1e9);
       } else whole(file.rel, lines, about, part, seen);
     } else if (file.like?.length) part.add(`${w}: several files end like this: ${cut(file.like.join(', '), 800)}`);
-    else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(w) && !/\.(md|json|ya?ml|toml|txt|css|html|sql)$/.test(w))
+    else if (!isText && /\.(pyi?|[mc]?[tj]sx?|md|json|ya?ml|toml|txt|css|html|sql|sh|ps1)$/.test(target))
+      part.add(`${target}: no such file in this checkout.`);
+    else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(w))
       await named(top, w, scope.length ? scope : CODE, part, seen);
     else await found(top, w, scope, part);
     budget.note(part.toString());

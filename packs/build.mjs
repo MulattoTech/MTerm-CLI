@@ -158,7 +158,7 @@ for (const [job, all] of Object.entries(JOBS)) {
     ].join('\n'),
   );
 }
-// The same tools from any shell, for agents without MCP: mterm-pack code symbol dir=. name=create_app
+// The same tools from any shell, for agents without MCP: mterm-pack code read dir=ABS_DIR want=create_app
 const callArgs = ['packs', 'call', '--registry', registryPath, '--allow-exec'];
 fs.writeFileSync(
   path.join(out, 'mterm-pack.cmd'),

@@ -16,9 +16,9 @@ const exec = promisify(execFile);
 const repo = path.resolve(import.meta.dirname, '..');
 const cli = path.join(repo, 'bin', 'mterm-cli.js');
 const EXPECTED = {
-  build: ['code__impact', 'code__search', 'code__symbol', 'orca__help', 'test-logs__failures'],
-  review: ['code__impact', 'code__search', 'code__symbol', 'pr-review__bundle', 'test-logs__failures'],
-  'fix-ci': ['code__impact', 'code__search', 'code__symbol', 'github__status', 'test-logs__failures'],
+  build: ['code__impact', 'code__read', 'orca__help', 'test-logs__failures'],
+  review: ['code__impact', 'code__read', 'pr-review__bundle', 'test-logs__failures'],
+  'fix-ci': ['code__impact', 'code__read', 'github__status', 'test-logs__failures'],
   lead: ['github__status', 'orca__help'],
 };
 
@@ -137,9 +137,9 @@ test('packs call keeps the pack gates: approval, pins and typed input', async ()
   const registry = path.join(dir, 'registry.json');
   const fails = (args, pattern) =>
     assert.rejects(exec(process.execPath, [cli, 'packs', 'call', ...args]), (e) => pattern.test(e.stderr));
-  await fails(['--registry', registry, 'code', 'search', 'dir=.', 'query=x'], /PACK_DENIED/);
+  await fails(['--registry', registry, 'code', 'read', 'dir=.', 'want=x'], /PACK_DENIED/);
   await fails(['--registry', registry, '--allow-exec', 'code', 'nope'], /PACK_TOOL/);
-  await fails(['--registry', registry, '--allow-exec', 'code', 'search', 'dirr=.'], /Inputs: dir, query/);
+  await fails(['--registry', registry, '--allow-exec', 'code', 'read', 'dirr=.'], /Inputs: dir, want/);
   await fails(
     ['--registry', registry, '--allow-exec', 'github', 'status', 'repo=a/b', 'prs=x'],
     /USAGE: Invalid input/,
@@ -149,7 +149,7 @@ test('packs call keeps the pack gates: approval, pins and typed input', async ()
     await exec(process.execPath, [path.join(repo, 'packs', 'build.mjs'), '--out', copy]);
     await fs.appendFile(path.join(copy, 'packs', 'code', 'worker.mjs'), '\n// changed after the pin\n');
     await fails(
-      ['--registry', path.join(copy, 'registry.json'), '--allow-exec', 'code', 'search', 'dir=.', 'query=x'],
+      ['--registry', path.join(copy, 'registry.json'), '--allow-exec', 'code', 'read', 'dir=.', 'want=x'],
       /PACK_INTEGRITY/,
     );
   } finally {
@@ -311,25 +311,43 @@ test('code answers from the working tree, including files not added yet', async 
       path.join(work, 'pkg', 'fresh.py'),
       'from pkg import core\n\ndef again():\n    return core.total([3])\n',
     );
-    const symbol = await call(dir, 'code', 'symbol', `dir=${work}`, 'name=total');
-    assert.match(symbol, /DEF pkg\/core\.py:1-2\ndef total\(items\):\n {4}return sum\(items\)/);
-    assert.match(symbol, /pkg\/api\.py: serve 4/);
-    assert.match(symbol, /pkg\/fresh\.py: again 4/);
-    assert.match(symbol, /tests: tests\/test_core\.py \(2\)/);
+    const read = (...words) => call(dir, 'code', 'read', `dir=${work}`, ...words);
+    const byName = await read('want=total');
+    assert.match(byName, /== pkg\/core\.py:1-2 total\ndef total\(items\):\n {4}return sum\(items\)/);
+    assert.match(byName, /pkg\/api\.py: serve 4/);
+    assert.match(byName, /pkg\/fresh\.py: again 4/);
+    assert.match(byName, /tests: tests\/test_core\.py \(2\)/);
     const impact = await call(dir, 'code', 'impact', `dir=${work}`, 'files=pkg/core.py');
     assert.match(impact, /imported by 2 source, 1 test files/);
     assert.match(impact, /tests to run first \(1\):\n {2}tests\/test_core\.py/);
-    assert.match(await call(dir, 'code', 'search', `dir=${work}`, 'query=nothing here'), /^No match/);
-    const byPattern = await call(
-      dir,
-      ...['code', 'search', `dir=${work}`, String.raw`query=^def\s+[\w]+\(\w*\):`, 'regex=true'],
-    );
+    assert.match(await read('want=nothing here'), /no match/);
+    const byPattern = await read(String.raw`want=^def\s+[\w]+\(\w*\):`);
     assert.match(byPattern, /pkg\/core\.py/);
-    assert.match(byPattern, /pkg\/fresh\.py/);
-    assert.match(
-      await call(dir, 'code', 'search', `dir=${work}`, 'query=x', 'path=../..'),
-      /^ERROR: path is outside/,
-    );
+    assert.match(byPattern, /pkg\/fresh\.py\n {2}again 3-4\n {4}3: def again/);
+    assert.match(await read('want=core.total('), /core\.total\(\[3\]\)/, 'a pattern that is no regex is text');
+    assert.match(await read('want=x', 'in=../..'), /^ERROR: path is outside/);
+    assert.match(await read('want=../../etc/passwd'), /^ERROR: path is outside/);
+
+    // Several things in one call; what was printed once is not printed again.
+    const many = await read('want=pkg/core.py,api.py:3-4,pkg/fresh.py#again,pkg/core.py:1,nope.py');
+    for (const part of [
+      '== pkg/core.py (whole, 2 lines)',
+      '== pkg/api.py:3-4\ndef serve():',
+      '== pkg/fresh.py:3-4 again\ndef again():',
+      '== pkg/core.py:1-2 (shown above)',
+      'nope.py: no such file',
+    ])
+      assert.ok(many.includes(part), part);
+
+    // A long file gives the parts that matter whole and says what else it holds; nothing is dropped silently.
+    const long = Array.from({ length: 80 }, (_, i) => `def step_${i}(x):\n    y = x + ${i}\n    return y * ${i}\n`);
+    await fs.writeFile(path.join(work, 'pkg', 'long.py'), long.join('\n').repeat(3));
+    const some = await read('want=pkg/long.py', String.raw`about=x \+ 7$`);
+    assert.match(some, /def step_7\(x\):\n {4}y = x \+ 7\n {4}return y \* 7/);
+    assert.ok(!some.includes('y = x + 8\n') && /\[other parts\]\n {2}1-3 def step_0\(x\)/.test(some));
+    const start = await read('want=pkg/long.py', 'max=3000');
+    assert.match(start, /^== pkg\/long\.py:1-\d+ of 96\d lines/);
+    assert.match(start, /\[not shown: \d+-96\d; ask with about="words"/);
   } finally {
     await fs.rm(work, { recursive: true, force: true });
   }

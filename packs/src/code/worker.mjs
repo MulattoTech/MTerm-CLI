@@ -147,8 +147,8 @@ async function named(top, wanted, globs, budget, seen) {
 
 const GENERATED =
   /(^|\/)(package-lock\.json|dist|node_modules|vendor)(\/|$)|\.(json|log|svg|lock|xml|csv|html|map|snap)$/;
-/** Text search, grouped by file, source before tests and docs before generated data, then the functions that hold the hits. */
-async function found(top, query, globs, budget, seen) {
+/** Text search, grouped by file and function, source before tests and docs before generated data. */
+async function found(top, query, globs, budget) {
   const regex = /[\\^$.|?*+()[\]{}]/.test(query);
   const search = (flag, q) => grep(top, [flag], q, globs.length ? globs : ['.']);
   let hits = regex ? await search('-E', portable(query)).catch(() => undefined) : await search('-F', query);
@@ -160,32 +160,41 @@ async function found(top, query, globs, budget, seen) {
     (x, y) => rankOf(x[0]) - rankOf(y[0]) || y[1].length - x[1].length || x[0].localeCompare(y[0]),
   );
   budget.add(`"${query}": ${hits.length} matches in ${files.length} files`);
-  const perFile = files.length > 6 ? 3 : 6;
-  const room = budget.left * 0.45;
+  const perFile = files.length > 12 ? 3 : files.length > 3 ? 6 : 20;
   const quiet = [];
-  const inDefs = [];
   let listed = 0;
   for (const [f, hs] of files) {
     if (rankOf(f) === 3 && files.length > 3) {
       quiet.push(`${f} (${hs.length})`);
       continue;
     }
-    if (rankOf(f) === 0 && languageOf(f) && inDefs.length < 12) {
+    const rows = [f];
+    if (languageOf(f) && listed < 25) {
+      // Every hit under the function that holds it, with its extent, so the next read can ask for exactly that.
       const lines = await readLines(top, f);
       const defs = definitions(f, lines);
       const held = new Map();
       for (const h of hs) {
         const d = enclosing(defs, h.line - 1);
-        if (d) held.set(d, (held.get(d) ?? 0) + 1);
+        held.get(d)?.push(h) ?? held.set(d, [h]);
       }
-      for (const [d, n] of held) if (d.end - d.start < 90) inDefs.push({ f, lines, d, n });
+      let shown = 0;
+      for (const [d, own] of held) {
+        const some = own.slice(0, Math.max(0, Math.min(perFile - shown, files.length > 3 ? 2 : 5)));
+        shown += some.length;
+        const extent = d && d.end > d.start ? `${d.name} ${d.start + 1}-${d.end + 1}` : undefined;
+        const others = own.slice(some.length).map((h) => h.line);
+        if (extent) rows.push(`  ${extent}${others.length ? ` (also ${ranges(others)})` : ''}`);
+        for (const h of some) rows.push(`  ${extent ? '  ' : ''}${h.line}: ${cut(h.text.trim(), 160)}`);
+        if (!extent && others.length) rows.push(`  also ${ranges(others)}`);
+      }
+      if (rows.length > 45) rows.splice(45, rows.length, `  [${rows.length - 45} more rows; in=["${f}"] with fewer words shows them]`);
+    } else {
+      rows.push(...hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 160)}`));
+      if (hs.length > perFile)
+        rows.push(`  +${hs.length - perFile} more at ${ranges(hs.slice(perFile).map((h) => h.line))}`);
     }
-    const rows = hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 160)}`);
-    if (hs.length > perFile)
-      rows.push(`  +${hs.length - perFile} more at ${ranges(hs.slice(perFile).map((h) => h.line))}`);
-    const text = [f, ...rows].join('\n');
-    if (text.length > room - (budget.max - budget.left - listed) && listed) break;
-    if (!budget.add(text)) break;
+    if (!budget.add(rows.join('\n'))) break;
     listed++;
   }
   const rest = files.length - listed - quiet.length;
@@ -201,12 +210,6 @@ async function found(top, query, globs, budget, seen) {
       )}]`,
     );
   if (quiet.length) budget.note(`[data files: ${cut(quiet.join(', '), 300)}]`);
-  inDefs.sort((x, y) => y.n - x.n);
-  for (const { f, lines, d } of inDefs.slice(0, 3)) {
-    const size = lines.slice(d.start, d.end + 1).join('\n').length;
-    if (size + 200 < budget.left)
-      block(budget, seen, f, lines, d.start, d.end, `== ${f}:${d.start + 1}-${d.end + 1} ${d.name}`, 90);
-  }
 }
 
 /** Prints lines once per answer; a part that was already printed is only pointed to. */
@@ -317,7 +320,9 @@ async function read(a) {
   };
   for (const [i, raw] of a.want.entries()) {
     const w = raw.trim();
-    const part = new Budget(Math.max(400, Math.floor(budget.left / (a.want.length - i))));
+    const share = Math.floor(budget.left / (a.want.length - i));
+    const isText = /\s|[|()^$*?]/.test(w) && !/^\S+:\d+(-\d+)?$/.test(w);
+    const part = new Budget(Math.max(400, isText ? Math.min(share, 9000) : share));
     const at = /^(.+?):(\d+)(?:-(\d+))?$/.exec(w);
     const member = /^([^#\s]+)#([\w$.]+)$/.exec(w);
     const target = at?.[1] ?? member?.[1] ?? w;
@@ -344,7 +349,7 @@ async function read(a) {
     } else if (file.like?.length) part.add(`${w}: several files end like this: ${cut(file.like.join(', '), 800)}`);
     else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(w) && !/\.(md|json|ya?ml|toml|txt|css|html|sql)$/.test(w))
       await named(top, w, scope.length ? scope : CODE, part, seen);
-    else await found(top, w, scope, part, seen);
+    else await found(top, w, scope, part);
     budget.note(part.toString());
     if (budget.left < 400 && i + 1 < a.want.length) {
       budget.note(`[no room left for: ${a.want.slice(i + 1).join(', ')}; ask again for these]`);

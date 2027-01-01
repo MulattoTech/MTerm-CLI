@@ -237,6 +237,7 @@ tests/unit/test_native.py:603: AssertionError
 === short test summary info ===
 SUBFAILED(options={'context_id': True}) tests/unit/test_native.py::NativeTests::test_bad_input_is_refused - AssertionError: 'TIMEOUT' != 'FAILED'
 1 failed, 20 passed in 2.11s
+=== 807 passed in 979.84s (0:16:19) ===
 `,
   );
   const text = await call(dir, 'test-logs', 'failures', `path=${log}`);
@@ -244,6 +245,8 @@ SUBFAILED(options={'context_id': True}) tests/unit/test_native.py::NativeTests::
     text.includes("test_native.py::NativeTests::test_bad_input_is_refused (options={'context_id': True})"),
     text,
   );
+  // The step went on with a second pytest run, which passed.
+  assert.ok(text.includes('1 failed, 20 passed') && !text.includes('807 passed'), text);
   assert.ok(text.includes('def test_bad_input_is_refused') && !text.includes('left out'), text);
 });
 

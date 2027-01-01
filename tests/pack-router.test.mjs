@@ -211,7 +211,10 @@ test('the standing sentence names the code and GitHub tools, after the call for 
   assert.match(codex[3], /mcp__mterm__github_read\(\{repo:"acme\/app",numbers:\[12,34\]\}\)/);
   // Alone when no call fits, and only for the packs that are there.
   const alone = routeLine([], undefined, { packs: ['code'] });
-  assert.match(alone, /^One MCP tool replaces most of Grep and Read here:\ncode_read \(dir "ABS_CHECKOUT", want/);
+  assert.match(
+    alone,
+    /^One MCP tool replaces most of Grep and Read here:\ncode_read \(dir "ABS_CHECKOUT", want/,
+  );
   assert.ok(!alone.includes('github'));
   assert.match(
     routeLine([], 'mterm', { packs: ['github'] }),

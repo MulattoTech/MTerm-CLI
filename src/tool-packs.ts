@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-code-github-codex-packs; packs route adds the sentence that names the code and GitHub tools.
 // Modified: 2027-01-01-pack-router; name the pack tool for a job's text, and describe a larger MCP server for the router.
 // Modified: 2026-12-31-orca-tool-packs; call one approved pack tool from a shell.
 // Modified: 2026-11-08-aug011-update-check; retain immutable verified payload snapshots and expose a read-only registry version.

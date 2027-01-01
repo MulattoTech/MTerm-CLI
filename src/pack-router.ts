@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-code-github-codex-packs; the standing sentence for the code and GitHub tools.
 // AI-Change: 2027-01-01-pack-router (Anthropic / Claude; self-reported); free rules that name the pack tool for a job.
 // Plain rules, no model and no network. They only ever name a tool: nothing is hidden on their word.
 

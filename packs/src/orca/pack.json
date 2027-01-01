@@ -4,7 +4,7 @@
   "tools": [
     {
       "name": "help",
-      "description": "Look up one Orca fact: the exact command, rule or recovery step, with its source and the Orca version it was checked on. q is a job (report my task done), a question (is release_unknown safe) or a command (orchestration send). Says so when it has no good match. Use before orca --help or a skill. q \"brief ROLE\" (build, review, fix-ci, lead) gives the facts to paste into a worker's task before it starts.",
+      "description": "Call this first for any Orca or orchestration command, instead of loading an Orca skill (orca-cli, orchestration) or reading orca --help. One call gives the exact command, rule or recovery step, with its source and the Orca version it was checked on. q is a job (report my task done), several jobs, a question (is release_unknown safe) or a command (orchestration send). Says so when it has no good match. q \"brief ROLE\" (build, review, fix-ci, lead) gives the facts to paste into a worker's task before it starts.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -22,9 +22,7 @@
             "maximum": 40000
           }
         },
-        "required": [
-          "q"
-        ],
+        "required": ["q"],
         "additionalProperties": false
       },
       "outputSchema": {
@@ -39,9 +37,7 @@
             "maxItems": 64
           }
         },
-        "required": [
-          "text"
-        ],
+        "required": ["text"],
         "additionalProperties": false
       },
       "timeoutMs": 10000

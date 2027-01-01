@@ -42,6 +42,10 @@
     {
       "command": "Codex CLI 0.180.0 in an empty home folder against a local stand-in model",
       "result": "PASS: packs absent without the profile, listed with it, one call completed in full access and one in the sandbox"
+    },
+    {
+      "command": "20 runs with Codex and Claude on two unseen read-only jobs, with and without the packs",
+      "result": "code 34% (Codex) and 50% (Claude) fewer input tokens, github 26% and 52%; no slower in the means, answers as good or better. The packs must be named in the job. See docs/ORCA_TOOL_PACKS.md."
     }
   ],
   "roadmap_updates": [

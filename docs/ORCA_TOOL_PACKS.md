@@ -65,7 +65,7 @@ Each answer names its source and the Orca version it was checked on. The pack re
 
 Counted in 4,166 past chats of one project: reading and searching code is 42 to 50% of a worker's input tokens, checking GitHub 4 to 6%. So `code` was rebuilt around what agents type: searches for several words at once, and files and line ranges, several per step.
 
-- `read` takes up to 12 of these in one call. `about="words"` gives only the matching functions or sections of a long file and lists the rest by line range. A search names the function around every hit with its extent, so the next read can ask for exactly that.
+- `read` takes up to 30 of these in one call, also as agents spell them (`a.py:save`, `def save`), and shares its room so that small ones leave theirs to large ones. `about="words"` gives only the matching functions or sections of a long file and lists the rest by line range. A search names the function around every hit with its extent, so the next read can ask for exactly that.
 - An earlier draft also printed the functions that held the hits. On 60 past searches they covered 7% of what the agents read next, so that was dropped.
 - `symbol` and `search` are gone; `read` does both.
 - `github` reads issues too. 24 past reads of issues and PRs took 30,442 tokens, the pack's answers for the same numbers 4,452. Some of those reads asked for a PR's text or file list, which this pack leaves to `pr-review`, so the two are not fully alike.
@@ -105,7 +105,32 @@ To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/ben
 
 ## Measured with a model
 
-One low-cost model in one agent app, in Orca, on three fixed jobs of 12 questions each, scored against a fixed key. Tokens count input (cached input included) and output. Two or three runs per setup is a small sample, and neither the model nor the app is the one that used most tokens before.
+The runs under the other headings: one low-cost model in one agent app, in Orca, on three fixed jobs of 12 questions each, scored against a fixed key. Tokens count input (cached input included) and output. Two or three runs per setup is a small sample, and neither the model nor the app is the one that used most tokens before.
+
+### `code` and `github` with Codex and Claude: 20 runs, 1 January 2027
+
+Outside any orchestrator, on two fixed read-only jobs of 12 questions that neither pack was tuned on: trace one feature through a large repository (`pause` in `packs/bench/runs/code-jobs.json`), and collect the state of five PRs and two issues (that job is not in this repository). Codex ran GPT Luna and Claude ran Haiku, both at low effort. "Pack" means the packs plus the line below in the job; "without" means neither. Input tokens include cached ones.
+
+| Job, app              | Without                | Pack                   | Input tokens | Seconds        | Right answers of 12                  |
+| --------------------- | ---------------------- | ---------------------- | ------------ | -------------- | ------------------------------------ |
+| Trace code, Codex     | 552k, 495k, 299k       | 260k, 285k, 346k       | 34% less     | 61 against 42  | 12, 12, 10 against 12, 12, 10        |
+| Trace code, Claude    | 536k, 653k, 744k       | 358k, 310k, 294k       | 50% less     | 27 against 22  | all 12                               |
+| State on GitHub, Codex  | 259k, 283k           | 172k, 229k             | 26% less     | 71 against 39  | 7 and 11 without, 12 and 12 with it  |
+| State on GitHub, Claude | 281k, 223k           | 121k, 122k             | 52% less     | 38 against 12  | all 12                               |
+
+- **The packs have to be named.** In four earlier runs they were only listed, and three of the four ignored them. This line, the same for every job, is what the runs above had (Claude's version names the tools without the `exec` form):
+
+```text
+Two calls replace most of rg, Get-Content and gh here. Use them in exec as they stand, no lookup needed:
+text((await tools.mcp__mterm__code_read({dir:"ABS_CHECKOUT",want:["some_function","Class.method","a/b.py:40-90","a/b.py","one_text|other_text"]})).content[0].text) finds and reads code. Put every name, text and range you want to know next into one want list, and ask for nothing twice.
+text((await tools.mcp__mterm__github_read({repo:"OWNER/NAME",numbers:[12,34]})).content[0].text) gives state, checks, newest verdict and text of any pull requests and issues. It reads the newest comments and reviews for that, so there is no need to check it with gh.
+```
+
+- In one of the three Codex pairs on code the pack run used more tokens (346k against 299k).
+- The 7 of 12 were five commit ids given with 7 characters instead of the 8 asked for. The other miss without the pack was a wrong verdict.
+- On one of the two jobs used for tuning, `gates`, an earlier version of the `code` pack saved nothing: Codex used 403k with it and 357k without, Claude about the same. The pack was changed after that, and that job was not run again.
+- These are lookups, not whole worker jobs, in one repository and with two or three runs per setup. In past chats GitHub checks were 4 to 6% of a worker's input, so that saving moves a whole job by little.
+- After these runs the pack was changed to take 30 wishes per call instead of 12, because one Codex run lost a request on that limit.
 
 ### With few other tools: 24 runs, 1 January 2027
 
@@ -126,7 +151,7 @@ Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5
 - With the tool named, each run used fewer tokens than every run without packs. With packs only listed, that also holds for the review, and for two of three CI runs.
 - `test-logs` and `pr-review`: all 18 runs got 12 of 12. Both packs were used in every review, so they share that saving.
 - `orca`: without the pack 11, 11 and 12 of 12; with it 3, 12 and 11. In the run with 3, all 12 commands were right, but the agent wrote `<dispatch_id>` where the task had given the id, and the key does not accept that. These runs used the `orca` pack before the change described above; the next section has it after.
-- `github` and `code` were each called three times or less, so these runs do not prove them.
+- `github` and `code` were each called three times or less, so these runs do not prove them; the 20 runs above do that.
 
 ### The changed orca pack: 9 runs, 1 January 2027
 

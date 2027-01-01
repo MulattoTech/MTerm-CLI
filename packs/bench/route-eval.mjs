@@ -14,7 +14,7 @@ const jobs = fs
   .trim()
   .split('\n')
   .map((l) => JSON.parse(l));
-const PACKS = ['test-logs', 'pr-review', 'orca'];
+const PACKS = ['test-logs', 'pr-review'];
 const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : 'none');
 const sets = [['before ' + split, jobs.filter((s) => s.start < split)]];
 if (all) sets.push(['from ' + split, jobs.filter((s) => s.start >= split)]);

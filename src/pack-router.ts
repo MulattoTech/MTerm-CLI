@@ -1,86 +1,73 @@
 // SPDX-License-Identifier: MIT
 // AI-Change: 2027-01-01-pack-router (Anthropic / Claude; self-reported); free rules that name the pack tool for a job.
-/** What each known pack is for: the words for the host's one visible line, and the tool a job should start with. */
-type Rule = { pack: string; tool: string; use: string; score: (job: Job) => number };
-type Job = { sentences: string[]; pr?: string; run?: string; repo?: string };
-export type Pick = { pack: string; tool: string; score: number; args: Record<string, string> };
+// Plain rules, no model and no network. They only ever name a tool: nothing is hidden on their word.
 
-const PR = /(?:\bPRs?|\bpull requests?|\/pull\/)\s*#?\s*(\d{1,6})\b/i;
-const RUN = /(?:\bruns?\b|\/runs\/)[\s#:]*(\d{9,13})\b/i;
+/** What a pack is for, in the words of the host's one visible line. Codex shows an agent only about 84 characters. */
+const USES: Record<string, string> = {
+  'test-logs': 'failed CI or tests',
+  'pr-review': 'PR reviews',
+  orca: 'Orca commands',
+  github: 'PR state',
+  code: 'finding code',
+};
+export function serverLine(packs: readonly string[], more: boolean): string {
+  const uses = packs.map((id) => USES[id] ?? id).join(', ');
+  return `Use first for ${uses}${more ? '; finds any MTerm tool' : ''}.`;
+}
+
+export type Pick = { pack: string; tool: string; args: Record<string, string> };
+const FAIL = String.raw`(?:fail(?:s|ed|ing|ures?)?|red|broken|broke|flak\w+|timed out)`;
+const HOSTED = String.raw`(?:ci|hosted|merge[ -](?:queue|group)|workflow|shard|checks?)`;
+const words = (source: string) => new RegExp(source, 'i');
 // A rule or a limit ("never push", "no browser") says what the job is not about.
 const LIMIT = /\b(?:never|do not|don't|must not|not_run|without|unless|instead of)\b|^\W*no\b/i;
-const most = (job: Job, tests: Array<[RegExp, number]>) =>
-  Math.max(0, ...job.sentences.flatMap((s) => tests.map(([re, n]) => (re.test(s) ? n : 0))));
-
-const RULES: Rule[] = [
-  {
-    pack: 'test-logs',
-    tool: 'mterm_pack_test-logs__failures',
-    use: 'failed CI or tests',
-    score: (job) =>
-      most(job, [
-        [/--log\b|\b(?:run|job|ci|hosted|failed|failure) logs?\b/i, 0.9],
-        [
-          /\b(?:ci|hosted|checks?|workflow|merge[ -]queue|merge_group|run|job|shard)\b.{0,80}\b(?:fail(?:s|ed|ing|ures?)?|red|broken)\b/i,
-          0.7,
-        ],
-        [
-          /\b(?:fail(?:s|ed|ing|ures?)?|red|broken)\b.{0,60}\b(?:ci|hosted|checks?|workflow|merge[ -]queue|merge_group|run|job|shard)\b/i,
-          0.7,
-        ],
-      ]),
-  },
-  {
-    pack: 'pr-review',
-    tool: 'mterm_pack_pr-review__bundle',
-    use: 'PR reviews',
-    score: (job) =>
-      job.pr
-        ? most(job, [
-            [/\breview\w*\b.{0,120}(?:\bPRs?\b|\bpull request|\/pull\/)\s*#?\s*\d/i, 0.9],
-            [/(?:\bPRs?\b|\bpull request|\/pull\/)\s*#?\s*\d.{0,80}\b(?:review|verdict|no-go|findings?)\b/i, 0.7],
-          ])
-        : 0,
-  },
-  {
-    pack: 'orca',
-    tool: 'mterm_pack_orca__help',
-    use: 'Orca commands',
-    score: (job) =>
-      most(job, [
-        [/\borca (?:orchestration|automations?|bot|worktree|terminal|cli)\b/i, 0.7],
-        [/\b(?:start|launch|dispatch|steer)\b.{0,40}\bworkers?\b/i, 0.7],
-      ]),
-  },
+const PR = String.raw`(?:\bPRs?|\bpull requests?|\/pull\/)\s*#?\s*`;
+const JOB_ID = /(?:\bjobs?\b|\/job\/)[\s#:]*(\d{10,13})\b/i;
+const RUN_ID = /(?:\bruns?\b|\/runs\/)[\s#:]*(\d{9,13})\b/i;
+const LOGS = [
+  /--log\b|\b(?:run|job|ci|hosted|failed|failure) logs?\b/i,
+  JOB_ID,
+  words(String.raw`\b${FAIL}\b.*\b\d{11,12}\b|\b\d{11,12}\b.*\b${FAIL}\b`),
+];
+const HOSTED_FAILURE = words(
+  String.raw`\b${HOSTED}\b.{0,60}\b${FAIL}\b|\b${FAIL}\b.{0,40}\b${HOSTED}\b`,
+);
+const REVIEW = [
+  words(String.raw`\breview\w*\b.{0,120}${PR}\d`),
+  words(String.raw`${PR}\d.{0,80}\b(?:review|verdict|no-go|findings?)\b`),
 ];
 
-function read(text: string): Job {
+/** The pack tools that this job's text calls for, the surest first. Empty when unsure: then nothing is suggested. */
+export function routeJob(text: string, packs: readonly string[]): Pick[] {
   const sentences = text
     .slice(0, 20000)
     .split(/(?<=[.;!?])\s+|\n+/)
     .filter((s) => s.trim() && !LIMIT.test(s));
+  const any = (tests: RegExp[]) => sentences.some((s) => tests.some((re) => re.test(s)));
   const all = sentences.join('\n');
-  return {
-    sentences,
-    pr: PR.exec(all)?.[1],
-    run: RUN.exec(all)?.[1],
-    repo: /\b(?:github\.com\/|repo(?:sitory)?[\s:]+|-R )([\w.-]+\/[\w.-]+?)(?=[/\s,;)]|\.?$|\.\s)/im.exec(text)?.[1],
-  };
+  const args: Record<string, string> = {};
+  const repo = /(?:github\.com\/|\brepo(?:sitory)?[\s:]+|-R )([\w.-]+\/[\w-]+(?:\.[\w-]+)*)/i.exec(text)?.[1];
+  if (repo) args.repo = repo;
+  const pr = words(PR + String.raw`(\d{1,6})\b`).exec(all)?.[1];
+  const picks: Pick[] = [];
+  const review = pr !== undefined && any(REVIEW);
+  if (review && packs.includes('pr-review'))
+    picks.push({ pack: 'pr-review', tool: 'mterm_pack_pr-review__bundle', args: { ...args, pr } });
+  const opening = all.slice(0, 400);
+  const reviewer = /\breview/i.test(all.slice(0, 200));
+  if (packs.includes('test-logs') && (any(LOGS) || (!reviewer && HOSTED_FAILURE.test(opening)))) {
+    const job = JOB_ID.exec(all)?.[1];
+    const run = RUN_ID.exec(all)?.[1];
+    const which: Record<string, string> = job ? { job } : run ? { run } : pr ? { pr } : {};
+    picks.push({ pack: 'test-logs', tool: 'mterm_pack_test-logs__failures', args: { ...args, ...which } });
+  }
+  return picks;
 }
 
-/** The packs whose job this text describes, the surest first. Empty when none is likely: then nothing is suggested. */
-export function routeJob(text: string, packs: readonly string[], sure = 0.7): Pick[] {
-  const job = read(text);
-  return RULES.filter((rule) => packs.includes(rule.pack))
-    .map((rule) => {
-      const args: Record<string, string> = {};
-      if (rule.pack !== 'orca') {
-        if (job.repo) args.repo = job.repo;
-        if (rule.pack === 'test-logs' && job.run) args.run = job.run;
-        else if (job.pr) args.pr = job.pr;
-      }
-      return { pack: rule.pack, tool: rule.tool, score: rule.score(job), args };
-    })
-    .filter((pick) => pick.score >= sure)
-    .sort((a, b) => b.score - a.score);
+/** One line for the job's own text. Naming the tool there works in every agent app, whatever it shows of a tool list. */
+export function routeLine(picks: readonly Pick[]): string {
+  const named = picks.map(
+    ({ tool, args }) => tool + (Object.keys(args).length ? ` (${Object.entries(args).map((a) => a.join('=')).join(', ')})` : ''),
+  );
+  return named.length ? `Start with the MCP tool ${named.join(', then ')}.` : '';
 }

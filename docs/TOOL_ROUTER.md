@@ -55,7 +55,21 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 - The 689 other jobs are Claude and Antigravity chats from 12 to 31 December that neither tuning nor an earlier score had read. The first version was right for 29 of 43 `pr-review` and 5 of 8 `test-logs` names there.
 - The rules speak for few jobs on purpose. They found 7% of the jobs that looked at a pull request in those 689 and 5 of the 23 that read CI logs.
 - There is no rule for the `orca` pack. Whether an agent looks up Orca commands could not be told from its job, and the pack is always listed.
-- No agent has used the finder in a real job yet, and no tokens per finished job have been measured.
+
+## First look with agents
+
+1 January 2027, outside any agent host, one run per setup, so a first look and not proof. Same two jobs, answer keys and scoring as in [the pack runs](ORCA_TOOL_PACKS.md). No job named a tool. "Without" means no MTerm tools at all.
+
+| Job, app                       | Input tokens with router | without | Seconds  | Right answers of 12 | Pack used |
+| ------------------------------ | ------------------------ | ------- | -------- | ------------------- | --------- |
+| Failed CI run, Codex (Luna)    | 411k                     | 507k    | 63 vs 82 | 12 vs 12            | yes       |
+| Failed CI run, Claude (Haiku)  | 424k                     | 574k    | 24 vs 38 | 12 vs 12            | yes       |
+| PR review, Codex (Luna)        | 250k                     | 310k    | 52 vs 53 | 9 vs 8              | no        |
+| PR review, Claude (Haiku)      | 424k                     | 479k    | 23 vs 36 | 12 vs 11            | yes       |
+
+- The Codex review ignored the pack, so its difference is chance. Both Codex reviews missed the newest verdict, which the pack shows.
+- Codex downloaded the whole CI log before it called the pack.
+- Not measured: a job that carries the `packs route` line, DeepSeek with the router, and the larger server behind the finder.
 
 To repeat: `packs/bench/route-eval.mjs` and `packs/bench/finder-eval.mjs`. Past job texts stay on the computer they came from.
 

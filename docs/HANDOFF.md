@@ -1,6 +1,6 @@
 # Tool router for coding agents - January 1, 2027
 
-`mcp --packs-only --router` adds one tool that finds and runs every tool left out of the list, `--upstream` connects one larger MCP server that starts only when one of its tools is called, and `packs route` names the pack tool for a job's text with plain rules. Off by default; packs-only without --router is unchanged. Checked without a model on past jobs and against a real gateway; no agent has used it in a real job yet. Author review only; hosted qualification pending. See docs/TOOL_ROUTER.md and docs/ai/changes/2027-01-01-pack-router.json.
+`mcp --packs-only --router` adds one tool that finds and runs every tool left out of the list, `--upstream` connects one larger MCP server that starts only when one of its tools is called, and `packs route` names the pack tool for a job's text with plain rules. Off by default; packs-only without --router is unchanged. Checked without a model on past jobs and against a real gateway; in a first look of eight agent chats, 3 of 4 with the router used a pack unprompted. Author review only; hosted qualification pending. See docs/TOOL_ROUTER.md and docs/ai/changes/2027-01-01-pack-router.json.
 
 ---
 

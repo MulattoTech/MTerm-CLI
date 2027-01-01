@@ -258,24 +258,30 @@ for (const [n, issue] of [
 
 // --- code ------------------------------------------------------------------------------------------------------------
 const CODE = ['*.py', '*.ts', '*.tsx'];
-const sym = (name, file, a, b, packArgs = {}) =>
+const sym = (name, file, a, b) =>
   add(
     'code',
-    `symbol ${name}`,
+    `name ${name}`,
     { careful: async () => [await grep('-w', name, '--', ...CODE), await lines(file, a, b)] },
-    [['code', 'symbol', { dir: checkout, name, ...packArgs }]],
+    [['code', 'read', { dir: checkout, want: [name] }]],
   );
 const SYMBOLS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'symbols.json'), 'utf8'));
-for (const s of SYMBOLS) sym(s.name, s.file, s.from, s.to, { lines: s.to - s.from + 1 });
+for (const s of SYMBOLS) sym(s.name, s.file, s.from, s.to);
 for (const q of ['CI / required', 'merge_group', 'FILESYSTEM_TIMEOUT_SECONDS', 'SOURCE_TIME_LIMIT'])
   add('code', `search ${q}`, { careful: async () => [await grep('-F', q)] }, [
-    ['code', 'search', { dir: checkout, query: q }],
+    ['code', 'read', { dir: checkout, want: [q] }],
   ]);
 add(
   'code',
   'search with two hits (pack should not win)',
   { careful: async () => [await grep('-F', 'TRUSTED_PROVIDER_APPLICABILITY_MISMATCH', '--', 'services')] },
-  [['code', 'search', { dir: checkout, query: 'TRUSTED_PROVIDER_APPLICABILITY_MISMATCH', path: 'services' }]],
+  [
+    [
+      'code',
+      'read',
+      { dir: checkout, want: ['TRUSTED_PROVIDER_APPLICABILITY_MISMATCH'], in: ['services'] },
+    ],
+  ],
 );
 for (const [file, mod] of [
   ['services/documents/ats_resume_compatibility.py', 'ats_resume_compatibility'],

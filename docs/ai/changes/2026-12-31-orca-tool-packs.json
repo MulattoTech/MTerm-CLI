@@ -1,0 +1,133 @@
+{
+  "change_id": "2026-12-31-orca-tool-packs",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; original MIT source. Orca CLI help and bundled guides are MIT (packs/src/orca/ORCA-LICENSE.txt).",
+  "updated_at": "2027-01-01T01:12:46Z",
+  "base_sha": "a5d32486dc1cb18cb077aa42622599332b2ff3cc",
+  "issues": [],
+  "requirements": [
+    "CLI-265",
+    "CLI-276",
+    "CLI-287"
+  ],
+  "files": [
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/OPTIONAL_PACKS.md",
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/ai/changes/2026-12-31-orca-tool-packs.json",
+    "docs/roadmap/review.json",
+    "packs/bench/compare.mjs",
+    "packs/bench/count-tokens.py",
+    "packs/bench/direct.mjs",
+    "packs/bench/mine-sessions.mjs",
+    "packs/bench/mine-sum.mjs",
+    "packs/bench/orca-compare.mjs",
+    "packs/bench/orca-eval.mjs",
+    "packs/bench/orca-questions-held.json",
+    "packs/bench/orca-questions.json",
+    "packs/bench/project.mjs",
+    "packs/bench/sample-commands.mjs",
+    "packs/bench/symbols.json",
+    "packs/build.mjs",
+    "packs/examples/build.codex.toml",
+    "packs/examples/build.mcp.json",
+    "packs/examples/fix-ci.codex.toml",
+    "packs/examples/fix-ci.mcp.json",
+    "packs/examples/lead.codex.toml",
+    "packs/examples/lead.mcp.json",
+    "packs/examples/review.codex.toml",
+    "packs/examples/review.mcp.json",
+    "packs/orca-data.mjs",
+    "packs/src/code/lang.mjs",
+    "packs/src/code/pack.json",
+    "packs/src/code/worker.mjs",
+    "packs/src/github/pack.json",
+    "packs/src/github/worker.mjs",
+    "packs/src/orca/ORCA-LICENSE.txt",
+    "packs/src/orca/cards.json",
+    "packs/src/orca/commands-1.json",
+    "packs/src/orca/commands-2.json",
+    "packs/src/orca/commands-3.json",
+    "packs/src/orca/commands-4.json",
+    "packs/src/orca/commands-5.json",
+    "packs/src/orca/corpus.mjs",
+    "packs/src/orca/guide.json",
+    "packs/src/orca/index.json",
+    "packs/src/orca/match.mjs",
+    "packs/src/orca/pack.json",
+    "packs/src/orca/recipes.json",
+    "packs/src/orca/worker.mjs",
+    "packs/src/pr-review/diff.mjs",
+    "packs/src/pr-review/pack.json",
+    "packs/src/pr-review/worker.mjs",
+    "packs/src/shared/github.mjs",
+    "packs/src/shared/pack.mjs",
+    "packs/src/test-logs/pack.json",
+    "packs/src/test-logs/parse.mjs",
+    "packs/src/test-logs/worker.mjs",
+    "src/cli.ts",
+    "src/mcp.ts",
+    "src/tool-packs.ts",
+    "tests/orca-tool-packs.test.mjs"
+  ],
+  "decisions": [
+    "Five ABI 1 packs built locally by packs/build.mjs. Nothing is registered, installed or enabled by default and the ABI is unchanged.",
+    "mcp --packs-only lists only explicitly allowed packs and refuses native tool options. The existing --allow-exec and --allow-pack grants, pins and per-call rechecks still apply.",
+    "packs call runs one tool from a shell through the same admission path, for agents without MCP.",
+    "Packs-only answers are plain text; the structured copy cost 5 to 15 percent more tokens and carried nothing else.",
+    "Website captures from the Orca corpus are not shipped because they carry no licence of their own. With --corpus they are read in place, hash-checked against the pinned manifest.",
+    "Pull request, issue and comment text in pack output is third-party data."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/orca-tool-packs.test.mjs",
+      "result": "PASS 15/15, Linux, Node 24"
+    },
+    {
+      "command": "Full suite split into six parallel parts, Linux, Node 24",
+      "result": "1865 pass, 3 fail. The three are in tests/git-no-lazy-fetch.test.mjs and fail the same way on unchanged base a5d3248 in this container, whose git is wrapped"
+    },
+    {
+      "command": "Claude Code against a local mock API with each job's --strict-mcp-config file",
+      "result": "PASS 4/4 start and list exactly the expected tools; one real tool call completed"
+    },
+    {
+      "command": "Codex CLI against the same mock",
+      "result": "PASS for review and lead: expected tools listed, one call completed. build and fix-ci not run"
+    },
+    {
+      "command": "packs/bench",
+      "result": "See docs/ORCA_TOOL_PACKS.md. packs/bench on real pull requests and logs; aggregates only, raw inputs stay local"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Optional example packs and a narrower host mode; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Optional example packs and a narrower host mode; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Optional example packs and a narrower host mode; no broader acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Output sizes only. No claim of savings, speed or quality in real agent runs.",
+    "Windows: pack workers were run on Windows directly; the MTerm host with these packs was run on Linux only until hosted checks report.",
+    "Reading every changed line of a very large pull request, a file outline against a careful grep, and single-field GitHub questions do not save 20 percent.",
+    "Built-in Orca facts were checked on Orca 1.4.328; the pack warns when the installed version differs.",
+    "Clients other than Claude Code and Codex are not tested."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Hosted checks on this head, then independent review. Measure finished jobs in Orca before enabling any pack."
+}

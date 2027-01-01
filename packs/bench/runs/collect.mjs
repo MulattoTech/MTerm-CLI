@@ -85,7 +85,10 @@ if (process.argv[1] === import.meta.filename) {
   const [, , out, number, checkout, sessionsArg] = process.argv;
   const runs = JSON.parse(fs.readFileSync(path.join(out, 'runs.json'), 'utf8'));
   const run = runs.find((r) => r.n === Number(number));
-  const jobs = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'jobs.json'), 'utf8'));
+  const own = path.join(out, 'jobs.json');
+  const jobs = JSON.parse(
+    fs.readFileSync(fs.existsSync(own) ? own : path.join(import.meta.dirname, 'jobs.json'), 'utf8'),
+  );
   const sessions = path.resolve(sessionsArg ?? path.join(os.homedir(), '.dsh', 'sessions'));
   const folder = `--${path.resolve(checkout).replace(/[:\\/]+/g, '-')}--`;
   const log = path.join(out, 'results.jsonl');

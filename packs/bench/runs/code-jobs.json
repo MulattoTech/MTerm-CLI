@@ -1,7 +1,6 @@
 {
   "gates": {
     "checkout": "e2b24c0a42d77ae04b496fb5fd7feeb28f983f8e",
-    "packs": "code",
     "start": "code__read",
     "task": [
       "Audit how this repository (M-TechLabs/MJobs, this checkout) limits how many application routes one canonical job may use. Read only: change no tracked file, run no tests, use no network.",
@@ -44,11 +43,11 @@
         "_authorize"
       ],
       "main_test": "test_configured_submission_limits"
-    }
+    },
+    "client": "review"
   },
   "pause": {
     "checkout": "e2b24c0a42d77ae04b496fb5fd7feeb28f983f8e",
-    "packs": "code",
     "start": "code__read",
     "task": [
       "Trace how pausing one application works in this repository (M-TechLabs/MJobs, this checkout), from the button in the web app to the stored change and the check that stops a run. Read only: change no tracked file, run no tests, use no network.",
@@ -107,6 +106,7 @@
         "\\bexecute\\b"
       ],
       "paused_code": "CONTROLLED_DRY_RUN_PAUSED"
-    }
+    },
+    "client": "review"
   }
 }

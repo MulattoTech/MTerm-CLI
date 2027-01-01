@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Reads the logs of failed jobs and prints what failed. Shared by the test-logs and pr-review packs.
 import { gh } from './pack.mjs';
-import { analyse, condense, generic, importsUsed } from './parse.mjs';
+import { analyse, condense, generic, importsUsed, PLACE } from './parse.mjs';
 
 const GATE = /(gate did not succeed|did not all succeed|Require .* to have (passed|succeeded))/i;
 
@@ -23,11 +23,47 @@ const nameOf = (title) =>
     .at(-1);
 
 /** A note that lines are missing makes the reader ask again, which costs far more than a few lines do. */
-function shortened(lines, alone) {
+function shortened(lines, few, share) {
   const short = condense(lines);
-  if (short.hidden > 12 && !alone) return short;
   const all = lines.filter((l) => l.trim());
-  return all.join('\n').length > (alone ? 4000 : 2500) ? short : { lines: all, hidden: 0 };
+  const whole = all.join('\n').length;
+  if (whole <= Math.min(share, few ? 4000 : 2500) && (few || short.hidden <= 12))
+    return { lines: all, hidden: 0 };
+  return short;
+}
+
+const size = (lines) => lines.reduce((n, l) => n + l.length + 1, 0);
+/** What does not fit goes from the middle: the test stands first, and the error that ended it last. */
+function fit({ lines, hidden }, share) {
+  if (size(lines) <= share) return { lines, hidden };
+  const end = [];
+  let room = share - 24;
+  for (let i = lines.length - 1; i >= 0 && size(end) + lines[i].length < room * 0.65; i--)
+    end.unshift(lines[i]);
+  const start = [];
+  room -= size(end);
+  for (const l of lines.slice(0, lines.length - end.length)) {
+    if (size(start) + l.length >= room) break;
+    start.push(l);
+  }
+  const left = lines.length - start.length - end.length;
+  return { lines: [...start, `  [${left} lines]`, ...end], hidden: hidden + left };
+}
+
+/** Failures with the same error at the same place are one thing to fix, so only the first is shown. */
+function grouped(failures) {
+  const groups = new Map();
+  for (const failure of failures) {
+    const errors = failure.lines.filter((l) => /^E( |$)/.test(l));
+    const place = failure.lines.findLast((l) => PLACE.test(l));
+    const key = errors.length
+      ? [...errors, place].join('\n').replace(/0x[0-9a-f]+/gi, '0x')
+      : `only ${groups.size}`;
+    const group = groups.get(key);
+    if (group) group.same.push(failure);
+    else groups.set(key, { failure, same: [] });
+  }
+  return [...groups.values()];
 }
 
 /** The test file as it was in that run. A help, not the answer: when it can't be read in time the answer goes without. */
@@ -40,7 +76,7 @@ async function sourceOf(repo, sha, file) {
   }
 }
 
-export function render(budget, label, raw, { test, full }) {
+export function render(budget, label, raw, { test, full }, floor = 0) {
   let shown = 0;
   for (const part of analyse(raw)) {
     if (part.kind === 'text') {
@@ -60,37 +96,45 @@ export function render(budget, label, raw, { test, full }) {
       const name = nameOf(title);
       return part.named.find((n) => n.id.endsWith(name));
     };
-    // Share the room, so one huge failure cannot push the others out.
-    let remaining = wanted.length;
-    for (const failure of wanted) {
-      const share = Math.max(700, Math.floor((budget.left - 300) / remaining--));
-      const id = idOf(failure.title);
-      // The inputs of a sub-test stand only in the title. Without them nobody can tell which case failed.
+    // The inputs of a sub-test stand only in the title. Without them nobody can tell which case failed.
+    const inputsOf = (failure, id) => {
       const inputs = id && / (\(.*\))$/.exec(failure.title)?.[1];
-      const head = `\nFAILED ${id ? id.id : failure.title}${inputs ? ` ${inputs.slice(0, 300)}` : ''}`;
-      const body = full ? { lines: failure.lines, hidden: 0 } : shortened(failure.lines, wanted.length === 1);
+      return inputs ? ` ${inputs.slice(0, 300)}` : '';
+    };
+    const groups = full ? wanted.map((failure) => ({ failure, same: [] })) : grouped(wanted);
+    // Share the room, so one huge failure cannot push the others out.
+    let remaining = groups.length;
+    for (const { failure, same } of groups) {
+      const share = Math.max(700, Math.floor((budget.left - floor - 300) / remaining--));
+      const id = idOf(failure.title);
+      const head = `\nFAILED ${id ? id.id : failure.title}${inputsOf(failure, id)}`;
       if (!budget.add(head)) {
         budget.note(
-          `[${remaining + 1} more failures: ${wanted
+          `[${remaining + 1} more failures: ${groups
             .slice(-remaining - 1)
+            .flatMap((g) => [g.failure, ...g.same])
             .map((f) => f.title)
             .join('; ')
             .slice(0, 1200)}]`,
         );
         break;
       }
-      let used = head.length;
+      const others = same.map((f) => `${nameOf(f.title)}${inputsOf(f, idOf(f.title))}`);
+      const also = others.length
+        ? `Same error at the same place in ${others.length} more: ${others.join('; ').slice(0, 900)}`
+        : '';
+      const room = share - head.length - also.length - 2;
+      const body = full
+        ? { lines: failure.lines, hidden: 0 }
+        : fit(shortened(failure.lines, groups.length < 3, room), room);
       let printed = 0;
       for (const l of body.lines) {
-        if (used + l.length > share || !budget.add(l)) break;
-        used += l.length + 1;
+        if (!budget.add(l)) break;
         printed++;
       }
-      const left = body.lines.length - printed;
-      if (left || body.hidden)
-        budget.note(
-          `[${body.hidden + left} lines left out; test="${nameOf(failure.title)}" full=true shows them]`,
-        );
+      const left = body.lines.length - printed + body.hidden;
+      if (left) budget.note(`[${left} lines left out; test="${nameOf(failure.title)}" full=true shows them]`);
+      if (also) budget.note(also);
       shown++;
     }
     const covered = new Set(part.failures.map((f) => idOf(f.title)?.id));
@@ -140,7 +184,8 @@ export async function renderLogs(budget, { real, gates }, options, { repo, sha }
   for (const [i, { job, raw, error }] of real.entries()) {
     const label = `JOB ${job.id}${job.name === 'job' ? '' : ` ${job.name}`}`;
     if (error) budget.add(`${label}\nlog unavailable: ${error}`);
-    else render(budget, label, raw, options);
+    // Every job gets its part of the room, and what one leaves goes to the next.
+    else render(budget, label, raw, options, budget.left * (1 - 1 / (real.length - i)));
     if (from[i].length) budget.add(`The test imports ${from[i].join('; ')}`.slice(0, 900));
   }
   if (gates.length) budget.note(`Also red because of the above: ${gates.map((g) => g.job.name).join(', ')}`);

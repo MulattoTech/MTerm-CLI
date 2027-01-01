@@ -97,6 +97,9 @@ export function importsUsed(source, lines) {
 
 const cap = (l, n = 260) => (l.length > n ? l.slice(0, n) + '…' : l);
 
+export const PLACE = /^\S.*:\d+: |^\S+\.\w+:\d+:?$/;
+const LIBRARY = /^\S*(?:[/\\]site-packages[/\\]|[/\\]lib[/\\]python3)\S*:\d+:/;
+
 /** Keeps the assertion, where it happened and the code right above it. `hidden` counts what was left out. */
 export function condense(lines, { errorLines = 14, context = 7, outputLines = 3 } = {}) {
   const keep = new Set();
@@ -104,17 +107,28 @@ export function condense(lines, { errorLines = 14, context = 7, outputLines = 3 
   const body = firstCapture < 0 ? lines.length : firstCapture;
   const pointers = [];
   const errors = [];
+  const places = [];
   for (let i = 0; i < body; i++) {
     const l = lines[i];
     if (/^> /.test(l)) pointers.push(i);
     else if (/^E( |$)/.test(l)) errors.push(i);
-    else if (/^\S.*:\d+: /.test(l) || /^\S+\.\w+:\d+:?$/.test(l)) keep.add(i);
+    else if (PLACE.test(l)) places.push(i);
   }
   const last = pointers.at(-1);
-  for (const p of pointers) keep.add(p);
+  // Frames inside an installed library say nothing that the project's own frames around them do not.
+  const inLibrary = (i) => i !== undefined && i !== places.at(-1) && LIBRARY.test(lines[i]);
+  for (const i of places)
+    if (!inLibrary(i)) {
+      keep.add(i);
+      // A short frame has its line of code right below.
+      if (/: in \S+$/.test(lines[i]) && /^ {4}\S/.test(lines[i + 1] ?? '')) keep.add(i + 1);
+    }
+  for (const p of pointers)
+    if (p === pointers[0] || p === last || !inLibrary(places.find((i) => i > p))) keep.add(p);
   // The test's own frame comes first and the raising frame last; both keep some code above the arrow.
   for (const p of new Set([pointers[0], last]))
-    if (p !== undefined) for (let i = Math.max(0, p - context); i < p; i++) if (lines[i].trim()) keep.add(i);
+    if (p !== undefined)
+      for (let i = Math.max(0, p - context); i < p; i++) if (/[^_\s]/.test(lines[i])) keep.add(i);
   const limit = errors.length > errorLines + 3 ? errorLines : errors.length;
   for (const e of errors.slice(0, limit)) keep.add(e);
   if (!pointers.length && !errors.length) for (let i = Math.max(0, body - 25); i < body; i++) keep.add(i);

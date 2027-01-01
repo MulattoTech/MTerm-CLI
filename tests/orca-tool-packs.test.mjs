@@ -221,6 +221,63 @@ test('test-logs keeps every failing test with its assertion and place, and says 
   assert.ok(full.includes('setup_3 = 3') && !full.includes('41 == 42'));
 });
 
+test('test-logs shows one error once, and keeps the end of a failure that does not fit', async () => {
+  const same = (n, at) =>
+    [
+      `____________________ T.test_${n} ____________________`,
+      '',
+      '    def setUp(self):',
+      `>       self.assertEqual(self.store.profile("${n.length}")["version"], 1)`,
+      '',
+      'tests/test_store.py:27:',
+      '_ _ _ _ _ _ _ _ _ _',
+      `self = <store.Broken object at ${at}>`,
+      '>       return self.bounds.run(fn)',
+      `E       AttributeError: '<Broken at ${at}>' object has no attribute 'bounds'`,
+      '',
+      'app/store.py:102: AttributeError',
+    ].join('\n');
+  const deep = Array.from(
+    { length: 60 },
+    (_, i) =>
+      `/opt/py/lib/python3.12/site-packages/sql/f${i}.py:${i + 1}: in step_${i}\n    return inner_${i}()`,
+  );
+  const log = [
+    '=================================== FAILURES ===================================',
+    same('first', '0x7f01'),
+    same('second', '0x7f02'),
+    same('third', '0x7f03'),
+    '____________________ test_deadline ____________________',
+    'tests/test_deadline.py:9: in test_deadline',
+    '    client.ping()',
+    ...deep,
+    'E   TimeoutError: slow',
+    '',
+    'During handling of the above exception, another exception occurred:',
+    '>       raise Refused("PING_TIMEOUT")',
+    'E       app.errors.Refused: PING_TIMEOUT',
+    'app/bounds.py:88: Refused',
+    '=========================== short test summary info ============================',
+    "FAILED tests/test_store.py::T::test_first - AttributeError: 'x'",
+    "FAILED tests/test_store.py::T::test_second - AttributeError: 'x'",
+    "FAILED tests/test_store.py::T::test_third - AttributeError: 'x'",
+    'FAILED tests/test_deadline.py::test_deadline - app.errors.Refused',
+    '========================= 4 failed, 10 passed in 3.10s =========================',
+  ].join('\n');
+  const dir = await dist();
+  const file = path.join(dir, 'same.log');
+  await fs.writeFile(file, log);
+  const text = await call(dir, 'test-logs', 'failures', `path=${file}`);
+  assert.equal(text.match(/no attribute 'bounds'/g).length, 1, text);
+  assert.match(text, /Same error at the same place in 2 more: test_second; test_third/);
+  assert.match(text, /client\.ping\(\)/);
+  assert.match(text, /E {7}app\.errors\.Refused: PING_TIMEOUT\napp\/bounds\.py:88: Refused/);
+  assert.ok(
+    text.match(/site-packages/g).length < 5 && /\[\d+ lines left out; test="test_deadline"/.test(text),
+    text,
+  );
+});
+
 test('test-logs names the case of a sub-test and shows a short failure whole', async () => {
   const dir = await dist();
   const log = path.join(dir, 'subtest.log');

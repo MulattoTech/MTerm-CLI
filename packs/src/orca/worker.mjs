@@ -117,7 +117,8 @@ async function help(a) {
   const index = await read('index.json');
   const budget = new Budget(a.max ?? (a.full ? 16000 : 3500));
   const version = await versionLine(index);
-  budget.add(version);
+  // Every answer carries it: an agent that was given the ids once left <dispatch_id> standing in its commands.
+  budget.add(`${version} ${FILL}`);
   const query = terms(a.q);
   const [recipes, cards, guide, ...batches] = await Promise.all(
     ['recipes.json', 'cards.json', 'guide.json', ...index.commandFiles].map(read),
@@ -133,13 +134,11 @@ async function help(a) {
   // A job by its own name, as the lists below print it.
   const named = jobNamed(recipes, plain);
   if (named) {
-    budget.add(FILL);
     budget.add(whole(named));
     return budget.toString();
   }
   // "Which commands are there for workers" is best met by the jobs, with their commands filled in.
   if (/^(orchestration|orchestration (worker|task|coordinator)s?|(worker|coordinator)s?|orca)$/.test(plain)) {
-    budget.add(FILL);
     for (const id of OVERVIEW) if (!budget.add(short(recipes.find((x) => x.id === id)))) break;
     const all = commands.filter((c) => c.c.startsWith('orchestration ')).map((c) => c.c.slice(14));
     budget.add(`All of orca orchestration: ${all.join(', ')}. Ask for one by name.`);
@@ -181,7 +180,6 @@ async function help(a) {
     }
   const ids = new Set([...found].map((h) => h.id));
   if (ids.size > 1) {
-    budget.add(FILL);
     for (const r of recipes) if (ids.has(r.id) && !budget.add(ids.size > 2 ? short(r) : whole(r))) break;
     if (found.size < parts.length)
       budget.add('That covers the parts I am sure of. Ask for the rest one at a time.');
@@ -237,7 +235,6 @@ async function help(a) {
     }
   }
   if (sure) {
-    if (first.recipe) budget.add(FILL);
     if (first.command) addCommand(budget, first.command, 2, a.full, query, weights, recipes);
     else budget.add(first.text);
   }

@@ -1,6 +1,6 @@
 # Tool packs for coding agents - December 31, 2026
 
-Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, code, Orca facts), `mcp --packs-only`, `packs call` and ready client files per job. Nothing is enabled by default and the pack ABI is unchanged. Output sizes were measured without a model; savings in real agent runs are unproven. Author review only; hosted qualification pending. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2026-12-31-orca-tool-packs.json.
+Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, code, Orca facts), `mcp --packs-only`, `packs call` and ready client files per job. Nothing is enabled by default and the pack ABI is unchanged. Output sizes were measured without a model; real runs cover one model on three jobs, and github and code are unproven there. Author review only; hosted qualification pending. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2026-12-31-orca-tool-packs.json.
 
 ---
 

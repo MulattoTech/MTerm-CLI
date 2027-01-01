@@ -541,6 +541,7 @@ test('orca answers the questions agents ask about running workers', async () => 
   const dir = await dist();
   const asked = {
     'start-worker': /^orca orchestration worker-start .*--worktree new-child/m,
+    'orchestration worker-read': /^orca orchestration worker-read --dispatch/m,
     'how do i answer a worker': /^orca orchestration reply --id/m,
     'see live workers': /^orca orchestration worker-list .*--terminal-state active/m,
     'peek at unread mail': /^orca orchestration check --peek/m,

@@ -5,6 +5,9 @@ import { execFile } from 'node:child_process';
 const CHUNK = 4096; // ABI 1 string ceiling
 const HARD_LIMIT = 44000; // characters; leaves room for JSON escaping inside the 64 KiB host budget
 
+// Windows looks for a bare command in the current folder first. A checkout must not be able to supply its own gh or git.
+process.env.NoDefaultCurrentDirectoryInExePath = '1';
+
 /** Raised for problems the caller can fix. The text reaches the agent, a stack trace never does. */
 export class PackError extends Error {}
 

@@ -204,7 +204,8 @@ const ALSO: Record<string, string> = {
   move_file: 'rename',
   list_directory: 'folder ls dir tree',
   kill_process: 'stop end terminate program pid',
-  list_processes: 'running programs tasks cpu memory usage ps',
+  list_processes: 'running programs tasks cpu memory usage ps what using',
+  mterm_job_status: 'done finished progress state queued',
   get_file_info: 'size date stat lines count',
   mterm_system_inventory: 'hardware memory ram cpu gpu disk free space computer pc specs',
   mterm_container_list: 'docker wsl containers',
@@ -259,7 +260,10 @@ export function terms(text: string): string[] {
 }
 
 const first = (text: string, max: number) => {
-  const flat = text.replace(/\s+/g, ' ').trim();
+  const flat = text
+    .replace(/^Owner-approved unsandboxed pack \S+ /, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (flat.length <= max) return flat;
   const cut = flat.slice(0, max);
   const stop = cut.lastIndexOf('. ');
@@ -376,21 +380,23 @@ export class ToolFinder {
     }).sort((a, b) => b.score - a.score);
     return scored[0]!.score > 0.8 ? scored[0]!.line : undefined;
   }
+  private get names(): string {
+    return this.entries.size ? ` Tools I can run: ${[...this.entries.keys()].join(', ')}.` : '';
+  }
   private answer(q: string): string {
-    const found = this.search(q);
     const shell = this.shell(q);
-    const lines: string[] = [];
+    // GitHub's own questions are answered by gh, so one tool beside that line is enough.
+    const found = this.search(q, shell ? 1 : 3);
+    const lines = shell ? [`In your shell: ${shell}`] : [];
     for (const name of found) {
       const listed = this.shown.get(name);
       const entry = listed ?? this.entries.get(name)!;
       lines.push(
-        `${name}${listed ? ' (already in your tool list: call it there)' : ''}: ${first(entry.description, lines.length ? 140 : 320)}` +
+        `${name}${listed ? ' (already in your tool list: call it there)' : ''}: ${first(entry.description, name === found[0] ? 320 : 140)}` +
           (listed ? '' : `\n  args ${signature(entry.inputSchema)}`),
       );
     }
-    if (shell) lines.push(`In your shell: ${shell}`);
-    if (!lines.length)
-      return `No tool matches that. Your own shell may do. Every tool here: ${[...this.entries.keys()].join(', ')}.`;
+    if (!lines.length) return `No tool matches that. Use your own shell or file tools.${this.names}`;
     return (
       lines.join('\n') + (found.some((n) => this.entries.has(n)) ? '\nRun one with tool and args here.' : '')
     );
@@ -401,7 +407,7 @@ export class ToolFinder {
     if (!tool) {
       if (!q?.trim())
         return {
-          ...text(`Give q (what you need), or tool and args. Tools: ${[...this.entries.keys()].join(', ')}.`),
+          ...text(`Give q (what you need), or tool and args.${this.names}`),
           isError: true,
         };
       return text(this.answer(q));

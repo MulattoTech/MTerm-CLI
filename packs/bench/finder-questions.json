@@ -31,5 +31,36 @@
     ["read github issue 459", ["gh issue view"]],
     ["checks of pull request 12", ["gh pr checks"]]
   ],
-  "fresh": []
+  "fresh": [
+    ["execute a PowerShell one-liner on this PC", ["start_process"]],
+    ["answer the prompt of the installer I launched", ["interact_with_process"]],
+    ["tail the last 20 lines of a running server's log output", ["read_process_output"]],
+    ["terminate the hung node program", ["kill_process", "force_terminate"]],
+    ["which terminal sessions are still open", ["list_sessions"]],
+    ["locate every file that ends in .tsx", ["start_search"]],
+    ["look for the text SOURCE_COOLDOWN in all source files", ["start_search"]],
+    ["cancel a search that takes too long", ["stop_search"]],
+    ["open an excel sheet and show rows 1 to 50", ["read_file"]],
+    ["show me the contents of three config files together", ["read_multiple_files"]],
+    ["swap one line of code for another in a source file", ["edit_block"]],
+    ["save this text as a new file", ["write_file"]],
+    ["move a file to another directory", ["move_file"]],
+    ["what is inside this directory", ["list_directory"]],
+    ["create nested folders", ["create_directory"]],
+    ["count the lines of a file without reading it", ["get_file_info"]],
+    ["free disk space and RAM of the host", ["mterm_system_inventory"]],
+    ["is postgres running in docker", ["mterm_container_list"]],
+    ["queue the tests so they keep going after I finish", ["mterm_job_submit"]],
+    ["get the log of a finished background job", ["mterm_job_logs"]],
+    ["convert 5 miles to kilometers", ["mterm_math_convert_units"]],
+    ["check that two formulas are equal", ["mterm_math_verify"]],
+    ["take a checkpoint of the virtual machine before I change it", ["mterm_vm_checkpoint_create"]],
+    ["does this patch apply cleanly", ["mterm_patch_apply_checked"]],
+    ["all places that reference an identifier", ["mterm_code_references"]],
+    ["the hosted run 52364418820 is red, which tests broke", ["mterm_pack_test-logs__failures"]],
+    ["independent review of PR #2380 at its exact head", ["mterm_pack_pr-review__bundle"]],
+    ["how do I tell orca that my task is finished", ["mterm_pack_orca__help"]],
+    ["comments on github issue 232", ["gh issue view"]],
+    ["which files does pull request 2348 change", ["gh pr diff", "mterm_pack_pr-review__bundle"]]
+  ]
 }

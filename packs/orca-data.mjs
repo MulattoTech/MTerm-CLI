@@ -3,21 +3,12 @@
 // Usage: node packs/orca-data.mjs <path-to-cli/version> ; run again when Orca is upgraded.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fact, split, usage } from './orca-commands.mjs';
 
 const from = path.resolve(process.argv[2] ?? '');
 const out = path.join(import.meta.dirname, 'src', 'orca');
 const registry = JSON.parse(fs.readFileSync(path.join(from, 'registry.json'), 'utf8'));
-// Help, output-format and pairing flags repeat on almost every command and only add length.
-const usage = (u) =>
-  u.replace(/ \[--(json|full|help)\]/g, '').replace(/ \[--(environment|pairing-code) <[^>]*>\]/g, '');
-const commands = registry.commands.map((c) => ({
-  c: c.command,
-  u: usage(c.usage),
-  s: c.summary,
-  ...(c.aliases.length && { a: c.aliases.map(String) }),
-  ...(c.examples.length && { e: c.examples.slice(0, 1) }),
-  ...(c.notes.length && { n: c.notes }),
-}));
+const commands = registry.commands.map(fact);
 // Commands with help text that the registry leaves out, such as "bot item show".
 const extra = path.join(from, 'supplement');
 for (const f of fs.existsSync(extra) ? fs.readdirSync(extra).filter((n) => n.endsWith('.txt')) : []) {
@@ -44,26 +35,8 @@ for (const f of fs.existsSync(extra) ? fs.readdirSync(extra).filter((n) => n.end
   });
 }
 for (const f of fs.readdirSync(out)) if (/^commands-\d+\.json$/.test(f)) fs.unlinkSync(path.join(out, f));
-const files = [];
-let batch = [];
-const flush = () => {
-  if (!batch.length) return;
-  const name = `commands-${files.length + 1}.json`;
-  fs.writeFileSync(path.join(out, name), '[\n' + batch.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
-  files.push(name);
-  batch = [];
-};
-let size = 0;
-for (const c of commands) {
-  const n = Buffer.byteLength(JSON.stringify(c)) + 2;
-  if (size + n > 62000) {
-    flush();
-    size = 0;
-  }
-  batch.push(c);
-  size += n;
-}
-flush();
+const files = split(commands);
+for (const [name, text] of files) fs.writeFileSync(path.join(out, name), text);
 const guide = fs
   .readFileSync(path.join(from, 'guides', 'orchestration', 'full.md'), 'utf8')
   .replace(/<!--[\s\S]*?-->/g, '');
@@ -85,7 +58,7 @@ fs.writeFileSync(
 );
 fs.writeFileSync(
   path.join(out, 'index.json'),
-  JSON.stringify({ orcaVersion: path.basename(from), commandFiles: files }, null, 2) + '\n',
+  JSON.stringify({ orcaVersion: path.basename(from), commandFiles: [...files.keys()] }, null, 2) + '\n',
 );
 fs.copyFileSync(path.join(from, 'github', 'LICENSE'), path.join(out, 'ORCA-LICENSE.txt'));
-console.log(files.length, 'command files,', commands.length, 'commands,', sections.length, 'guide sections');
+console.log(files.size, 'command files,', commands.length, 'commands,', sections.length, 'guide sections');

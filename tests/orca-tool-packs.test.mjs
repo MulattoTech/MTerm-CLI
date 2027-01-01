@@ -526,11 +526,84 @@ test('orca answers a job, a command and an unknown question without running Orca
   assert.match(unknown, /No good match for "xyzzy frobnicate".*Not guessing/);
   assert.match(question, /release_unknown/);
   // Two jobs fit, so neither is presented as the answer.
-  assert.match(await call(dir, 'orca', 'help', 'q=how do i answer a worker'), /No sure match/);
+  assert.match(
+    await call(dir, 'orca', 'help', 'q=worker status by dispatch id'),
+    /No sure match[^]*worker-show/,
+  );
   assert.match(before, /worker-start .*[^]*worker-release/);
   for (const text of [job, command, question]) assert.match(text, /source: /);
   for (const text of [job, command, group, unknown, question, before]) assert.match(text, /Orca 1\.4\.328/);
   assert.match(await call(dir, 'orca', 'help', 'q=brief nope'), /A brief is for one of/);
+});
+
+// Questions agents really asked while working as a Lead. Each has to lead with its command.
+test('orca answers the questions agents ask about running workers', async () => {
+  const dir = await dist();
+  const asked = {
+    'start-worker': /^orca orchestration worker-start .*--worktree new-child/m,
+    'how do i answer a worker': /^orca orchestration reply --id/m,
+    'see live workers': /^orca orchestration worker-list .*--terminal-state active/m,
+    'peek at unread mail': /^orca orchestration check --peek/m,
+    'orchestration worker commands': /worker-start[^]*worker-list[^]*worker-release/,
+    'start a worker, retry a lost worker and report a task done':
+      /^(?=[^]*worker-start .*new-child)(?=[^]*--retry-of)(?=[^]*--type worker_done)/,
+  };
+  for (const [q, want] of Object.entries(asked)) {
+    const text = await call(dir, 'orca', 'help', `q=${q}`);
+    assert.doesNotMatch(text, /No (sure|good) match/, q);
+    assert.match(text, want, q);
+    // Without this line an agent left <dispatch_id> standing although it had been given the id.
+    assert.match(text, /Put the ids and names you were given in place of <\.\.\.>/, q);
+  }
+});
+
+test('a build against the installed Orca answers for that version and refuses recipes it would reject', async () => {
+  const source = path.join(repo, 'packs', 'src', 'orca');
+  const read = async (f) => JSON.parse(await fs.readFile(path.join(source, f), 'utf8'));
+  const pinned = (await Promise.all((await read('index.json')).commandFiles.map(read))).flat();
+  const commands = pinned
+    .filter((c) => c.c !== 'bot item show')
+    .map((c) => ({
+      command: c.c,
+      aliases: c.a ?? [],
+      summary: c.s,
+      usage: c.u,
+      flags: ['json', 'environment', ...[...c.u.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1])],
+      examples: c.e ?? [],
+      notes: c.n ?? [],
+    }));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-orca-installed-'));
+  const build = async (name, list) => {
+    const file = path.join(base, `${name}.json`);
+    await fs.writeFile(file, JSON.stringify({ version: '1.9.0', commands: list }));
+    const args = [path.join(repo, 'packs', 'build.mjs'), '--out', path.join(base, name)];
+    await exec(process.execPath, [...args, '--orca', file, '--packs', 'test-logs,orca']);
+    return path.join(base, name);
+  };
+  try {
+    const dir = await build('good', commands);
+    assert.deepEqual((await fs.readdir(path.join(dir, 'packs'))).sort(), ['orca', 'test-logs']);
+    const lead = JSON.parse(await fs.readFile(path.join(dir, 'clients', 'lead.mcp.json'), 'utf8'));
+    assert.deepEqual(
+      lead.mcpServers.mterm.args.filter((a, i, all) => all[i - 1] === '--allow-pack'),
+      ['orca'],
+    );
+    assert.match(
+      await call(dir, 'orca', 'help', 'q=start-worker'),
+      /Orca 1\.9\.0.*Guide text is from 1\.4\.328/,
+    );
+    assert.match(
+      await call(dir, 'orca', 'help', 'q=bot item show'),
+      /Not in this Orca's own command list; facts from 1\.4\.328/,
+    );
+    const without = commands.filter((c) => c.command !== 'orchestration worker-release');
+    await assert.rejects(
+      build('bad', without),
+      /would refuse these recipe lines[^]*close-worker: no such command/,
+    );
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
 });
 
 /** A folder laid out like an Orca install, just enough to read a version from. */

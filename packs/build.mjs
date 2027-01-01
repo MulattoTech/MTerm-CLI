@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Builds the five packs into one folder, registers them there and writes ready client settings per job.
-// Usage: node packs/build.mjs --out ABS_DIR [--corpus ABS_ORCA_KNOWLEDGE_DIR]
+// Usage: node packs/build.mjs --out ABS_DIR [--corpus ABS_ORCA_KNOWLEDGE_DIR] [--orca ABS_ORCA_CLI_OR_JSON]
+//   [--packs test-logs,pr-review,orca]
+// --orca takes the commands from the Orca on this computer, so the orca pack answers for that version.
+// --packs leaves every other pack out of the build and of the client settings.
 // Writes only inside --out. Nothing is installed in a client.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { captured, fact, installed, refused, split } from './orca-commands.mjs';
 
 const here = import.meta.dirname;
 const repo = path.dirname(here);
@@ -17,6 +21,7 @@ const outArg = option('--out');
 if (!outArg || !path.isAbsolute(outArg)) throw new Error('--out needs an absolute folder.');
 const out = path.resolve(outArg);
 const corpus = option('--corpus');
+const orca = option('--orca');
 if (Number(process.versions.node.split('.')[0]) !== 24)
   throw new Error('Build with Node 24: packs run on the Node that builds their client settings.');
 const sha = (data) => createHash('sha256').update(data).digest('hex');
@@ -37,8 +42,30 @@ export const JOBS = {
   lead: ['orca', 'github'],
 };
 
+const only = option('--packs')?.split(',') ?? Object.keys(SHARED);
+const unknown = only.filter((id) => !SHARED[id]);
+if (unknown.length)
+  throw new Error(`No such pack: ${unknown.join(', ')}. Packs: ${Object.keys(SHARED).join(', ')}.`);
+
+/** Puts the installed Orca's own command list in the payload; guide text and hidden commands stay from the pinned version. */
+function useInstalled(payload, from) {
+  const json = (name) => JSON.parse(payload.get(name).toString('utf8'));
+  const { version, commands } = from.endsWith('.json') ? captured(from) : installed(from);
+  if (!/^\d+\.\d+\.\d+/.test(version)) throw new Error(`Not an Orca version: ${version}`);
+  const bad = refused(json('recipes.json'), commands);
+  if (bad.length) throw new Error(`Orca ${version} would refuse these recipe lines:\n${bad.join('\n')}`);
+  const index = json('index.json');
+  const names = new Set(commands.map((c) => c.command));
+  const hidden = index.commandFiles.flatMap(json).filter((c) => !names.has(c.c));
+  for (const name of index.commandFiles) payload.delete(name);
+  const files = split([...commands.map(fact), ...hidden.map((c) => ({ ...c, v: index.orcaVersion }))]);
+  for (const [name, text] of files) payload.set(name, Buffer.from(text));
+  const next = { orcaVersion: version, textVersion: index.orcaVersion, commandFiles: [...files.keys()] };
+  payload.set('index.json', Buffer.from(JSON.stringify(next, null, 2) + '\n'));
+}
+
 const registry = { schemaVersion: 1, packs: [] };
-for (const [id, shared] of Object.entries(SHARED)) {
+for (const [id, shared] of Object.entries(SHARED).filter(([id]) => only.includes(id))) {
   const source = path.join(here, 'src', id);
   const target = path.join(out, 'packs', id);
   fs.mkdirSync(target, { recursive: true });
@@ -46,6 +73,7 @@ for (const [id, shared] of Object.entries(SHARED)) {
   const payload = new Map(shared.map((f) => [f, fs.readFileSync(path.join(here, 'src', 'shared', f))]));
   for (const f of fs.readdirSync(source).sort())
     if (f !== 'pack.json') payload.set(f, fs.readFileSync(path.join(source, f)));
+  if (id === 'orca' && orca) useInstalled(payload, orca);
   if (id === 'orca' && corpus) {
     // The website captures in the corpus carry no licence of their own, so they are read where they are, not copied.
     const dir = path.resolve(corpus);
@@ -90,7 +118,9 @@ const cli = path.join(repo, 'bin', 'mterm-cli.js');
 const clients = path.join(out, 'clients');
 fs.mkdirSync(clients, { recursive: true });
 const toml = (s) => JSON.stringify(s);
-for (const [job, packs] of Object.entries(JOBS)) {
+for (const [job, all] of Object.entries(JOBS)) {
+  const packs = all.filter((p) => only.includes(p));
+  if (!packs.length) continue;
   const args = [cli, 'mcp', '--stdio', '--packs-only', '--root', out, '--pack-registry', registryPath];
   args.push('--allow-exec', ...packs.flatMap((p) => ['--allow-pack', p]));
   // alwaysLoad: Claude Code otherwise lists only the names, and the agent spends a turn on ToolSearch first.

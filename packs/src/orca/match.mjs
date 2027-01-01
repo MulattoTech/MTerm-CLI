@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Plain word matching with rare words counting most. No model, no guess: the caller learns how much of the question was met.
 const STOP = new Set(
-  'a about am an and any are as at be been before by can could did do does doing done for from get go has have how i if in into is it its just keep let long many me much my need no not of on or orca out should so some take tell than that the their them then there they this to up use used using want was way we what when where which while who whose why will with work would yes you your command commands cli happen happens safe ignore may might current currently latest running ever mean means already possible'.split(
+  'a about am an and any are as at be been before by can could did do does doing done for from get go has have how i if in into is it its just keep let long many me much my need no not of on or orca out should so some take tell than that the their them then there they this to up use used using want was way we what when where which while who whose why will with work would yes you your command commands cli happen happens safe ignore may might current currently latest running ever mean means already possible exact exactly two three four five'.split(
     ' ',
   ),
 );
@@ -41,6 +41,20 @@ const SAME = {
   old: 'history',
   done: 'complete',
   finished: 'complete',
+  alive: 'live',
+  abort: 'stop',
+  kick: 'start',
+  vanished: 'lost',
+  gone: 'lost',
+  rerun: 'retry',
+  redo: 'retry',
+  respond: 'reply',
+  tail: 'read',
+  signal: 'report',
+  depending: 'depends',
+  dependent: 'depends',
+  dependency: 'depends',
+  dependencies: 'depends',
 };
 export const stem = (w) => {
   if (/[_-]/.test(w)) return w;
@@ -56,7 +70,8 @@ export const words = (s) =>
     .replace(/\bsigned in\b/g, 'login')
     .split(/[^a-z0-9_-]+/)
     .map((w) => w.replace(/^-+|-+$/g, ''))
-    .filter((w) => w.length > 1 && !STOP.has(w));
+    // T1 or D2 is somebody's id, not a word to look up.
+    .filter((w) => w.length > 1 && !STOP.has(w) && !/^[a-z]\d+$/.test(w));
 /** Every form a text offers: whole flags and identifiers as well as their parts. */
 export const vocabulary = (s) =>
   new Set(

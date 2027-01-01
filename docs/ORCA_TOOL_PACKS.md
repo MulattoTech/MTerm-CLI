@@ -72,6 +72,6 @@ The first version of the `orca` pack named a wrong command in 14 of 30 new quest
 
 Five tools add about 900 tokens to every turn; the 53 native tools add about 16,000.
 
-Not measured: tokens, time and quality of finished jobs in Orca. Claude Code was started with all four job files and Codex with two. DeepSeek Harness accepts its file but has not been started with it. Other clients are not tested.
+Not measured: tokens, time and quality of finished jobs in Orca. Claude Code and DeepSeek Harness were started with all four job files and Codex with two, each against a local stand-in model. Other clients are not tested.
 
-To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/bench/count-tokens.py` and `packs/bench/orca-eval.mjs`.
+To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/bench/count-tokens.py` and `packs/bench/orca-eval.mjs`. `packs/bench/runs` holds fixed jobs for runs with a model: it writes the task files, scores the answers against a key and logs tokens, time and cost.

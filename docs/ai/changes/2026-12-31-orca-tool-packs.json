@@ -28,6 +28,9 @@
     "packs/bench/orca-eval.mjs",
     "packs/bench/orca-questions.json",
     "packs/bench/project.mjs",
+    "packs/bench/runs/collect.mjs",
+    "packs/bench/runs/jobs.json",
+    "packs/bench/runs/prepare.mjs",
     "packs/bench/sample-commands.mjs",
     "packs/bench/symbols.json",
     "packs/build.mjs",
@@ -102,6 +105,14 @@
       "result": "PASS for review and lead: expected tools listed, one call completed. build and fix-ci not run"
     },
     {
+      "command": "DeepSeek Harness on Windows with each job's dsh.yml against a local stand-in model",
+      "result": "PASS 4/4: expected tools listed, one real tool call completed per job"
+    },
+    {
+      "command": "node packs/bench/check-clients.mjs on Windows",
+      "result": "PASS 4/4 job files start the MTerm host and list exactly the expected tools"
+    },
+    {
       "command": "packs/bench",
       "result": "See docs/ORCA_TOOL_PACKS.md. packs/bench on real pull requests and logs; aggregates only, raw inputs stay local"
     }
@@ -125,10 +136,9 @@
   ],
   "limitations": [
     "Output sizes only. No claim of savings, speed or quality in real agent runs.",
-    "Windows: pack workers were run on Windows directly; the MTerm host with these packs was run on Linux only until hosted checks report.",
     "Reading every changed line of a very large pull request and single-field GitHub questions do not save 20 percent.",
     "Built-in Orca facts were checked on Orca 1.4.328; the pack warns when the installed version differs.",
-    "DeepSeek Harness accepts the generated patch file in its configuration check; it was not started with it. Other clients are not tested."
+    "Clients other than Claude Code, Codex and DeepSeek Harness are not tested."
   ],
   "independent_review": {
     "result": "NOT_PERFORMED; author review only"

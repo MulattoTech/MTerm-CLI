@@ -24,14 +24,17 @@ const ISSUE = `number title issueState:state stateReason updatedAt body labels(f
 function issueLines(i, budget, room) {
   const labels = i.labels.nodes.map((l) => l.name).join(', ');
   const people = i.assignees.nodes.map((a) => a.login).join(', ');
-  const reason = i.stateReason && i.issueState !== 'OPEN' ? ` (${i.stateReason.toLowerCase().replace(/_/g, ' ')})` : '';
+  const reason =
+    i.stateReason && i.issueState !== 'OPEN' ? ` (${i.stateReason.toLowerCase().replace(/_/g, ' ')})` : '';
   budget.add(
     `issue #${i.number} ${i.issueState.toLowerCase()}${reason} | ${cut(i.title, 140)}${labels ? ` | [${cut(labels, 140)}]` : ''}${people ? ` | assigned ${people}` : ''} | updated ${ago(i.updatedAt)} ago`,
   );
   const seen = new Map();
-  for (const p of i.closedByPullRequestsReferences.nodes) seen.set(p.number, `#${p.number} ${p.state.toLowerCase()} (closes it)`);
+  for (const p of i.closedByPullRequestsReferences.nodes)
+    seen.set(p.number, `#${p.number} ${p.state.toLowerCase()} (closes it)`);
   for (const t of i.timelineItems.nodes)
-    if (t.source?.number && !seen.has(t.source.number)) seen.set(t.source.number, `#${t.source.number} ${t.source.state.toLowerCase()}`);
+    if (t.source?.number && !seen.has(t.source.number))
+      seen.set(t.source.number, `#${t.source.number} ${t.source.state.toLowerCase()}`);
   if (seen.size) budget.add(`  PRs: ${[...seen.values()].slice(-10).join(', ')}`);
   const tidy = (text) =>
     (text ?? '')
@@ -42,14 +45,16 @@ function issueLines(i, budget, room) {
   const body = tidy(i.body);
   const most = Math.max(600, Math.floor(room * 0.65));
   budget.add(body ? cut(body, most) : '(no text)');
-  if (body.length > most) budget.note(`[${body.length - most} more characters of text; ask for this one alone, or raise max]`);
+  if (body.length > most)
+    budget.note(`[${body.length - most} more characters of text; ask for this one alone, or raise max]`);
   const last = i.comments.nodes.slice(-3).reverse();
   for (const c of last) {
     const text = tidy(c.body);
     const each = Math.max(250, Math.floor((room * 0.35) / last.length));
     budget.add(`comment by ${c.author?.login ?? 'unknown'} ${ago(c.createdAt)} ago: ${cut(text, each)}`);
   }
-  if (i.comments.totalCount > last.length) budget.note(`[${i.comments.totalCount - last.length} older comments]`);
+  if (i.comments.totalCount > last.length)
+    budget.note(`[${i.comments.totalCount - last.length} older comments]`);
 }
 
 function newestVerdict(p) {
@@ -102,7 +107,9 @@ async function read(a) {
         issueLines(p, part, part.left);
         budget.note(part.toString());
         if (budget.left < 900 && left > 1) {
-          budget.note(`[stopped after #${n}; ask for the rest: ${wanted.slice(wanted.indexOf(n) + 1).join(', ')}]`);
+          budget.note(
+            `[stopped after #${n}; ask for the rest: ${wanted.slice(wanted.indexOf(n) + 1).join(', ')}]`,
+          );
           break;
         }
         continue;

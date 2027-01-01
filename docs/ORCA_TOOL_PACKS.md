@@ -5,9 +5,9 @@ Five optional packs ([ABI 1](OPTIONAL_PACKS.md)) that answer in one short call w
 | Pack        | Tool                         | Answers                                                                                                                                                  |
 | ----------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test-logs` | `failures`                   | Why a PR, run or job failed: only the failing tests with their assertion and place.                                                                      |
-| `github`    | `status`                     | Open PRs in one request: state, checks with job ids, merge queue, latest verdict and whether it covers the current head.                                 |
+| `github`    | `read`                       | Issues and PRs by number, several in one request: issue text, linked PRs and newest comments; PR state, checks with job ids, merge queue, latest verdict. |
 | `pr-review` | `bundle`                     | What a reviewer needs: PR text, linked issue, earlier verdicts, open threads, changed files, then the diff in pages.                                     |
-| `code`      | `symbol`, `search`, `impact` | Where something is defined with its body and users, grouped matches, what a change can break and which tests to run.                                     |
+| `code`      | `read`, `impact`             | Several files, line ranges, definitions with their users and text searches in one call; what a change can break and which tests to run.                   |
 | `orca`      | `help`                       | One Orca fact with its source and the version it was checked on, or "no good match". `q="brief ROLE"` gives the facts to hand a worker before it starts. |
 
 Every answer that is cut says what was left out and how to get it.
@@ -25,17 +25,18 @@ That writes the pinned packs, a registry, a shell launcher, and one client file 
 
 | Job      | Packs                      | Tools |
 | -------- | -------------------------- | ----- |
-| `build`  | code, test-logs, orca      | 5     |
-| `review` | pr-review, code, test-logs | 5     |
-| `fix-ci` | test-logs, github, code    | 5     |
+| `build`  | code, test-logs, orca      | 4     |
+| `review` | pr-review, code, test-logs | 4     |
+| `fix-ci` | test-logs, github, code    | 4     |
 | `lead`   | orca, github               | 2     |
+| `codex`  | code, pr-review, test-logs, github | 5 |
 
 ```text
 claude --strict-mcp-config --mcp-config ABS_DIR/clients/review.mcp.json --allowedTools mcp__mterm
 ABS_DIR/mterm-pack pr-review bundle repo=OWNER/REPO pr=12
 ```
 
-For Codex, add `clients/review.codex.toml` to the worker's own config. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
+For a Codex worker, add `clients/review.codex.toml` to the worker's own config. For your own Codex, copy `clients/codex.codex.toml` to `mterm.config.toml` in the Codex home folder and start it with `codex -p mterm`: Codex lays that profile over the normal settings, so plain `codex` stays as it was. Deleting the file undoes it. Checked with Codex CLI 0.180.0 and a stand-in model: listed with the profile, absent without it, and a call comes back in full access and in its sandbox. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
 
 `--packs-only` starts an MCP host that lists only the allowed packs' tools and answers in plain text. It cannot be combined with the native tool options. `mterm-cli packs call` runs one tool from a shell with the same pins and approval as the host.
 
@@ -60,7 +61,18 @@ Each answer names its source and the Orca version it was checked on. The pack re
 
 `node packs/orca-data.mjs` regenerates the built-in facts from a newer corpus.
 
+## Changed on 1 January 2027: `code` and `github`
+
+Counted in 4,166 past chats of one project: reading and searching code is 42 to 50% of a worker's input tokens, checking GitHub 4 to 6%. So `code` was rebuilt around what agents type: searches for several words at once, and files and line ranges, several per step.
+
+- `read` takes up to 12 of these in one call. `about="words"` gives only the matching functions or sections of a long file and lists the rest by line range. A search names the function around every hit with its extent, so the next read can ask for exactly that.
+- An earlier draft also printed the functions that held the hits. On 60 past searches they covered 7% of what the agents read next, so that was dropped.
+- `symbol` and `search` are gone; `read` does both.
+- `github` reads issues too. 24 past reads of issues and PRs took 30,442 tokens, the pack's answers for the same numbers 4,452. Some of those reads asked for a PR's text or file list, which this pack leaves to `pr-review`, so the two are not fully alike.
+
 ## Measured, without a model
+
+The `code` and `github` rows below are for the version before that change.
 
 Output tokens (`o200k_base`, pack answers in MCP wire form) on real pull requests and logs of one large repository, 31 December 2026. "Careful" is what recorded agent sessions type, with their filters. **These are output sizes; the next section has real runs.**
 

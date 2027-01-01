@@ -1,3 +1,9 @@
+# Code and GitHub packs rebuilt, Codex profile - January 1, 2027
+
+`packs/src/code` now has one `read` tool for files, ranges, definitions and text searches (`symbol` and `search` are gone), `packs/src/github` reads issues and PRs by number, and the build writes a client file for a separate Codex profile. Host source, the pack ABI and defaults are unchanged; nothing is installed or switched on. Author review only. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2027-01-01-code-github-codex-packs.json.
+
+---
+
 # Tool packs for coding agents - December 31, 2026
 
 Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, code, Orca facts), `mcp --packs-only`, `packs call` and ready client files per job. Nothing is enabled by default and the pack ABI is unchanged. Output sizes were measured without a model; real runs cover one model on three jobs, and github and code are unproven there. Author review only; hosted qualification pending. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2026-12-31-orca-tool-packs.json.

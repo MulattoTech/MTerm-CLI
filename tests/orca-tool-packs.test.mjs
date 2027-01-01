@@ -94,7 +94,7 @@ test('each job config starts MTerm with exactly its own tools and no native ones
         assert.equal(errors(), '');
         // The whole list is read by the model on every turn, so its size is part of the contract.
         assert.ok(
-          JSON.stringify(list).length < 4400,
+          JSON.stringify(list).length < (job === 'codex' ? 4700 : 4400),
           `${job} tool list is ${JSON.stringify(list).length} characters`,
         );
       });
@@ -325,7 +325,11 @@ test('code answers from the working tree, including files not added yet', async 
     const byPattern = await read(String.raw`want=^def\s+[\w]+\(\w*\):`);
     assert.match(byPattern, /pkg\/core\.py/);
     assert.match(byPattern, /pkg\/fresh\.py\n {2}again 3-4\n {4}3: def again/);
-    assert.match(await read('want=core.total('), /core\.total\(\[3\]\)/, 'a pattern that is no regex is text');
+    assert.match(
+      await read('want=core.total('),
+      /core\.total\(\[3\]\)/,
+      'a pattern that is no regex is text',
+    );
     assert.match(await read('want=x', 'in=../..'), /^ERROR: path is outside/);
     assert.match(await read('want=../../etc/passwd'), /^ERROR: path is outside/);
 
@@ -341,7 +345,10 @@ test('code answers from the working tree, including files not added yet', async 
       assert.ok(many.includes(part), part);
 
     // A long file gives the parts that matter whole and says what else it holds; nothing is dropped silently.
-    const long = Array.from({ length: 80 }, (_, i) => `def step_${i}(x):\n    y = x + ${i}\n    return y * ${i}\n`);
+    const long = Array.from(
+      { length: 80 },
+      (_, i) => `def step_${i}(x):\n    y = x + ${i}\n    return y * ${i}\n`,
+    );
     await fs.writeFile(path.join(work, 'pkg', 'long.py'), long.join('\n').repeat(3));
     const some = await read('want=pkg/long.py', String.raw`about=x \+ 7$`);
     assert.match(some, /def step_7\(x\):\n {4}y = x \+ 7\n {4}return y \* 7/);

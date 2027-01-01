@@ -19,29 +19,17 @@
       "main_test: the test file that uses APPLICATION_ROUTE_LIMIT_REACHED most"
     ],
     "key": {
-      "history_function": [
-        "submission_admission\\.py",
-        "_route_limit_history"
-      ],
+      "history_function": ["submission_admission\\.py", "_route_limit_history"],
       "history_bound": "^\\D*1,?000\\b",
       "called_by": "_authorize_transaction",
       "limit_reason": "APPLICATION_ROUTE_LIMIT_REACHED",
       "unavailable_reason": "APPLICATION_ROUTE_LIMIT_HISTORY_UNAVAILABLE",
-      "policy_field": [
-        "Policy",
-        "max_application_routes_per_canonical_job"
-      ],
+      "policy_field": ["Policy", "max_application_routes_per_canonical_job"],
       "default": "^\\D*2\\b",
       "setting": "MJOBS_SUBMISSION_MAX_APPLICATION_ROUTES_PER_CANONICAL_JOB",
       "setting_maximum": "^\\D*100\\b",
-      "key_function": [
-        "routes\\.py",
-        "route_underlying_key"
-      ],
-      "authorize_caller": [
-        "mock_adapter\\.py",
-        "_authorize"
-      ],
+      "key_function": ["routes\\.py", "route_underlying_key"],
+      "authorize_caller": ["mock_adapter\\.py", "_authorize"],
       "main_test": "test_configured_submission_limits"
     },
     "client": "review"
@@ -66,45 +54,17 @@
       "paused_code: the error code a paused controlled dry run ends with"
     ],
     "key": {
-      "component": [
-        "application-automation-pause\\.tsx",
-        "ApplicationAutomationPauseControl"
-      ],
-      "used_by": [
-        "application-form-review-connected",
-        "mock-run-controls"
-      ],
-      "save_method_and_path": [
-        "PUT",
-        "controlled-dry-run/controls"
-      ],
-      "body_fields": [
-        "request_id",
-        "paused",
-        "daily_limit"
-      ],
-      "api_handler": [
-        "controlled_application_dry_run\\.py",
-        "update_controls"
-      ],
+      "component": ["application-automation-pause\\.tsx", "ApplicationAutomationPauseControl"],
+      "used_by": ["application-form-review-connected", "mock-run-controls"],
+      "save_method_and_path": ["PUT", "controlled-dry-run/controls"],
+      "body_fields": ["request_id", "paused", "daily_limit"],
+      "api_handler": ["controlled_application_dry_run\\.py", "update_controls"],
       "invalid_code": "CONTROLLED_CONTROLS_INVALID_REQUEST",
-      "store_function": [
-        "rehearsal_store\\.py",
-        "set_controlled_controls"
-      ],
+      "store_function": ["rehearsal_store\\.py", "set_controlled_controls"],
       "reuse_code": "CONTROLLED_CONTROLS_REQUEST_ID_REUSED",
-      "bounds": [
-        "\\b0\\b",
-        "\\b100\\b"
-      ],
-      "stop_check": [
-        "rehearsal_store\\.py",
-        "require_controlled_execution|_require_unpaused"
-      ],
-      "its_callers": [
-        "_execution_check",
-        "\\bexecute\\b"
-      ],
+      "bounds": ["\\b0\\b", "\\b100\\b"],
+      "stop_check": ["rehearsal_store\\.py", "require_controlled_execution|_require_unpaused"],
+      "its_callers": ["_execution_check", "\\bexecute\\b"],
       "paused_code": "CONTROLLED_DRY_RUN_PAUSED"
     },
     "client": "review"

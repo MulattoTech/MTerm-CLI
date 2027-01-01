@@ -1,0 +1,76 @@
+{
+  "change_id": "2027-01-01-code-github-codex-packs",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; original MIT source.",
+  "updated_at": "2027-01-01T19:40:49Z",
+  "base_sha": "eea70e199fe62d6a60d5f60de0653e80fa4a8649",
+  "issues": [],
+  "requirements": [
+    "CLI-265",
+    "CLI-276",
+    "CLI-287"
+  ],
+  "files": [
+    "docs/HANDOFF.md",
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/ai/changes/2027-01-01-code-github-codex-packs.json",
+    "docs/roadmap/review.json",
+    "packs/bench/compare.mjs",
+    "packs/bench/runs/code-jobs.json",
+    "packs/bench/runs/collect.mjs",
+    "packs/bench/runs/headless.mjs",
+    "packs/bench/runs/prepare.mjs",
+    "packs/build.mjs",
+    "packs/examples/codex.codex.toml",
+    "packs/examples/codex.dsh.yml",
+    "packs/examples/codex.mcp.json",
+    "packs/src/code/pack.json",
+    "packs/src/code/worker.mjs",
+    "packs/src/github/pack.json",
+    "packs/src/github/worker.mjs",
+    "tests/orca-tool-packs.test.mjs"
+  ],
+  "decisions": [
+    "The code pack's symbol and search tools are replaced by one read tool that takes several files, ranges, names or texts per call. impact is unchanged.",
+    "The github pack's status tool is replaced by read, which takes issue and PR numbers in any mix.",
+    "The build writes a codex client file meant for a separate Codex profile. Nothing writes to a Codex home folder.",
+    "Host source, pack ABI, admission, pins and defaults are unchanged."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/orca-tool-packs.test.mjs",
+      "result": "Windows, Node 24: all pass except the test of a build against an installed Orca, which also reads the real Orca of that PC. Hosted checks pending."
+    },
+    {
+      "command": "Codex CLI 0.180.0 in an empty home folder against a local stand-in model",
+      "result": "PASS: packs absent without the profile, listed with it, one call completed in full access and one in the sandbox"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Optional example packs only; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Optional example packs only; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Optional example packs only; no broader acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "No model has used the new tools yet, so no whole-job saving is claimed.",
+    "Definitions are found by line patterns for Python and TypeScript or JavaScript only; other files are read by range, heading or matching lines.",
+    "Past-chat counts come from one project and sort commands by pattern."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Hosted checks on this head. Then 18 fixed model runs of the code pack outside Orca."
+}

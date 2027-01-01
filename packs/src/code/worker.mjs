@@ -135,8 +135,7 @@ async function named(top, wanted, globs, budget, seen) {
         .join('; ') + (places.size > 6 ? `; +${places.size - 6} more` : '');
     if (!budget.add(`  ${f}: ${text || (imported ? 'import only' : '')}`)) break;
   }
-  if (source.length > limit)
-    budget.note(`  [${source.length - limit} more source files]`);
+  if (source.length > limit) budget.note(`  [${source.length - limit} more source files]`);
   if (tests.length)
     budget.add(
       `  tests: ${tests
@@ -189,7 +188,12 @@ async function found(top, query, globs, budget) {
         for (const h of some) rows.push(`  ${extent ? '  ' : ''}${h.line}: ${cut(h.text.trim(), 140)}`);
         if (!extent && others.length) rows.push(`  also ${ranges(others)}`);
       }
-      if (rows.length > 45) rows.splice(45, rows.length, `  [${rows.length - 45} more rows; in=["${f}"] with fewer words shows them]`);
+      if (rows.length > 45)
+        rows.splice(
+          45,
+          rows.length,
+          `  [${rows.length - 45} more rows; in=["${f}"] with fewer words shows them]`,
+        );
     } else {
       rows.push(...hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 140)}`));
       if (hs.length > perFile)
@@ -244,14 +248,18 @@ function partsOf(f, lines) {
   if (languageOf(f)) {
     const defs = definitions(f, lines).filter((d) => d.end - d.start > 0 || d.kind !== 'const');
     // A class is given by its methods, so one matching method does not bring the whole class.
-    return defs.filter((d) => d.kind !== 'class' || !defs.some((x) => x !== d && x.start > d.start && x.end <= d.end));
+    return defs.filter(
+      (d) => d.kind !== 'class' || !defs.some((x) => x !== d && x.start > d.start && x.end <= d.end),
+    );
   }
   if (!/\.(md|rst)$/.test(f)) return [];
   const all = headings(lines);
   return all.map((h, i) => ({ ...h, end: (all[i + 1]?.start ?? lines.length) - 1 }));
 }
 const outline = (f, lines, parts) =>
-  parts.map((d) => `  ${d.start + 1}-${d.end + 1} ${languageOf(f) ? signature(lines, d, 110) : d.name}`).join('\n');
+  parts
+    .map((d) => `  ${d.start + 1}-${d.end + 1} ${languageOf(f) ? signature(lines, d, 110) : d.name}`)
+    .join('\n');
 
 /** A file whole when it is short; otherwise the parts that match "about" whole and the rest as one line each. */
 function whole(f, lines, about, budget, seen) {
@@ -268,11 +276,14 @@ function whole(f, lines, about, budget, seen) {
       const d = parts
         .filter((x) => x.start <= i && i <= x.end)
         .sort((x, y) => x.end - x.start - (y.end - y.start))[0];
-      const [from, to] = d && d.end - d.start < 120 ? [d.start, d.end] : [Math.max(0, i - 4), Math.min(last, i + 10)];
+      const [from, to] =
+        d && d.end - d.start < 120 ? [d.start, d.end] : [Math.max(0, i - 4), Math.min(last, i + 10)];
       if (pieces.length && from <= pieces.at(-1).to) pieces.at(-1).to = Math.max(to, pieces.at(-1).to);
       else pieces.push({ from, to });
     }
-    budget.add(`== ${f} (${lines.length} lines; ${pieces.length ? 'the parts that match' : 'nothing matches "about"'})`);
+    budget.add(
+      `== ${f} (${lines.length} lines; ${pieces.length ? 'the parts that match' : 'nothing matches "about"'})`,
+    );
     const left = [];
     for (const { from, to } of pieces) {
       const text = lines.slice(from, to + 1).join('\n');
@@ -281,7 +292,8 @@ function whole(f, lines, about, budget, seen) {
     }
     if (left.length) budget.note(`[also matching, no room: ${cut(left.join(', '), 300)}]`);
     const other = parts.filter((d) => !pieces.some((x) => x.from <= d.end && d.start <= x.to));
-    if (other.length) budget.note(`[other parts]\n${cut(outline(f, lines, other), pieces.length ? 1500 : 3000)}`);
+    if (other.length)
+      budget.note(`[other parts]\n${cut(outline(f, lines, other), pieces.length ? 1500 : 3000)}`);
     return;
   }
   // No hint about what matters: from the top, then what the rest holds.
@@ -307,7 +319,8 @@ async function read(a) {
   const scope = (a.in ?? []).map((p) => inside(top, p).rel || '.');
   const seen = new Map();
   let tracked;
-  const files = async () => (tracked ??= (await git(top, ['ls-files', '-co', '--exclude-standard'])).split('\n'));
+  const files = async () =>
+    (tracked ??= (await git(top, ['ls-files', '-co', '--exclude-standard'])).split('\n'));
   /** The file a caller means: a path from the root, or the end of exactly one path. */
   const locate = async (p) => {
     let rel = p.replace(/\\/g, '/');
@@ -329,17 +342,33 @@ async function read(a) {
     const target = at?.[1] ?? member?.[1] ?? w;
     const file = /\s|[|()^$*?]/.test(target) ? {} : await locate(target);
     if (file.dir) {
-      const under = (await files()).filter((f) => f.startsWith(file.rel.replace(/\/?$/, '/')) || file.rel === '.');
-      part.add(`== ${file.rel}/ ${under.length} files\n${cut(under.join('\n'), Math.min(5000, part.left - 80))}`);
+      const under = (await files()).filter(
+        (f) => f.startsWith(file.rel.replace(/\/?$/, '/')) || file.rel === '.',
+      );
+      part.add(
+        `== ${file.rel}/ ${under.length} files\n${cut(under.join('\n'), Math.min(5000, part.left - 80))}`,
+      );
     } else if (file.rel) {
       const lines = await readLines(top, file.rel);
       if (lines.length > 1 && !lines.at(-1)) lines.pop();
       if (member) {
         const names = member[2].split('.');
         const defs = definitions(file.rel, lines).filter((d) => d.name === names.at(-1));
-        if (!defs.length) part.add(`${file.rel}: no definition of ${member[2]}\n${cut(outline(file.rel, lines, partsOf(file.rel, lines)), 2000)}`);
+        if (!defs.length)
+          part.add(
+            `${file.rel}: no definition of ${member[2]}\n${cut(outline(file.rel, lines, partsOf(file.rel, lines)), 2000)}`,
+          );
         for (const d of defs.slice(0, 3))
-          block(part, seen, file.rel, lines, d.start, d.end, `== ${file.rel}:${d.start + 1}-${d.end + 1} ${d.name}`, 1e9);
+          block(
+            part,
+            seen,
+            file.rel,
+            lines,
+            d.start,
+            d.end,
+            `== ${file.rel}:${d.start + 1}-${d.end + 1} ${d.name}`,
+            1e9,
+          );
       } else if (at) {
         const from = Math.min(Number(at[2]), lines.length) - 1;
         const d = at[3] ? undefined : enclosing(definitions(file.rel, lines), from);
@@ -347,7 +376,8 @@ async function read(a) {
         const to = Math.min(lines.length - 1, at[3] ? Number(at[3]) - 1 : (d?.end ?? from + 25));
         block(part, seen, file.rel, lines, first, to, `== ${file.rel}:${first + 1}-${to + 1}`, 1e9);
       } else whole(file.rel, lines, about, part, seen);
-    } else if (file.like?.length) part.add(`${w}: several files end like this: ${cut(file.like.join(', '), 800)}`);
+    } else if (file.like?.length)
+      part.add(`${w}: several files end like this: ${cut(file.like.join(', '), 800)}`);
     else if (!isText && /\.(pyi?|[mc]?[tj]sx?|md|json|ya?ml|toml|txt|css|html|sql|sh|ps1)$/.test(target))
       part.add(`${target}: no such file in this checkout.`);
     else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(w))

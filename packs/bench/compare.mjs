@@ -275,13 +275,7 @@ add(
   'code',
   'search with two hits (pack should not win)',
   { careful: async () => [await grep('-F', 'TRUSTED_PROVIDER_APPLICABILITY_MISMATCH', '--', 'services')] },
-  [
-    [
-      'code',
-      'read',
-      { dir: checkout, want: ['TRUSTED_PROVIDER_APPLICABILITY_MISMATCH'], in: ['services'] },
-    ],
-  ],
+  [['code', 'read', { dir: checkout, want: ['TRUSTED_PROVIDER_APPLICABILITY_MISMATCH'], in: ['services'] }]],
 );
 for (const [file, mod] of [
   ['services/documents/ats_resume_compatibility.py', 'ats_resume_compatibility'],

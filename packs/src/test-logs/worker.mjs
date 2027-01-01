@@ -1,21 +1,8 @@
 // SPDX-License-Identifier: MIT
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { serve, gh, api, repoName, Budget, PackError, ago } from './pack.mjs';
-import { analyse, condense, generic } from './parse.mjs';
-
-const GATE = /(gate did not succeed|did not all succeed|Require .* to have (passed|succeeded))/i;
-
-/** Newer gh versions refuse to print a log that holds colour codes unless told to; older ones do not know the flag. */
-async function jobLog(repo, id) {
-  const call = `repos/${repo}/actions/jobs/${id}/logs`;
-  try {
-    return await gh(['api', '--allow-escape-sequences', call]);
-  } catch (error) {
-    if (!/unknown flag/.test(error.message)) throw error;
-    return gh(['api', call]);
-  }
-}
+import { serve, api, repoName, Budget, PackError, ago } from './pack.mjs';
+import { failedLogs, render, renderLogs } from './logs.mjs';
 
 async function jobsOfRun(repo, run) {
   const data = await api(`repos/${repo}/actions/runs/${run}/jobs?per_page=100&filter=latest`);
@@ -49,67 +36,6 @@ async function jobsOfPull(repo, pr) {
   return { jobs, notes };
 }
 
-function render(budget, label, raw, { test, full }) {
-  let shown = 0;
-  for (const part of analyse(raw)) {
-    if (part.kind === 'text') {
-      const body = full ? { lines: part.lines.filter((l) => l.trim()), hidden: 0 } : generic(part.lines);
-      budget.add(`${label}${part.step ? `\nstep: ${part.step}` : ''}`);
-      for (const [i, l] of body.lines.entries())
-        if (!budget.add(l)) {
-          budget.note(`[${body.lines.length - i} more lines; raise max or use full=true]`);
-          break;
-        }
-      shown++;
-      continue;
-    }
-    const wanted = part.failures.filter((f) => !test || f.title.includes(test));
-    budget.add(`${label}\n${part.summary || 'pytest'}`);
-    const idOf = (title) => {
-      const name = title
-        .replace(/ \(.*$/, '')
-        .split('.')
-        .at(-1);
-      return part.named.find((n) => n.id.endsWith(name));
-    };
-    // Share the room, so one huge failure cannot push the others out.
-    let remaining = wanted.length;
-    for (const failure of wanted) {
-      const share = Math.max(700, Math.floor((budget.left - 300) / remaining--));
-      const body = full ? { lines: failure.lines, hidden: 0 } : condense(failure.lines);
-      const id = idOf(failure.title);
-      const head = `\nFAILED ${id ? id.id : failure.title}`;
-      if (!budget.add(head)) {
-        budget.note(
-          `[${remaining + 1} more failures: ${wanted
-            .slice(-remaining - 1)
-            .map((f) => f.title)
-            .join('; ')
-            .slice(0, 1200)}]`,
-        );
-        break;
-      }
-      let used = head.length;
-      let printed = 0;
-      for (const l of body.lines) {
-        if (used + l.length > share || !budget.add(l)) break;
-        used += l.length + 1;
-        printed++;
-      }
-      const left = body.lines.length - printed;
-      if (left || body.hidden)
-        budget.note(
-          `[${body.hidden + left} lines left out; test="${failure.title.split('.').at(-1).slice(0, 80)}" full=true shows them]`,
-        );
-      shown++;
-    }
-    const covered = new Set(part.failures.map((f) => idOf(f.title)?.id));
-    for (const n of part.named.filter((n) => !covered.has(n.id) && (!test || n.id.includes(test))))
-      budget.add(`FAILED ${n.id} - ${n.reason.slice(0, 200)}`);
-  }
-  return shown;
-}
-
 async function failures(a) {
   const budget = new Budget(a.max ?? 12000);
   if (a.path) {
@@ -129,27 +55,7 @@ async function failures(a) {
   else throw new PackError('Give one of pr, run, job or path.');
   for (const n of notes) budget.add(n);
   if (!jobs.length) return budget.toString() + '\nNo failed jobs.';
-  const logs = await Promise.all(
-    jobs.slice(0, 12).map(async (job) => {
-      try {
-        return { job, raw: await jobLog(repo, job.id) };
-      } catch (error) {
-        return { job, error: error.message };
-      }
-    }),
-  );
-  // A gate job only repeats that another job failed.
-  const gates = logs.filter(
-    (l) => l.raw && GATE.test(l.raw) && analyse(l.raw).every((p) => p.kind === 'text'),
-  );
-  const real = gates.length < logs.length ? logs.filter((l) => !gates.includes(l)) : logs;
-  for (const { job, raw, error } of real) {
-    const label = `JOB ${job.id}${job.name === 'job' ? '' : ` ${job.name}`}`;
-    if (error) budget.add(`${label}\nlog unavailable: ${error}`);
-    else render(budget, label, raw, a);
-  }
-  if (real !== logs && gates.length)
-    budget.note(`Also red because of the above: ${gates.map((g) => g.job.name).join(', ')}`);
+  renderLogs(budget, await failedLogs(repo, jobs.slice(0, 12)), a);
   if (jobs.length > 12) budget.note(`[${jobs.length - 12} more failed jobs not read]`);
   return budget.toString();
 }

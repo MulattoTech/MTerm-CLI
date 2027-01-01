@@ -271,6 +271,7 @@ See the [security boundary](docs/SECURITY.md),
 - [WEB-001..012 / epic #53](docs/REMOTE_MCP_ROADMAP.md) — implemented staging evidence and remaining issue-level acceptance criteria; a live read does not close the entire remote ledger.
 - [One-command setup and bounded issue workflow](docs/automation/README.md) — preview-first; actual registration/agent calls require explicit flags.
 - [Tool packs for coding agents](docs/ORCA_TOOL_PACKS.md) — optional local packs for test logs, GitHub status, PR review, code and Orca facts; nothing is enabled by default.
+- [Tool router](docs/TOOL_ROUTER.md) — one optional tool that finds and runs every tool an agent's list leaves out, and a rule-based command that names the pack tool for a job.
 
 Do not confuse remote Cloudflare/Web readiness with the existing DCP-001..048 local Codex parity gate.
 

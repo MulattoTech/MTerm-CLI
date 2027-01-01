@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { serve, gh, Budget, PackError, cut, kb } from './pack.mjs';
-import { graphql, split, checks, verdict, verdictLine, pullLine } from './github.mjs';
+import { graphql, split, checks, failedJobs, verdict, verdictLine, pullLine } from './github.mjs';
+import { failedLogs, renderLogs } from './logs.mjs';
 import { parseDiff, rank, testNames, sections } from './diff.mjs';
 
 const CONTEXTS = `statusCheckRollup{state contexts(first:100){totalCount nodes{__typename
@@ -54,6 +55,44 @@ const ISSUE = /accept|criteria|problem|scope|expected|reproduc|requirement|goal|
 const BODY =
   /what|why|change|summary|scope|approach|design|limit|risk|not[ _]run|remaining|gap|follow|breaking|migration/i;
 
+/** Full commit ids cost about 25 tokens each, and the head's own is in the second line. Eight digits still name a commit. */
+const short = (text) => text.replace(/\b([0-9a-f]{8})[0-9a-f]{32}\b/g, '$1');
+
+const WHY = /verdict|block|finding|fail|defect|required|must|fix|issue|concern|problem|risk/i;
+const ABOUT = /^\W*(reviewer|review type|session|dispatch|configured model)\b.*:/i;
+/** What a refusal asks for: its verdict and findings first, not how the review was done. */
+function reasons(body, room) {
+  const parts = sections(short(body.replace(/<!--[\s\S]*?-->/g, '')))
+    .map((s) => ({
+      ...s,
+      text: s.text
+        .split('\n')
+        .filter((l) => l.trim() && !ABOUT.test(l))
+        .join('\n'),
+    }))
+    .filter((s) => s.text);
+  const wanted = parts.filter((s) => WHY.test(s.title));
+  const chosen = wanted.length
+    ? wanted.sort((a, b) => /verdict/i.test(b.title) - /verdict/i.test(a.title))
+    : parts;
+  const whole = chosen.map((s) => (s.title ? `[${s.title}]\n` : '') + s.text).join('\n');
+  return { text: cut(whole, room), left: whole.length > room || chosen.length < parts.length };
+}
+
+/** The failing tests of the head, so that a review needs no second call for them. Never holds the review up for long. */
+async function failing(repo, commit) {
+  const jobs = failedJobs(commit).slice(0, 4);
+  if (!jobs.length) return '';
+  const budget = new Budget(3000);
+  let timer;
+  const late = new Promise((resolve) => (timer = setTimeout(resolve, 15000)));
+  const logs = await Promise.race([failedLogs(repo, jobs), late]);
+  clearTimeout(timer);
+  if (!logs) return 'Logs not read in time: ask the failed-tests tool.';
+  renderLogs(budget, logs, {});
+  return budget.toString();
+}
+
 function trimmed(budget, text, wanted, room) {
   const parts = sections(text);
   const skipped = [];
@@ -78,7 +117,7 @@ function trimmed(budget, text, wanted, room) {
 }
 
 async function bundle(a) {
-  const budget = new Budget(a.max ?? 24000);
+  const budget = new Budget(a.max ?? 20000);
   const diffText = gh(
     [
       'api',
@@ -94,23 +133,33 @@ async function bundle(a) {
     return onlyFiles(budget, parseDiff(raw), a.files, a.from ?? 0);
   }
   const p = await load(a);
-  const [issues, raw] = await Promise.all([linked(a, p), diffText]);
+  const commit = p.commits.nodes[0]?.commit;
+  const [issues, raw, tests] = await Promise.all([linked(a, p), diffText, failing(a.repo, commit)]);
   budget.add(pullLine(p));
   budget.add(
     `${p.headRefName} -> ${p.baseRefName} ${p.baseRefOid.slice(0, 8)}; ${p.changedFiles} files +${p.additions} -${p.deletions}; ${p.commits.totalCount} commits; head ${p.headRefOid}`,
   );
-  budget.add(checks(p.commits.nodes[0]?.commit));
+  budget.add(checks(commit));
+  if (tests) budget.add(`\n## Why checks fail on this head\n${tests}`);
 
   const verdicts = [...p.comments.nodes, ...p.reviews.nodes]
     .map((c) => verdict(c, p.headRefOid))
     .filter(Boolean)
     .sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
   budget.add(`\n## Earlier verdicts (${verdicts.length})`);
+  let partly = 0;
   for (const v of verdicts.slice(0, 6)) {
-    budget.add(`${verdictLine(v)}, comment ${v.id}`);
+    budget.add(`${verdictLine(v)}, ${v.comment ? 'comment' : 'review'} ${v.id}`);
     // A refusal carries the work still to do; an approval only matters for which commit it covers.
-    if (!v.positive) budget.add(cut(v.body.replace(/\n{2,}/g, '\n'), 2500));
+    if (v.positive) continue;
+    const why = reasons(v.body, v.current === false ? 600 : 1800);
+    budget.add(why.text);
+    if (why.left) partly++;
   }
+  if (partly)
+    budget.add(
+      `[${partly} shortened; whole: gh api repos/${a.repo}/issues/comments/ID --jq .body, or pulls/${a.pr}/reviews/ID]`,
+    );
   const other =
     p.comments.nodes.length -
     p.comments.nodes.filter((c) => verdicts.some((v) => v.id === c.databaseId)).length;
@@ -122,17 +171,23 @@ async function bundle(a) {
       budget.add(
         `${t.path}:${t.line ?? '?'}${t.isOutdated ? ' (outdated)' : ''}\n` +
           t.comments.nodes
-            .map((c) => `  ${c.author?.login}: ${cut(c.body.replace(/\s+/g, ' '), 500)}`)
+            .map((c) => `  ${c.author?.login}: ${cut(short(c.body).replace(/\s+/g, ' '), 500)}`)
             .join('\n'),
       );
     if (open.length > 15) budget.note(`[${open.length - 15} more unresolved threads]`);
   }
+  const closes = new Set(p.closingIssuesReferences.nodes.map((i) => i.number));
   for (const i of issues) {
+    // Only mentioned, and done already: its criteria are not this review's.
+    if (i.state === 'CLOSED' && !closes.has(i.number)) {
+      budget.add(`\n[mentions issue #${i.number}, closed: ${i.title}]`);
+      continue;
+    }
     budget.add(`\n## Issue #${i.number} ${i.state.toLowerCase()}: ${i.title}`);
-    trimmed(budget, i.body ?? '', ISSUE, 2500);
+    trimmed(budget, short(i.body ?? ''), ISSUE, 2500);
   }
   budget.add('\n## PR description');
-  trimmed(budget, p.body ?? '', BODY, 2500);
+  trimmed(budget, short(p.body ?? ''), BODY, 1500);
   if (raw instanceof Error) {
     budget.note(
       `\nDiff unavailable from GitHub: ${raw.message} Use git diff ${p.baseRefName}...${p.headRefOid.slice(0, 12)}.`,

@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { analyse, condense } from '../packs/src/test-logs/parse.mjs';
+import { analyse, condense } from '../packs/src/shared/parse.mjs';
 import { definitions, enclosing } from '../packs/src/code/lang.mjs';
 import { parseDiff, rank, testNames } from '../packs/src/pr-review/diff.mjs';
 
@@ -20,7 +20,8 @@ const EXPECTED = {
   review: ['code__impact', 'code__read', 'pr-review__bundle', 'test-logs__failures'],
   'fix-ci': ['code__impact', 'code__read', 'github__read', 'test-logs__failures'],
   lead: ['github__read', 'orca__help'],
-  codex: ['code__impact', 'code__read', 'github__read', 'pr-review__bundle', 'test-logs__failures'],
+  // Short names: Codex cannot call a tool by a name with dashes.
+  codex: ['ci_failures', 'code_impact', 'code_read', 'github_read', 'mterm_find_tool', 'pr_review'],
 };
 
 let built;
@@ -94,7 +95,7 @@ test('each job config starts MTerm with exactly its own tools and no native ones
         assert.equal(errors(), '');
         // The whole list is read by the model on every turn, so its size is part of the contract.
         assert.ok(
-          JSON.stringify(list).length < (job === 'codex' ? 4700 : 4400),
+          JSON.stringify(list).length < (job === 'codex' ? 5200 : 4400),
           `${job} tool list is ${JSON.stringify(list).length} characters`,
         );
       });
@@ -469,7 +470,7 @@ test(
             databaseId: 2,
             author: { login: 'r2' },
             createdAt: '2026-12-30T00:00:00Z',
-            body: `Review NO-GO on ${head}\n\nThe empty list case returns None.`,
+            body: `Review NO-GO on ${head}\n\nReviewer: session 12\nThe empty list case returns None since ${'d'.repeat(40)}.`,
           },
         ],
       },
@@ -512,8 +513,12 @@ test(
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
     await fs.writeFile(path.join(bin, 'pr.diff'), DIFF);
     await fs.writeFile(
+      path.join(bin, 'job.log'),
+      '##[group]Run npm test\n##[endgroup]\nnot ok 3 sums an empty list\n##[error]Process completed with exit code 1.\n',
+    );
+    await fs.writeFile(
       path.join(bin, 'gh'),
-      `#!/bin/sh\ncase "$2" in graphql) cat '${bin}/graphql.json';; *) cat '${bin}/pr.diff';; esac\n`,
+      `#!/bin/sh\ncase "$*" in *graphql*) cat '${bin}/graphql.json';; *jobs/77/logs*) cat '${bin}/job.log';; *) cat '${bin}/pr.diff';; esac\n`,
       { mode: 0o755 },
     );
     const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
@@ -531,7 +536,8 @@ test(
       'unit (job 77)',
       'NO-GO by r2',
       '(current head)',
-      'The empty list case returns None.',
+      'The empty list case returns None since dddddddd.',
+      'not ok 3 sums an empty list',
       'GO by r1',
       '(OLD HEAD)',
       'src/a.py:2',
@@ -544,7 +550,11 @@ test(
       'package-lock.json (generated)',
     ])
       assert.ok(review.includes(part), part);
-    assert.ok(!review.includes('boilerplate') && !review.includes('very long evidence'));
+    assert.ok(
+      !review.includes('session 12') &&
+        !review.includes('boilerplate') &&
+        !review.includes('very long evidence'),
+    );
     assert.match(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5', 'files=tests/test_a.py'),
       /def test_new\(\):\n {4}assert True/,

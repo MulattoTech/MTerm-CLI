@@ -28,9 +28,9 @@ const sha = (data) => createHash('sha256').update(data).digest('hex');
 const commit = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
 const SHARED = {
-  'test-logs': ['pack.mjs'],
+  'test-logs': ['pack.mjs', 'logs.mjs', 'parse.mjs'],
   github: ['pack.mjs', 'github.mjs'],
-  'pr-review': ['pack.mjs', 'github.mjs'],
+  'pr-review': ['pack.mjs', 'github.mjs', 'logs.mjs', 'parse.mjs'],
   code: ['pack.mjs'],
   orca: ['pack.mjs'],
 };
@@ -125,6 +125,8 @@ for (const [job, all] of Object.entries(JOBS)) {
   if (!packs.length) continue;
   const args = [cli, 'mcp', '--stdio', '--packs-only', '--root', out, '--pack-registry', registryPath];
   args.push('--allow-exec', ...packs.flatMap((p) => ['--allow-pack', p]));
+  // Codex's code mode turns dashes in tool names into underscores; the router's short names have none.
+  if (job === 'codex') args.push('--router');
   // alwaysLoad: Claude Code otherwise lists only the names, and the agent spends a turn on ToolSearch first.
   const server = { command: process.execPath, args, alwaysLoad: true };
   fs.writeFileSync(

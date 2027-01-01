@@ -18,16 +18,27 @@ export const split = (repo) => {
 const BAD = new Set(['FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE', 'ACTION_REQUIRED', 'ERROR']);
 const GOOD = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 
-/** "11 ok, 1 failed: Python / unit (job 162…)". Failures and required pending checks are always named. */
-export function checks(commit) {
-  const rollup = commit?.statusCheckRollup;
-  if (!rollup) return 'checks: none';
+/** The newest result of each check, by name. */
+function latestChecks(commit) {
   const latest = new Map();
-  for (const c of rollup.contexts.nodes) {
+  for (const c of commit?.statusCheckRollup?.contexts.nodes ?? []) {
     const name = c.name ?? c.context;
     const old = latest.get(name);
     if (!old || (c.databaseId ?? 0) >= (old.databaseId ?? 0)) latest.set(name, c);
   }
+  return latest;
+}
+/** Failed checks that are Actions jobs, whose logs can be read. */
+export const failedJobs = (commit) =>
+  [...latestChecks(commit)]
+    .filter(([, c]) => c.databaseId && ['FAILURE', 'TIMED_OUT'].includes(c.conclusion))
+    .map(([name, c]) => ({ id: c.databaseId, name }));
+
+/** "11 ok, 1 failed: Python / unit (job 162…)". Failures and required pending checks are always named. */
+export function checks(commit) {
+  const rollup = commit?.statusCheckRollup;
+  if (!rollup) return 'checks: none';
+  const latest = latestChecks(commit);
   const failed = [];
   const waiting = [];
   let ok = 0;
@@ -74,6 +85,7 @@ export function verdict(item, head) {
     by: item.author?.login ?? 'unknown',
     at: item.createdAt ?? item.submittedAt,
     id: item.databaseId,
+    comment: item.createdAt !== undefined,
     body: item.body ?? '',
   };
 }

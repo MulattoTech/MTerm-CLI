@@ -29,14 +29,14 @@ That writes the pinned packs, a registry, a shell launcher, and one client file 
 | `review` | pr-review, code, test-logs         | 4     |
 | `fix-ci` | test-logs, github, code            | 4     |
 | `lead`   | orca, github                       | 2     |
-| `codex`  | code, pr-review, test-logs, github | 5     |
+| `codex`  | code, pr-review, test-logs, github | 6     |
 
 ```text
 claude --strict-mcp-config --mcp-config ABS_DIR/clients/review.mcp.json --allowedTools mcp__mterm
 ABS_DIR/mterm-pack pr-review bundle repo=OWNER/REPO pr=12
 ```
 
-For a Codex worker, add `clients/review.codex.toml` to the worker's own config. For your own Codex, copy `clients/codex.codex.toml` to `mterm.config.toml` in the Codex home folder and start it with `codex -p mterm`: Codex lays that profile over the normal settings, so plain `codex` stays as it was. Deleting the file undoes it. Checked with Codex CLI 0.180.0 and a stand-in model: listed with the profile, absent without it, and a call comes back in full access and in its sandbox. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
+For a Codex worker, add `clients/review.codex.toml` to the worker's own config. For your own Codex, copy `clients/codex.codex.toml` to `mterm.config.toml` in the Codex home folder and start it with `codex -p mterm`: Codex lays that profile over the normal settings, so plain `codex` stays as it was. Deleting the file undoes it. This file starts the host with `--router` ([tool router](TOOL_ROUTER.md)), because Codex cannot call a tool by a name with dashes: here the tools are `code_read`, `code_impact`, `github_read`, `pr_review`, `ci_failures` and the finder. Checked with Codex CLI 0.180.0 and a stand-in model: listed with the profile, absent without it, and a call comes back in full access and in its sandbox. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
 
 `--packs-only` starts an MCP host that lists only the allowed packs' tools and answers in plain text. It cannot be combined with the native tool options. `mterm-cli packs call` runs one tool from a shell with the same pins and approval as the host.
 

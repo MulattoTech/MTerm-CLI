@@ -10,7 +10,8 @@ const files = [];
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
     if (e.isDirectory()) walk(p);
-    else if (e.name.endsWith('.jsonl') && fs.statSync(p).mtimeMs > cut && fs.statSync(p).size < 2e7) files.push(p);
+    else if (e.name.endsWith('.jsonl') && fs.statSync(p).mtimeMs > cut && fs.statSync(p).size < 2e7)
+      files.push(p);
   }
 })(root);
 const re = new RegExp(pattern, 'i');
@@ -35,4 +36,5 @@ for (const f of files.sort(() => 0.5 - Math.random()).slice(0, 220)) {
     }
   }
 }
-for (const [n, a] of rows.sort(() => 0.5 - Math.random()).slice(0, Number(count))) console.log(n, a.replace(/\s+/g, ' ').slice(0, 420), '\n');
+for (const [n, a] of rows.sort(() => 0.5 - Math.random()).slice(0, Number(count)))
+  console.log(n, a.replace(/\s+/g, ' ').slice(0, 420), '\n');

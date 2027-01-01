@@ -6,6 +6,7 @@ const CONTEXTS = `statusCheckRollup{state contexts(first:100){totalCount nodes{_
  ... on CheckRun{name conclusion status databaseId} ... on StatusContext{context state}}}}`;
 const PULL = `number title state isDraft mergeable mergeStateStatus reviewDecision headRefOid updatedAt
  autoMergeRequest{enabledAt} labels(first:10){nodes{name}}
+ timelineItems(itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT],last:1){nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
  reviewThreads(first:50){totalCount nodes{isResolved}}
  commits(last:1){nodes{commit{${CONTEXTS}}}}
  comments(last:15){nodes{databaseId author{login} createdAt body}}
@@ -55,6 +56,11 @@ async function status(a) {
       const e = queue.get(p.number);
       lines.push('  ' + checks(p.commits.nodes[0]?.commit));
       if (e) lines.push('  queue ' + checks(e.headCommit));
+      const dropped = p.timelineItems.nodes[0];
+      if (dropped && !e && p.state === 'OPEN')
+        lines.push(
+          `  left the merge queue ${ago(dropped.createdAt)} ago: ${dropped.reason ?? 'no reason given'}`,
+        );
       const v = newestVerdict(p);
       lines.push(`  review: ${v ? verdictLine(v) : 'no verdict found'}`);
       const open = p.reviewThreads.nodes.filter((t) => !t.isResolved).length;

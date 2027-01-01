@@ -44,7 +44,7 @@ export function checks(commit) {
     `checks: ${ok} ok`,
     failed.length && `${failed.length} FAILED: ${failed.join(', ')}`,
     waiting.length &&
-      `${waiting.length} waiting: ${waiting.slice(0, 4).join(', ')}${waiting.length > 4 ? ', …' : ''}`,
+      `${waiting.length} waiting: ${waiting.slice(0, 2).join(', ')}${waiting.length > 2 ? ', …' : ''}`,
     cancelled && `${cancelled} cancelled`,
     more > 0 && `${more} not read`,
   ]
@@ -90,7 +90,7 @@ export const pullLine = (p, queue) => {
     p.reviewDecision && p.reviewDecision.toLowerCase(),
     q && `queue #${q.position} ${q.state.toLowerCase()}`,
     p.autoMergeRequest && 'auto-merge on',
-    p.labels?.nodes.length && `[${p.labels.nodes.map((l) => l.name).join(', ')}]`,
+    p.labels?.nodes.length && `[${cut(p.labels.nodes.map((l) => cut(l.name, 28)).join(', '), 90)}]`,
     `head ${p.headRefOid.slice(0, 8)}`,
     cut(p.title, 90),
   ]

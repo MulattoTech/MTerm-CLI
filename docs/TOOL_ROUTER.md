@@ -52,7 +52,7 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 
 - A job "needed" a pack when its chat ran commands that the pack replaces: CI log downloads for `test-logs`, `gh pr view`, `gh pr diff` or the pulls API for `pr-review`. Most of those 2,869 `pr-review` chats only looked at a pull request while building something, which the rule does not try to catch.
 - The first version named `pr-review` for 50 of the 267 later jobs and was right for 24. Most of the others were reviews of a candidate that existed only on the computer, or reviews told to stay away from GitHub, where the pack doesn't fit. Three were jobs that publish or repair a pull request. The rules now look at the job's opening only, and stay silent for all of these.
-- The 689 other jobs are Claude and Antigravity chats from 12 to 31 December that neither tuning nor an earlier score had read. The first version was right for 28 of 43 `pr-review` and 5 of 8 `test-logs` names there.
+- The 689 other jobs are Claude and Antigravity chats from 12 to 31 December that neither tuning nor an earlier score had read. The first version was right for 29 of 43 `pr-review` and 5 of 8 `test-logs` names there.
 - The rules speak for few jobs on purpose. They found 7% of the jobs that looked at a pull request in those 689 and 5 of the 23 that read CI logs.
 - There is no rule for the `orca` pack. Whether an agent looks up Orca commands could not be told from its job, and the pack is always listed.
 - No agent has used the finder in a real job yet, and no tokens per finished job have been measured.

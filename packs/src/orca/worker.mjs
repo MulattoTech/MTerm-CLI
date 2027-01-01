@@ -4,9 +4,10 @@
 import fs from 'node:fs/promises';
 import { serve, Budget, PackError, cut } from './pack.mjs';
 import { installedVersion, searchCorpus } from './corpus.mjs';
-import { Weights, named, passage, terms } from './match.mjs';
+import { Weights, fit, passage, terms } from './match.mjs';
 
-const LEAST = 0.7; // below this share of the question's weight an answer would be a guess
+const LEAST = 0.7; // below this share of the question's weight a passage would be a guess
+const SURE = 0.95; // share of the question that a single answer has to account for
 
 const read = async (name) => JSON.parse(await fs.readFile(new URL(name, import.meta.url), 'utf8'));
 async function versionLine(index) {
@@ -68,102 +69,92 @@ async function help(a) {
     ...guide.map((g) => `${g.t} ${g.x}`),
     ...commands.map((c) => `${c.u} ${c.s} ${(c.n ?? []).join(' ')}`),
   ]);
-  let top = 0;
-  let near = [];
-  const shownNames = new Set();
-  if (!answered) {
-    const from = (items, order, rate, show) => items.map((item) => ({ item, order, show, ...rate(item) }));
-    const every = [
-      ...from(
-        recipes,
-        0,
-        (r) => weights.rate(query, `${r.id} ${r.title} ${r.for}`, r.text),
-        (r) => `${r.title}\n${r.text}\n  source: ${r.src}`,
-      ),
-      ...from(
-        cards.topics,
-        1,
-        (t) => weights.rate(query, t.id, t.summary),
-        (t) => `Checked fact (${t.id}): ${t.summary}\n  source: ${t.refs.join(', ')}`,
-      ),
-      ...from(
-        commands,
-        2,
-        (c) => {
-          const r = weights.rate(query, `${c.c} ${c.s}`, `${c.u} ${(c.n ?? []).join(' ')}`);
-          return { ...r, bonus: 0.25 * named(query, c.c) };
-        },
-        (c) => c,
-      ),
-      ...from(
-        guide,
-        3,
-        (g) => {
-          const p = passage(`${g.x}`, query, weights, a.full ? 2500 : 900);
-          return { share: p.share, points: p.points * 0.6, text: p.text };
-        },
-        (g, r) => `${r.text}\n  source: orchestration guide, "${g.t}"`,
-      ),
-    ];
-    // Recipes and checked facts are short and exact, so a guide passage must cover clearly more to come first.
-    const rank = (r) => r.share + (r.bonus ?? 0) - 0.06 * r.order;
-    const ranked = every
-      .filter((r) => r.share >= LEAST && r.points >= 3)
-      .sort((x, y) => rank(y) - rank(x) || y.points - x.points);
-    top = ranked[0]?.share ?? 0;
-    near = every
-      .filter((r) => r.item.c && r.share >= 0.4)
-      .sort((x, y) => rank(y) - rank(x))
-      .slice(0, 5)
-      .map((r) => r.item);
-    const shown = new Set();
-    for (const r of ranked) {
-      // One answer, plus one of another kind when it covers the question just as well.
-      if (shown.size >= (a.full ? 4 : 2) || r.share < top - 0.05 || (!a.full && shown.has(r.order))) continue;
-      shown.add(a.full ? r : r.order);
-      const out = r.show(r.item, r);
-      if (r.item.c) shownNames.add(r.item.c);
-      if (typeof out === 'string') budget.add(out);
-      else addCommand(budget, out, 2, false, query, weights);
-    }
-    answered = shown.size > 0;
-  }
+  if (answered) return budget.toString();
+
+  // A wrong command costs more than a second look, so one answer is given only when it stands out.
+  const hits = [
+    ...recipes.map((r) => {
+      const title = weights.rate(query, `${r.title.replace(/^\w+: /, '')} ${r.for}`);
+      return {
+        recipe: true,
+        cover: title.share,
+        score: title.share + 0.1 * weights.rate(query, r.text).share,
+        text: `${r.title}\n${r.text}\n  source: ${r.src}`,
+      };
+    }),
+    ...cards.topics.map((t) => {
+      const r = weights.rate(query, `${t.id} ${t.summary}`);
+      return {
+        cover: r.share,
+        score: r.share,
+        text: `Checked fact (${t.id}): ${t.summary}\n  source: ${t.refs.join(', ')}`,
+      };
+    }),
+    ...commands.map((c) => ({ ...fit(weights, query, c), command: c })),
+  ].sort((x, y) => y.score - x.score);
+  // A job recipe holds the command and its rules, so it wins over the bare command it is about.
+  const recipe = hits.find((h) => h.recipe && h.cover >= SURE && h.score >= hits[0].score - 0.2);
+  const first = recipe ?? hits[0];
+  const second = hits.find((h) => h !== first);
+  // A second recipe, or a fitting command that the recipe does not use, means the question may be about something else.
+  const rival =
+    recipe &&
+    hits.find((h) =>
+      h.recipe
+        ? h !== recipe && h.cover >= SURE
+        : h.command && h.cover >= LEAST && !recipe.text.includes(`orca ${h.command.c} `),
+    );
+  const sure =
+    query.length > 1 &&
+    first.cover >= SURE &&
+    (!first.command || first.spelled === 1) &&
+    ((recipe && !rival) || first.score - second.score >= 0.1 || (query.length > 2 && first.score >= 1.3));
+  const passages = guide
+    .map((g) => ({ ...passage(g.x, query, weights, a.full ? 2500 : 900), title: g.t }))
+    .filter((p) => p.share >= (a.full ? LEAST : 0.85))
+    .sort((x, y) => y.share - x.share || x.text.length - y.text.length)
+    .map((p) => `${p.text}\n  source: orchestration guide, "${p.title}"`);
 
   let corpusNote = '';
-  if (!exact.length && !children.length && (top < 0.85 || a.full) && index.corpus) {
+  if (!sure && index.corpus && (a.full || !passages.length)) {
     const found = await searchCorpus(index.corpus, query, weights, {
       limit: a.full ? 3 : 1,
       chars: a.full ? 2000 : 900,
-      least: a.full ? LEAST : Math.max(LEAST, Math.min(1, top + 0.1)),
+      least: a.full ? LEAST : 0.85,
       code: a.full,
     });
     if (found.problem) corpusNote = ` (${found.problem})`;
     else {
       corpusNote = ` or the ${found.total} corpus sections`;
-      for (const h of found.hits) {
-        const name = /\/([a-z_]+(?:__?[a-z_-]+)*)\.txt$/
-          .exec(h.source.split(':')[0])?.[1]
-          .replaceAll('__', ' ');
-        const known = h.kind === 'cli' && commands.find((c) => c.c === name);
-        answered = true;
-        if (known) {
-          if (shownNames.has(known.c)) continue;
-          shownNames.add(known.c);
-          addCommand(budget, known, a.full ? 99 : 3, a.full, query, weights);
-          continue;
-        }
-        budget.add(
+      // Captured help is what the command list below already comes from.
+      for (const h of found.hits.filter((h) => h.kind !== 'cli'))
+        passages.push(
           `${h.title}:\n${h.text}\n  source: ${h.source}${h.kind === 'web' ? ', may differ from the installed build' : ''}`,
         );
-      }
     }
   }
-  // The words of a question can point at the wrong command, so name the runners-up.
-  const others = near.filter((c) => !shownNames.has(c.c)).slice(0, 3);
-  if (answered && others.length)
-    budget.add(`Not it? ${others.map((c) => `orca ${c.c}: ${cut(c.s, 70)}`).join(' | ')}`);
-  if (!answered)
-    return `${version}\nNo good match for "${cut(a.q, 80)}" in the built-in facts${corpusNote}. Not guessing.${near.length ? ` Nearest commands, not an answer: ${near.map((c) => c.c).join(', ')}.` : ''} Jobs I have: ${recipes.map((r) => r.id).join(', ')}. Or give a command, such as "orchestration worker-start".`;
+  if (sure) {
+    if (first.command) addCommand(budget, first.command, 2, a.full, query, weights);
+    else budget.add(first.text);
+  }
+  const near = hits.filter((h) => h !== (sure ? first : undefined) && h.cover >= 0.3 && h.score >= 0.45);
+  if (!sure && !near.length && !passages.length)
+    return `${version}\nNo good match for "${cut(a.q, 80)}" in the built-in facts${corpusNote}. Not guessing. Jobs I have: ${recipes.map((r) => r.id).join(', ')}. Or give a command, such as "orchestration worker-start".`;
+  if (!sure) budget.add('No sure match. The closest, to check before use:');
+  for (const text of passages.slice(0, a.full ? 3 : sure ? 0 : 1)) budget.add(text);
+  const line = (h) => (h.command ? `orca ${h.command.c}: ${cut(h.command.s, 90)}` : h.text.split('\n')[0]);
+  if (sure) {
+    if (near.length) budget.add(`Not it? ${near.slice(0, 3).map(line).join(' | ')}`);
+  } else
+    for (const [i, h] of near.slice(0, 7).entries())
+      // The likeliest ones come ready to use, which saves asking again.
+      budget.add(
+        i < 3 && h.command
+          ? `${cut(h.command.u, 260)}\n  ${cut(h.command.s, 120)}`
+          : i < 2
+            ? h.text
+            : line(h),
+      );
   return budget.toString();
 }
 

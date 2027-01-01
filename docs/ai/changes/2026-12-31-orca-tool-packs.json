@@ -18,6 +18,7 @@
     "docs/ORCA_TOOL_PACKS.md",
     "docs/ai/changes/2026-12-31-orca-tool-packs.json",
     "docs/roadmap/review.json",
+    "packs/bench/check-clients.mjs",
     "packs/bench/compare.mjs",
     "packs/bench/count-tokens.py",
     "packs/bench/direct.mjs",
@@ -25,7 +26,6 @@
     "packs/bench/mine-sum.mjs",
     "packs/bench/orca-compare.mjs",
     "packs/bench/orca-eval.mjs",
-    "packs/bench/orca-questions-held.json",
     "packs/bench/orca-questions.json",
     "packs/bench/project.mjs",
     "packs/bench/sample-commands.mjs",
@@ -126,7 +126,7 @@
   "limitations": [
     "Output sizes only. No claim of savings, speed or quality in real agent runs.",
     "Windows: pack workers were run on Windows directly; the MTerm host with these packs was run on Linux only until hosted checks report.",
-    "Reading every changed line of a very large pull request, a file outline against a careful grep, and single-field GitHub questions do not save 20 percent.",
+    "Reading every changed line of a very large pull request and single-field GitHub questions do not save 20 percent.",
     "Built-in Orca facts were checked on Orca 1.4.328; the pack warns when the installed version differs.",
     "DeepSeek Harness accepts the generated patch file in its configuration check; it was not started with it. Other clients are not tested."
   ],

@@ -206,108 +206,6 @@ async function search(a) {
   return budget.toString();
 }
 
-const firstDoc = (lines) => {
-  for (const l of lines.slice(0, 12)) {
-    const m = /^(?:"""|'''|\/\*\*?|\/\/|#(?!!))\s*(.+?)\s*(?:"""|'''|\*\/)?$/.exec(l.trim());
-    if (m && !/SPDX|eslint|copyright|coding[:=]|^-\*-/i.test(m[1])) return cut(m[1], 90);
-  }
-  return '';
-};
-
-/** A file: its definitions with line ranges. A folder: what is in it, one line per file. */
-async function outline(a) {
-  const top = await root(a.dir);
-  const { full, rel } = inside(top, a.path ?? '.');
-  const stat = await fs.stat(full).catch(() => undefined);
-  if (!stat) throw new PackError(`${a.path} does not exist in this checkout.`);
-  const budget = new Budget(a.max ?? 9000);
-  if (stat.isFile()) {
-    const lines = await readLines(top, rel);
-    const defs = definitions(rel, lines);
-    budget.add(`${rel}, ${lines.length} lines`);
-    if (!defs.length) {
-      const heads = lines.flatMap((l, i) => (/^#{1,4} /.test(l) ? [`${i + 1}: ${cut(l, 120)}`] : []));
-      for (const h of heads) if (!budget.add(h)) break;
-      if (!heads.length) budget.add('No definitions found; read the file directly.');
-      return budget.toString();
-    }
-    const parent = (d) =>
-      enclosing(
-        defs.filter((x) => x !== d && x.start < d.start),
-        d.start,
-      );
-    let left = 0;
-    const small = [];
-    for (const d of defs) {
-      const up = parent(d);
-      // Functions nested in functions are detail; methods of a class are structure.
-      if (up && up.kind !== 'class') continue;
-      if (d.kind === 'const' && d.end - d.start < 3) {
-        small.push(`${d.name} ${d.start + 1}`);
-        continue;
-      }
-      if (!budget.add(`${d.start + 1}-${d.end + 1} ${up ? '  ' : ''}${signature(lines, d, 130)}`)) left++;
-    }
-    if (small.length) budget.add(`constants: ${cut(small.join(', '), 900)}`);
-    if (left) budget.note(`[${left} more definitions; raise max]`);
-    return budget.toString();
-  }
-  const list = (await git(top, ['ls-files', '-co', '--exclude-standard', '--', rel || '.']))
-    .split('\n')
-    .filter(Boolean);
-  const prefix = rel ? rel + '/' : '';
-  const direct = list.filter((f) => !f.slice(prefix.length).includes('/'));
-  const dirs = new Map();
-  for (const f of list) {
-    const rest = f.slice(prefix.length);
-    if (!rest.includes('/')) continue;
-    const d = rest.split('/')[0];
-    const e = dirs.get(d) ?? { n: 0, code: 0, subs: new Map() };
-    e.n++;
-    if (languageOf(f)) e.code++;
-    const sub = rest.split('/')[1];
-    if (rest.split('/').length > 2) e.subs.set(sub, (e.subs.get(sub) ?? 0) + 1);
-    dirs.set(d, e);
-  }
-  budget.add(`${rel || '.'}: ${list.length} files`);
-  for (const [d, e] of [...dirs].sort((x, y) => y[1].code - x[1].code)) {
-    const subs = [...e.subs]
-      .sort((x, y) => y[1] - x[1])
-      .slice(0, 8)
-      .map(([s, n]) => `${s} ${n}`);
-    budget.add(
-      `${d}/ ${e.n} files${e.code !== e.n ? `, ${e.code} code` : ''}${subs.length ? `: ${subs.join(', ')}` : ''}`,
-    );
-  }
-  const code = direct.filter((f) => languageOf(f));
-  const other = direct.filter((f) => !languageOf(f));
-  const rows = await Promise.all(
-    code.slice(0, 120).map(async (f) => {
-      const lines = await readLines(top, f).catch(() => []);
-      const names = definitions(f, lines)
-        .filter((d) => d.indent === 0 && d.kind !== 'const' && !d.name.startsWith('_'))
-        .map((d) => d.name);
-      const doc = firstDoc(lines);
-      return `${f.slice(prefix.length)} ${lines.length}L ${doc ? doc + ' ' : ''}${names.length ? `{${names.slice(0, 7).join(', ')}${names.length > 7 ? `, +${names.length - 7}` : ''}}` : ''}`.trimEnd();
-    }),
-  );
-  for (const [i, r] of rows.entries())
-    if (!budget.add(r)) {
-      budget.note(
-        `[${code.length - i} more code files: ${cut(
-          code
-            .slice(i)
-            .map((f) => f.slice(prefix.length))
-            .join(', '),
-          1500,
-        )}]`,
-      );
-      break;
-    }
-  if (other.length) budget.add(`other: ${cut(other.map((f) => f.slice(prefix.length)).join(', '), 600)}`);
-  return budget.toString();
-}
-
 /** What a change to these files can reach: importers one and two steps away, and the tests to run. */
 async function impact(a) {
   const top = await root(a.dir);
@@ -429,4 +327,4 @@ async function impact(a) {
   return budget.toString();
 }
 
-await serve({ symbol, search, outline, impact });
+await serve({ symbol, search, impact });

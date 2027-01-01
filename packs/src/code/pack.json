@@ -131,52 +131,6 @@
       "timeoutMs": 20000
     },
     {
-      "name": "outline",
-      "description": "Map a file (definitions with line ranges) or a folder (what each file holds) before reading it.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "dir": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
-          },
-          "path": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          },
-          "max": {
-            "type": "integer",
-            "minimum": 500,
-            "maximum": 40000
-          }
-        },
-        "required": [
-          "dir"
-        ],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 4096
-            },
-            "maxItems": 64
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "additionalProperties": false
-      },
-      "timeoutMs": 20000
-    },
-    {
       "name": "impact",
       "description": "What a change can break: importers and the tests to run, for given files or for your branch against base (default origin/main).",
       "inputSchema": {

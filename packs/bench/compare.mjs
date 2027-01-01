@@ -267,28 +267,6 @@ const sym = (name, file, a, b, packArgs = {}) =>
   );
 const SYMBOLS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'symbols.json'), 'utf8'));
 for (const s of SYMBOLS) sym(s.name, s.file, s.from, s.to, { lines: s.to - s.from + 1 });
-for (const file of [
-  'services/matching/engine.py',
-  'apps/web/src/jobs-filters.tsx',
-  'services/documents/ats_compatibility_registry.py',
-  'workers/tasks.py',
-])
-  add(
-    'code',
-    `outline ${file}`,
-    {
-      careful: async () => [
-        await grep(
-          '-E',
-          '^\\s*(async )?(def|class) |^(export )?(default )?(async )?(function|const|class|interface|type) ',
-          '--',
-          file,
-        ),
-      ],
-      plain: async () => [await lines(file, 1, 600)],
-    },
-    [['code', 'outline', { dir: checkout, path: file }]],
-  );
 for (const q of ['CI / required', 'merge_group', 'FILESYSTEM_TIMEOUT_SECONDS', 'SOURCE_TIME_LIMIT'])
   add('code', `search ${q}`, { careful: async () => [await grep('-F', q)] }, [
     ['code', 'search', { dir: checkout, query: q }],

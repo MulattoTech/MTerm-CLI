@@ -16,30 +16,9 @@ const exec = promisify(execFile);
 const repo = path.resolve(import.meta.dirname, '..');
 const cli = path.join(repo, 'bin', 'mterm-cli.js');
 const EXPECTED = {
-  build: [
-    'code__impact',
-    'code__outline',
-    'code__search',
-    'code__symbol',
-    'orca__help',
-    'test-logs__failures',
-  ],
-  review: [
-    'code__impact',
-    'code__outline',
-    'code__search',
-    'code__symbol',
-    'pr-review__bundle',
-    'test-logs__failures',
-  ],
-  'fix-ci': [
-    'code__impact',
-    'code__outline',
-    'code__search',
-    'code__symbol',
-    'github__status',
-    'test-logs__failures',
-  ],
+  build: ['code__impact', 'code__search', 'code__symbol', 'orca__help', 'test-logs__failures'],
+  review: ['code__impact', 'code__search', 'code__symbol', 'pr-review__bundle', 'test-logs__failures'],
+  'fix-ci': ['code__impact', 'code__search', 'code__symbol', 'github__status', 'test-logs__failures'],
   lead: ['github__status', 'orca__help'],
 };
 
@@ -114,7 +93,7 @@ test('each job config starts MTerm with exactly its own tools and no native ones
         assert.equal(errors(), '');
         // The whole list is read by the model on every turn, so its size is part of the contract.
         assert.ok(
-          JSON.stringify(list).length < 5200,
+          JSON.stringify(list).length < 4400,
           `${job} tool list is ${JSON.stringify(list).length} characters`,
         );
       });
@@ -340,7 +319,6 @@ test('code answers from the working tree, including files not added yet', async 
     const impact = await call(dir, 'code', 'impact', `dir=${work}`, 'files=pkg/core.py');
     assert.match(impact, /imported by 2 source, 1 test files/);
     assert.match(impact, /tests to run first \(1\):\n {2}tests\/test_core\.py/);
-    assert.match(await call(dir, 'code', 'outline', `dir=${work}`, 'path=pkg'), /api\.py 5L \{serve\}/);
     assert.match(await call(dir, 'code', 'search', `dir=${work}`, 'query=nothing here'), /^No match/);
     const byPattern = await call(
       dir,
@@ -348,7 +326,10 @@ test('code answers from the working tree, including files not added yet', async 
     );
     assert.match(byPattern, /pkg\/core\.py/);
     assert.match(byPattern, /pkg\/fresh\.py/);
-    assert.match(await call(dir, 'code', 'outline', `dir=${work}`, 'path=../..'), /^ERROR: path is outside/);
+    assert.match(
+      await call(dir, 'code', 'search', `dir=${work}`, 'query=x', 'path=../..'),
+      /^ERROR: path is outside/,
+    );
   } finally {
     await fs.rm(work, { recursive: true, force: true });
   }
@@ -544,6 +525,8 @@ test('orca answers a job, a command and an unknown question without running Orca
   assert.match(group, /orca automations create: /);
   assert.match(unknown, /No good match for "xyzzy frobnicate".*Not guessing/);
   assert.match(question, /release_unknown/);
+  // Two jobs fit, so neither is presented as the answer.
+  assert.match(await call(dir, 'orca', 'help', 'q=how do i answer a worker'), /No sure match/);
   assert.match(before, /worker-start .*[^]*worker-release/);
   for (const text of [job, command, question]) assert.match(text, /source: /);
   for (const text of [job, command, group, unknown, question, before]) assert.match(text, /Orca 1\.4\.328/);

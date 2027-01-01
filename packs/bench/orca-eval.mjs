@@ -11,7 +11,7 @@ for (const file of process.argv.slice(3)) {
       const body = text.slice(text.indexOf('\n') + 1);
       const fits = want !== null && new RegExp(want).test(body);
       const silent = body.startsWith('No good match');
-      const choice = body.startsWith('Not sure');
+      const choice = body.startsWith('No sure match');
       // The answer itself ends where the runners-up begin.
       const lead = body.split('\nNot it?')[0];
       if (silent) return [want === null ? 'right' : 'silent', q, text];

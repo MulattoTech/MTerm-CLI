@@ -69,7 +69,8 @@ Read from saved chats of one computer and, for Claude Code, from a local stand-i
 
 - The Codex review ignored the pack, so its difference is chance. Both Codex reviews missed the newest verdict, which the pack shows.
 - Codex downloaded the whole CI log before it called the pack.
-- Not measured: a job that carries the `packs route` line, DeepSeek with the router, and the larger server behind the finder.
+- A ninth chat ran the Codex review again with the `packs route` line in its job. It started with the pack, called `test-logs` too, and got 12 of 12 with the newest verdict, in 49 seconds and with 336k input tokens, 8% more than without the router.
+- Not measured: DeepSeek with the router, and the larger server behind the finder.
 
 To repeat: `packs/bench/route-eval.mjs` and `packs/bench/finder-eval.mjs`. Past job texts stay on the computer they came from.
 

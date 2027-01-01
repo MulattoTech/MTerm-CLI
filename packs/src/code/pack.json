@@ -1,0 +1,236 @@
+{
+  "id": "code",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "symbol",
+      "description": "Find a function, class or constant by name: its source and who uses it, grouped by caller. dir is your checkout.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "body": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000
+          },
+          "uses": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 40000
+          }
+        },
+        "required": [
+          "dir",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "search",
+      "description": "Search text in a checkout (tracked and new files), grouped by file, source first, data files only counted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "regex": {
+            "type": "boolean"
+          },
+          "ignoreCase": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "perFile": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 40000
+          }
+        },
+        "required": [
+          "dir",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "outline",
+      "description": "Map a file (definitions with line ranges) or a folder (what each file holds) before reading it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 40000
+          }
+        },
+        "required": [
+          "dir"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "impact",
+      "description": "What a change can break: importers and the tests to run, for given files or for your branch against base (default origin/main).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "base": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 40000
+          }
+        },
+        "required": [
+          "dir"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "timeoutMs": 25000
+    }
+  ]
+}

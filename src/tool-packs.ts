@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2026-12-31-orca-tool-packs; call one approved pack tool from a shell.
 // Modified: 2026-11-08-aug011-update-check; retain immutable verified payload snapshots and expose a read-only registry version.
 // Modified: 2026-11-08-aug003-registry-persistence; preserve commit and lock-cleanup outcomes.
 // Modified: 2026-11-08-aug012-resource-budgets; share native admission and cancellation, honor the owner runtime ceiling.
@@ -520,11 +521,98 @@ async function changeRegistry(file: string, apply: boolean, transform: (registry
   return result!;
 }
 
+/** key=value words, typed by the tool's own schema, so no shell has to quote JSON. */
+function callArguments(schema: Record<string, unknown>, words: string[]): Record<string, unknown> {
+  const properties = (schema.properties ?? {}) as Record<
+    string,
+    { type?: string; items?: { type?: string } }
+  >;
+  const scalar = (type: string | undefined, value: string) => {
+    if (type === 'boolean') return value === 'true' ? true : value === 'false' ? false : value;
+    if (type === 'integer' || type === 'number') return value.trim() === '' ? value : Number(value);
+    // The worker runs in the pack folder, so a relative path is resolved where the caller stands.
+    return /^\.{1,2}($|[\\/])/.test(value) ? path.resolve(value) : value;
+  };
+  const result: Record<string, unknown> = Object.create(null);
+  for (const word of words) {
+    const at = word.indexOf('=');
+    const key = word.slice(0, at);
+    if (at < 1 || !Object.hasOwn(properties, key) || Object.hasOwn(result, key))
+      fail('USAGE', 'Pass each input once as key=value. Inputs: ' + Object.keys(properties).join(', ') + '.');
+    const value = word.slice(at + 1);
+    const property = properties[key]!;
+    result[key] =
+      property.type === 'array'
+        ? value.split(',').map((item) => scalar(property.items?.type, item))
+        : scalar(property.type, value);
+  }
+  return { ...result };
+}
+
+/** Same admission, pins and limits as the MCP host: an approved registry entry, run once. */
+async function callPack(args: string[]): Promise<number> {
+  const roots: string[] = [];
+  let registry: string | undefined;
+  let allowExec = false;
+  let i = 0;
+  for (; i < args.length && args[i]!.startsWith('--'); i++) {
+    if (args[i] === '--allow-exec') allowExec = true;
+    else if (args[i] === '--registry' && !registry && args[i + 1]) registry = absolute(args[++i]!);
+    else if (args[i] === '--root' && args[i + 1]) roots.push(absolute(args[++i]!));
+    else fail('USAGE', 'Unknown, repeated or incomplete pack option.');
+  }
+  const [id, name, ...words] = args.slice(i);
+  if (!registry || !id || !name)
+    fail(
+      'USAGE',
+      'Use packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...].',
+    );
+  const jobs = await ProcessService.create(roots.length ? roots : [path.dirname(registry)], { allowExec });
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  try {
+    const catalog = await PackCatalog.create({ registry, allowPacks: [id], jobs });
+    const tool = catalog.tools.find((item) => item.packId === id && item.name.endsWith('__' + name));
+    if (!tool) {
+      const reason = catalog.describe().diagnostics.find((item) => !item.id || item.id === id)?.error;
+      fail(reason?.code ?? 'PACK_TOOL', reason?.message ?? 'No such pack or tool in this registry.');
+    }
+    const parsedInput = tool.inputSchema.safeParse(
+      callArguments(effectiveSchema(tool.inputSchema, 'input') as Record<string, unknown>, words),
+    );
+    if (!parsedInput.success)
+      fail(
+        'USAGE',
+        'Invalid input: ' +
+          parsedInput.error.issues
+            .slice(0, 4)
+            .map((issue) => issue.path.join('.') + ' ' + issue.message)
+            .join('; '),
+      );
+    const result = await tool.invoke(parsedInput.data, controller.signal);
+    const text = result.text;
+    // Text results are printed as text: escaped JSON would cost the reader more than it tells.
+    console.log(
+      Object.keys(result).length === 1 && Array.isArray(text)
+        ? text.join('')
+        : JSON.stringify(result, null, 2),
+    );
+    return 0;
+  } finally {
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
+    await jobs.close();
+  }
+}
+
 export async function packsMain(args: string[]): Promise<number> {
+  if (args[0] === 'call') return callPack(args.slice(1));
   if (args[0] === 'update') return (await import('./pack-updates.js')).packUpdateMain(args.slice(1));
   if (args[0] === 'help' || args[0] === '--help' || args.length === 0) {
     console.log(
-      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
+      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
     );
     return 0;
   }
@@ -536,7 +624,7 @@ export async function packsMain(args: string[]): Promise<number> {
     list: ['--registry'],
   };
   if (!operation || !Object.hasOwn(permitted, operation))
-    fail('USAGE', 'Use packs inspect|install|uninstall|list|help.');
+    fail('USAGE', 'Use packs inspect|install|uninstall|list|call|help.');
   const options = new Map<string, string>();
   for (let i = 1; i < args.length; i++) {
     const key = args[i]!;

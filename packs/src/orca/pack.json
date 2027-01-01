@@ -1,0 +1,50 @@
+{
+  "id": "orca",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "help",
+      "description": "How to do something with the Orca CLI, with the exact command. q is a job (report my task done, start a worker) or a command (orchestration send). Use before orca --help or a skill.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 40000
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "timeoutMs": 10000
+    }
+  ]
+}

@@ -11,7 +11,7 @@ mterm-cli mcp --stdio --packs-only --root ABS_DIR --pack-registry ABS_REGISTRY -
   --allow-pack test-logs --allow-pack pr-review --allow-pack orca \
   --router [--show-pack ID ...] [--upstream ABS_FILE]
 
-mterm-cli packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] JOB_FILE      (- reads stdin)
+mterm-cli packs route [--packs ID,ID] [--repo OWNER/NAME] [--dir ABS_CHECKOUT] [--codex|--json] JOB_FILE      (- reads stdin)
 ```
 
 - `--upstream` names one larger MCP server, such as a Desktop Commander gateway. `packs/upstream.mjs` starts it once and writes how to start it and which tools it has. Run it again when that server changes.
@@ -19,6 +19,7 @@ mterm-cli packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] JOB_F
 - `mterm_find_tool` takes `q` (what you need) and answers with up to three tools and their inputs on one line each, or with the `gh` command for a GitHub question. It takes `tool` and `args` to run one.
 - With `--router` the packs' tools get short names without dashes, such as `ci_failures`, `pr_review` and `orca_help`. Codex turns a dash into an underscore in its code, so a job that named `mterm_pack_pr-review__bundle` made it fail on the first try.
 - `packs route` prints one line to put in a job's text, or nothing when no pack clearly fits: `Start with the MCP tool pr_review (repo=acme/app, pr=12).` With `--codex` the line is the call itself, for a server that the client calls `mterm`: `Start with exec, no lookup needed, the name and inputs are complete: text((await tools.mcp__mterm__pr_review({repo:"acme/app",pr:12})).content[0].text)`. `--repo` is used when the job's text names no repository.
+- With `code` or `github` among `--packs`, it adds the standing sentence that names `code_read` and `github_read`, the same for every job: after the call for the job, or alone when no call fits. Agents mostly ignored these two packs when they were only listed ([runs](ORCA_TOOL_PACKS.md)). `--dir` puts the checkout's path into it; without it the agent fills in `ABS_CHECKOUT`. The default packs are `test-logs`, `pr-review` and `orca`, so nothing is added unless you name the two.
 
 ## Where the choice is made, and why
 

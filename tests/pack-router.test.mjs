@@ -198,6 +198,28 @@ test('for Codex the job line is the call itself', () => {
   assert.equal(repo('Review PR #7.', 'acme/app'), 'acme/app');
 });
 
+test('the standing sentence names the code and GitHub tools, after the call for the job', () => {
+  const job = routeJob('Review PR #12 in repo acme/app.', PACKS);
+  const both = { packs: [...PACKS, 'code', 'github'], dir: 'C:\\work\\app' };
+  const codex = routeLine(job, 'mterm', both).split('\n');
+  assert.match(codex[0], /^Start with exec, .*mcp__mterm__pr_review\(\{repo:"acme\/app",pr:12\}\)/);
+  assert.equal(
+    codex[1],
+    'Two calls replace most of rg, Get-Content and gh here. Use them in exec as they stand, no lookup needed:',
+  );
+  assert.match(codex[2], /^text\(\(await tools\.mcp__mterm__code_read\(\{dir:"C:\/work\/app",want:\["some_/);
+  assert.match(codex[3], /mcp__mterm__github_read\(\{repo:"acme\/app",numbers:\[12,34\]\}\)/);
+  // Alone when no call fits, and only for the packs that are there.
+  const alone = routeLine([], undefined, { packs: ['code'] });
+  assert.match(alone, /^One MCP tool replaces most of Grep and Read here:\ncode_read \(dir "ABS_CHECKOUT", want/);
+  assert.ok(!alone.includes('github'));
+  assert.match(
+    routeLine([], 'mterm', { packs: ['github'] }),
+    /^One call replaces most of gh here\. Use it in exec as it stands, .*:\ntext.*"OWNER\/NAME"/,
+  );
+  assert.equal(routeLine([], 'mterm', { packs: PACKS }), '');
+});
+
 test('route command prints one line, or nothing', async () => {
   const dir = await fixture();
   const job = path.join(dir, 'job.md');
@@ -206,6 +228,8 @@ test('route command prints one line, or nothing', async () => {
   assert.equal(await run(job), 'Start with the MCP tool pr_review (repo=acme/app, pr=12).\n');
   assert.equal(JSON.parse(await run('--json', job))[0].pack, 'pr-review');
   assert.equal(await run('--packs', 'orca', job), '');
+  assert.match(await run('--packs', 'orca,code', '--dir', dir, job), /^One MCP tool replaces/);
+  await assert.rejects(run('--dir', 'relative', job), /USAGE|packs route/);
   await assert.rejects(run(), /USAGE|packs route/);
 });
 

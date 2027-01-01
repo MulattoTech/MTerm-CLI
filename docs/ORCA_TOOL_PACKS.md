@@ -118,7 +118,7 @@ Outside any orchestrator, on two fixed read-only jobs of 12 questions that neith
 | State on GitHub, Codex  | 259k, 283k           | 172k, 229k             | 26% less     | 71 against 39  | 7 and 11 without, 12 and 12 with it  |
 | State on GitHub, Claude | 281k, 223k           | 121k, 122k             | 52% less     | 38 against 12  | all 12                               |
 
-- **The packs have to be named.** In four earlier runs they were only listed, and three of the four ignored them. This line, the same for every job, is what the runs above had (Claude's version names the tools without the `exec` form):
+- **The packs have to be named.** In four earlier runs they were only listed, and three of the four ignored them. This line, the same for every job, is what the runs above had (Claude's version names the tools without the `exec` form). `mterm-cli packs route --packs ...,code,github --dir ABS_CHECKOUT [--codex] JOB_FILE` prints it, after the call for the job when one fits ([tool router](TOOL_ROUTER.md)):
 
 ```text
 Two calls replace most of rg, Get-Content and gh here. Use them in exec as they stand, no lookup needed:

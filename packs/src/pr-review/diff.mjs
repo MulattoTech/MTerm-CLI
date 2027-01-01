@@ -44,6 +44,7 @@ export function parseDiff(raw) {
         kind,
         header,
         hunks: texts,
+        defs: hunks.map(definitions),
         text: [header, ...texts].join('\n'),
         raw: body,
         added: body.filter((l) => l.startsWith('+')).length,
@@ -52,6 +53,19 @@ export function parseDiff(raw) {
       };
     });
 }
+const DEFINITION =
+  /^\+\s*(?:(?:export|default|public|private|protected|static|abstract|async|pub)\s+)*(?:(?:def|class|function\*?|func|fn|interface|struct|enum|trait|type)\s+([A-Za-z_$][\w$]*)|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|\w+\s*=>))/;
+/** What one hunk adds, as "name:line" in the new file. Enough to go and read the right lines of a diff that is too long to show. */
+function definitions(hunk) {
+  let line = Number(/^@@ -\S+ \+(\d+)/.exec(hunk[0])?.[1] ?? 1) - 1;
+  return hunk.slice(1).flatMap((l) => {
+    if (l.startsWith('-') || l.startsWith('\\')) return [];
+    line++;
+    const m = DEFINITION.exec(l);
+    return m ? [`${m[1] ?? m[2]}:${line}`] : [];
+  });
+}
+
 const ORDER = { source: 0, test: 1, data: 2, docs: 3, generated: 4 };
 /** Source first and small changes before large ones, so one page covers as many files as it can. */
 export const rank = (files) =>

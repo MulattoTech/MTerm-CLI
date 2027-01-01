@@ -145,8 +145,11 @@ async function bundle(a) {
   let partly = 0;
   for (const v of verdicts.slice(0, 6)) {
     budget.add(`${verdictLine(v)}, ${v.comment ? 'comment' : 'review'} ${v.id}`);
-    // A refusal carries the work still to do; an approval only matters for which commit it covers.
-    if (v.positive) continue;
+    // A refusal carries the work still to do. An approval matters for its commit, and the newest one for its conditions.
+    if (v.positive) {
+      if (v === verdicts[0] && v.current !== false) budget.add(cut(reasons(v.body, 600).text, 600));
+      continue;
+    }
     const why = reasons(v.body, v.current === false ? 600 : 1800);
     budget.add(why.text);
     if (why.left) partly++;
@@ -210,7 +213,11 @@ function showDiff(budget, files) {
         budget.add(h);
         shown++;
       }
-      later.push(`${f.path} (${shown} of ${f.hunks.length} hunks shown)`);
+      const defs = f.defs.slice(shown).flat();
+      later.push(
+        `${f.path} (${shown} of ${f.hunks.length} hunks shown)` +
+          (defs.length ? ` adds name:line ${cut(defs.join(' '), 1500)}` : ''),
+      );
       continue;
     }
     if (f.kind === 'test') {
@@ -218,7 +225,10 @@ function showDiff(budget, files) {
       later.push(`${f.path} ${names.length ? `adds: ${cut(names.join(', '), 400)}` : '(test)'}`);
     } else later.push(`${f.path} (${f.kind})`);
   }
-  if (later.length) budget.note(`\n## NOT SHOWN, ask again with files=[...]\n${cut(later.join('\n'), 5000)}`);
+  if (later.length)
+    budget.note(
+      `\n## NOT SHOWN. Read these in a checkout of the head, or call this tool again with files:[PATH] beside repo and pr\n${cut(later.join('\n'), 5000)}`,
+    );
 }
 
 function onlyFiles(budget, files, wanted, from) {
@@ -233,7 +243,9 @@ function onlyFiles(budget, files, wanted, from) {
     let i = from;
     while (i < lines.length && budget.add(lines[i])) i++;
     if (i < lines.length) {
-      budget.note(`[${f.path}: ${lines.length - i} more diff lines; ask with files=["${f.path}"] from=${i}]`);
+      budget.note(
+        `[${f.path}: ${lines.length - i} more diff lines; ask with files:["${f.path}"], from:${i}]`,
+      );
       const rest = wanted.slice(wanted.indexOf(w) + 1);
       if (rest.length) budget.note(`[not reached: ${rest.join(', ')}]`);
       break;

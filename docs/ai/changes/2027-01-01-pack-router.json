@@ -35,11 +35,11 @@
   "tests": [
     {
       "command": "node --test tests/pack-router.test.mjs",
-      "result": "PASS 11/11, Windows, Node 24"
+      "result": "PASS 11/11, Windows, Node 24; tests/tool-packs.test.mjs passes as well"
     },
     {
       "command": "node --test tests/orca-tool-packs.test.mjs",
-      "result": "Windows, Node 24, on a PC with Orca installed: 15 pass, 1 skipped, 1 fail. The failing test expects a computer without Orca and its pack code is unchanged by this work"
+      "result": "Windows, Node 24, on a PC with Orca installed: 15 pass, 1 skipped, 1 fail. The same test fails on the unchanged base on this PC, because it expects a computer without Orca"
     },
     {
       "command": "Router host against the real managed gateway (53 tools), read-only calls",

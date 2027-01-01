@@ -181,7 +181,7 @@ class UpstreamServer {
     this.closed = true;
     const child = this.child;
     if (!child) return;
-    const ended = new Promise((resolve) => child.once('close', resolve));
+    const ended = new Promise((resolve) => child.once('close', resolve).once('error', resolve));
     // An MCP server on stdio ends when its input does; the kill is for one that does not.
     child.stdin.end();
     const timer = setTimeout(() => child.kill(), 3000);

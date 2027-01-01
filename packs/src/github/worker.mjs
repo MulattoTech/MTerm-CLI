@@ -82,11 +82,23 @@ function checkLine(commit) {
     : line;
 }
 
-function newestVerdict(p) {
-  return [...p.comments.nodes, ...p.reviews.nodes]
-    .map((c) => verdict(c, p.headRefOid))
-    .filter(Boolean)
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+/** The newest verdict with its time and its own first line, and the ones before it: enough not to read the comments again. */
+function verdictLines(p) {
+  const items = [...p.comments.nodes, ...p.reviews.nodes]
+    .map((c) => ({ c, v: verdict(c, p.headRefOid) }))
+    .filter((x) => x.v)
+    .sort((a, b) => Date.parse(b.v.at) - Date.parse(a.v.at));
+  if (!items.length) return ['  review: no verdict found in comments or reviews'];
+  const { c, v } = items[0];
+  const title = (c.body ?? '')
+    .split('\n')
+    .map((l) => l.replace(/[#*`_]/g, '').trim())
+    .find(Boolean);
+  const before = items.slice(1, 5).map((x) => `${x.v.word} ${x.v.at.slice(0, 10)}`);
+  return [
+    `  review: ${verdictLine(v)}, ${v.at.slice(0, 16).replace('T', ' ')} UTC${title ? `: "${cut(title, 130)}"` : ''}`,
+    ...(before.length ? [`  earlier verdicts, newest first: ${before.join(', ')}`] : []),
+  ];
 }
 
 /** PRs and issues by number, in any mix; without numbers the queue and the open PRs. */
@@ -149,8 +161,7 @@ async function read(a) {
         lines.push(
           `  left the merge queue ${ago(dropped.createdAt)} ago: ${dropped.reason ?? 'no reason given'}`,
         );
-      const v = newestVerdict(p);
-      lines.push(`  review: ${v ? verdictLine(v) : 'no verdict found'}`);
+      lines.push(...verdictLines(p));
       const open = p.reviewThreads.nodes.filter((t) => !t.isResolved).length;
       if (open) lines.push(`  ${open} unresolved review thread(s)`);
       if (!budget.add(lines.join('\n'))) {

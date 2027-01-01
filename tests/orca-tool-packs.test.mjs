@@ -654,7 +654,8 @@ test(
       assert.ok(old.includes(part), part);
     const status = await run('github', 'read', 'repo=o/r', 'numbers=5,3');
     assert.match(status, /1 FAILED: unit \(job 77\)/);
-    assert.match(status, /review: NO-GO by r2/);
+    assert.match(status, /review: NO-GO by r2 .*, 2026-12-30 00:00 UTC: "Review NO-GO on a+/);
+    assert.match(status, /earlier verdicts, newest first: GO 2026-12-29/);
     for (const part of [
       'issue #3 open | Totals are wrong | [bug]',
       'PRs: #5 open (closes it), #4 merged',

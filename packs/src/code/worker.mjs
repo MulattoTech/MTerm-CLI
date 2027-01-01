@@ -61,16 +61,11 @@ const ranges = (numbers) =>
   numbers.slice(0, 8).join(',') + (numbers.length > 8 ? `,+${numbers.length - 8}` : '');
 
 /** Where a name is defined, its source if short enough, and who uses it. */
-async function symbol(a) {
-  const top = await root(a.dir);
-  const dotted = a.name.split('.');
+async function named(top, wanted, globs, budget, seen) {
+  const dotted = wanted.split('.');
   const name = dotted.at(-1);
-  if (!/^[#A-Za-z_$][\w$]*$/.test(name)) throw new PackError('name must be one identifier, or Class.method.');
-  const globs = a.path ? [inside(top, a.path).rel || '.'] : CODE;
   const hits = await grep(top, ['-w', '-F'], name, globs);
-  if (!hits.length)
-    return `No use of ${name} in tracked or new code files. Try search for text or other file types.`;
-  const budget = new Budget(a.max ?? 9000);
+  if (!hits.length) return budget.add(`${wanted}: no use in tracked or new code files.`);
   const files = byFile(hits);
   const defLike = new RegExp(
     `\\b(def|class|function\\*?|interface|type|enum|const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\b|^${name.replace(/\$/g, '\\$')}\\s*(:[^=]+)?=|^\\s+.*\\b${name.replace(/\$/g, '\\$')}\\s*(<[^>]*>)?\\(.*[{(,]\\s*$`,
@@ -105,26 +100,20 @@ async function symbol(a) {
   );
   const real = defs.filter((x) => !TEST.test(x.f));
   const listed = real.length ? real : defs;
-  const wantBody = a.body !== false;
   for (const [i, { f, d, lines, owner }] of listed.slice(0, 8).entries()) {
-    const size = d.end - d.start + 1;
-    budget.add(`DEF ${f}:${d.start + 1}-${d.end + 1}${owner ? ` in ${owner.name}` : ''}`);
-    const shown = Math.min(size, a.lines ?? 80);
-    if (wantBody && i < (listed.length > 3 ? 1 : 3)) {
-      let n = 0;
-      for (; n < shown; n++) if (!budget.add(lines[d.start + n])) break;
-      if (n < size) budget.note(`[${size - n} more lines; lines=${size} shows all]`);
-    } else budget.add('  ' + signature(lines, d));
+    const title = `== ${f}:${d.start + 1}-${d.end + 1} ${name}${owner ? ` in ${owner.name}` : ''}`;
+    if (i < (listed.length > 3 ? 1 : 3)) block(budget, seen, f, lines, d.start, d.end, title, 600);
+    else budget.add(`${title}\n  ${signature(lines, d)}`);
   }
   if (listed.length > 8) budget.note(`[${listed.length - 8} more definitions]`);
-  if (!defs.length) budget.add(`No definition of ${a.name} found here (it may come from a package).`);
+  if (!defs.length) budget.add(`${wanted}: no definition found here (it may come from a package).`);
 
   const isDef = (h) => defs.some((x) => x.f === h.file && (x.d.line ?? x.d.start) + 1 === h.line);
   const uses = byFile(hits.filter((h) => !isDef(h)));
   const source = [...uses].filter(([f]) => !TEST.test(f)).sort((x, y) => y[1].length - x[1].length);
   const tests = [...uses].filter(([f]) => TEST.test(f)).sort((x, y) => y[1].length - x[1].length);
-  budget.add(`USED in ${source.length} source and ${tests.length} test files`);
-  const limit = a.uses ?? 12;
+  budget.add(`${name} is used in ${source.length} source and ${tests.length} test files`);
+  const limit = 10;
   await Promise.all(source.slice(0, limit).map(([f]) => load(f)));
   for (const [f, hs] of source.slice(0, limit)) {
     const { defs: all } = cache.get(f);
@@ -146,7 +135,7 @@ async function symbol(a) {
     if (!budget.add(`  ${f}: ${text || (imported ? 'import only' : '')}`)) break;
   }
   if (source.length > limit)
-    budget.note(`  [${source.length - limit} more source files; uses=${source.length} shows all]`);
+    budget.note(`  [${source.length - limit} more source files]`);
   if (tests.length)
     budget.add(
       `  tests: ${tests
@@ -154,55 +143,214 @@ async function symbol(a) {
         .map(([f, h]) => `${f} (${h.length})`)
         .join(', ')}${tests.length > 8 ? `, +${tests.length - 8} more` : ''}`,
     );
-  return budget.toString();
 }
 
 const GENERATED =
   /(^|\/)(package-lock\.json|dist|node_modules|vendor)(\/|$)|\.(json|log|svg|lock|xml|csv|html|map|snap)$/;
-/** Text search, grouped by file, source before tests and docs before generated data. */
-async function search(a) {
-  const top = await root(a.dir);
-  const flags = [a.regex ? '-E' : '-F'];
-  if (a.ignoreCase) flags.push('-i');
-  const hits = await grep(
-    top,
-    flags,
-    a.regex ? portable(a.query) : a.query,
-    a.path ? [inside(top, a.path).rel || '.'] : ['.'],
-  ).catch((e) => {
-    throw a.regex ? new PackError(`Bad extended regex? ${e.message}`) : e;
-  });
-  if (!hits.length) return 'No match in tracked or new files.';
+/** Text search, grouped by file, source before tests and docs before generated data, then the functions that hold the hits. */
+async function found(top, query, globs, budget, seen) {
+  const regex = /[\\^$.|?*+()[\]{}]/.test(query);
+  const search = (flag, q) => grep(top, [flag], q, globs.length ? globs : ['.']);
+  let hits = regex ? await search('-E', portable(query)).catch(() => undefined) : await search('-F', query);
+  // "price(" is no valid pattern, and "a.b()" is usually meant literally.
+  if (regex && !hits?.length) hits = await search('-F', query);
+  if (!hits.length) return budget.add(`"${query}": no match in tracked or new files.`);
   const rankOf = (f) => (GENERATED.test(f) ? 3 : /\.(md|rst|txt)$/.test(f) ? 2 : TEST.test(f) ? 1 : 0);
   const files = [...byFile(hits)].sort(
     (x, y) => rankOf(x[0]) - rankOf(y[0]) || y[1].length - x[1].length || x[0].localeCompare(y[0]),
   );
-  const budget = new Budget(a.max ?? 7000);
-  budget.add(`${hits.length} matches in ${files.length} files`);
-  const perFile = a.perFile ?? 5;
+  budget.add(`"${query}": ${hits.length} matches in ${files.length} files`);
+  const perFile = files.length > 6 ? 3 : 6;
+  const room = budget.left * 0.45;
   const quiet = [];
-  for (const [i, [f, hs]] of files.entries()) {
+  const inDefs = [];
+  let listed = 0;
+  for (const [f, hs] of files) {
     if (rankOf(f) === 3 && files.length > 3) {
       quiet.push(`${f} (${hs.length})`);
       continue;
     }
-    const rows = hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 180)}`);
+    if (rankOf(f) === 0 && languageOf(f) && inDefs.length < 12) {
+      const lines = await readLines(top, f);
+      const defs = definitions(f, lines);
+      const held = new Map();
+      for (const h of hs) {
+        const d = enclosing(defs, h.line - 1);
+        if (d) held.set(d, (held.get(d) ?? 0) + 1);
+      }
+      for (const [d, n] of held) if (d.end - d.start < 90) inDefs.push({ f, lines, d, n });
+    }
+    const rows = hs.slice(0, perFile).map((h) => `  ${h.line}: ${cut(h.text.trim(), 160)}`);
     if (hs.length > perFile)
       rows.push(`  +${hs.length - perFile} more at ${ranges(hs.slice(perFile).map((h) => h.line))}`);
-    if (!budget.add([f, ...rows].join('\n'))) {
-      budget.note(
-        `[${files.length - i - quiet.length} more files: ${files
-          .slice(i, i + 15)
-          .map(([n, h]) => `${n} (${h.length})`)
-          .join(', ')}${files.length - i > 15 ? ', …' : ''}]`,
-      );
+    const text = [f, ...rows].join('\n');
+    if (text.length > room - (budget.max - budget.left - listed) && listed) break;
+    if (!budget.add(text)) break;
+    listed++;
+  }
+  const rest = files.length - listed - quiet.length;
+  if (rest > 0)
+    budget.note(
+      `[${rest} more files: ${cut(
+        files
+          .filter(([f]) => rankOf(f) < 3 || files.length <= 3)
+          .slice(listed, listed + 10)
+          .map(([f, h]) => `${f} (${h.length})`)
+          .join(', '),
+        500,
+      )}]`,
+    );
+  if (quiet.length) budget.note(`[data files: ${cut(quiet.join(', '), 300)}]`);
+  inDefs.sort((x, y) => y.n - x.n);
+  for (const { f, lines, d } of inDefs.slice(0, 3)) {
+    const size = lines.slice(d.start, d.end + 1).join('\n').length;
+    if (size + 200 < budget.left)
+      block(budget, seen, f, lines, d.start, d.end, `== ${f}:${d.start + 1}-${d.end + 1} ${d.name}`, 90);
+  }
+}
+
+/** Prints lines once per answer; a part that was already printed is only pointed to. */
+function block(budget, seen, f, lines, from, to, title, most) {
+  const done = seen.get(f) ?? new Uint8Array(lines.length);
+  seen.set(f, done);
+  let fresh = false;
+  for (let i = from; i <= to; i++) if (!done[i]) fresh = true;
+  if (!fresh) return budget.add(`${title} (shown above)`);
+  budget.add(title);
+  let i = from;
+  for (; i <= to && i - from < most; i++) {
+    if (!budget.add(cut(lines[i], 600))) break;
+    done[i] = 1;
+  }
+  if (i <= to) budget.note(`[cut; "${f}:${i + 1}-${to + 1}" shows the rest]`);
+  return i > to;
+}
+
+const pattern = (text) => {
+  try {
+    return new RegExp(text, 'i');
+  } catch {
+    return new RegExp(text.replace(/[\\^$.|?*+()[\]{}]/g, '\\$&'), 'i');
+  }
+};
+const headings = (lines) =>
+  lines.flatMap((l, i) => (/^#{1,4}\s+\S/.test(l) ? [{ name: l.replace(/^#+\s*/, ''), start: i }] : []));
+/** What a long file is made of: definitions for code, headed sections for Markdown, else nothing. */
+function partsOf(f, lines) {
+  if (languageOf(f)) {
+    const defs = definitions(f, lines).filter((d) => d.end - d.start > 0 || d.kind !== 'const');
+    // A class is given by its methods, so one matching method does not bring the whole class.
+    return defs.filter((d) => d.kind !== 'class' || !defs.some((x) => x !== d && x.start > d.start && x.end <= d.end));
+  }
+  if (!/\.(md|rst)$/.test(f)) return [];
+  const all = headings(lines);
+  return all.map((h, i) => ({ ...h, end: (all[i + 1]?.start ?? lines.length) - 1 }));
+}
+const outline = (f, lines, parts) =>
+  parts.map((d) => `  ${d.start + 1}-${d.end + 1} ${languageOf(f) ? signature(lines, d, 110) : d.name}`).join('\n');
+
+/** A file whole when it is short; otherwise the parts that match "about" whole and the rest as one line each. */
+function whole(f, lines, about, budget, seen) {
+  const last = lines.length - 1;
+  const size = lines.reduce((n, l) => n + Math.min(l.length, 600) + 1, 0);
+  if (size + 120 < budget.left && (!about || size < 6000))
+    return block(budget, seen, f, lines, 0, last, `== ${f} (whole, ${lines.length} lines)`, 1e9);
+  const parts = partsOf(f, lines);
+  if (about) {
+    // Each matching line brings the smallest part around it, or the lines near it when that part is long.
+    const pieces = [];
+    for (let i = 0; i <= last; i++) {
+      if (!about.test(lines[i]) || pieces.at(-1)?.to >= i) continue;
+      const d = parts
+        .filter((x) => x.start <= i && i <= x.end)
+        .sort((x, y) => x.end - x.start - (y.end - y.start))[0];
+      const [from, to] = d && d.end - d.start < 120 ? [d.start, d.end] : [Math.max(0, i - 4), Math.min(last, i + 10)];
+      if (pieces.length && from <= pieces.at(-1).to + 3) pieces.at(-1).to = Math.max(to, pieces.at(-1).to);
+      else pieces.push({ from, to });
+    }
+    budget.add(`== ${f} (${lines.length} lines; ${pieces.length ? 'the parts that match' : 'nothing matches "about"'})`);
+    const left = [];
+    for (const { from, to } of pieces) {
+      const text = lines.slice(from, to + 1).join('\n');
+      if (text.length + 300 > budget.left) left.push(`${from + 1}-${to + 1}`);
+      else block(budget, seen, f, lines, from, to, `-- ${from + 1}-${to + 1}`, 1e9);
+    }
+    if (left.length) budget.note(`[also matching, no room: ${cut(left.join(', '), 300)}]`);
+    const other = parts.filter((d) => !pieces.some((x) => x.from <= d.end && d.start <= x.to));
+    if (other.length) budget.note(`[other parts]\n${cut(outline(f, lines, other), pieces.length ? 1500 : 3000)}`);
+    return;
+  }
+  // No hint about what matters: from the top, then what the rest holds.
+  const keep = Math.min(2500, parts.length * 60);
+  const top = new Budget(Math.max(500, budget.left - keep - 200));
+  let i = 0;
+  while (i <= last && top.add(cut(lines[i], 600))) i++;
+  const done = seen.get(f) ?? new Uint8Array(lines.length);
+  seen.set(f, done.fill(1, 0, i));
+  budget.add(`== ${f}:1-${i} of ${lines.length} lines\n${top}`);
+  const rest = parts.filter((d) => d.end >= i);
+  budget.note(
+    `[not shown: ${i + 1}-${lines.length}; ask with about="words" or "${f}:${i + 1}-${lines.length}"]` +
+      (rest.length ? `\n${cut(outline(f, lines, rest), 2500)}` : ''),
+  );
+}
+
+/** Several things to read in one answer: files, line ranges, definitions by name, or text to find. */
+async function read(a) {
+  const top = await root(a.dir);
+  const budget = new Budget(a.max ?? 24000);
+  const about = a.about ? pattern(a.about) : undefined;
+  const scope = (a.in ?? []).map((p) => inside(top, p).rel || '.');
+  const seen = new Map();
+  let tracked;
+  const files = async () => (tracked ??= (await git(top, ['ls-files', '-co', '--exclude-standard'])).split('\n'));
+  /** The file a caller means: a path from the root, or the end of exactly one path. */
+  const locate = async (p) => {
+    let rel = p.replace(/\\/g, '/');
+    if (path.isAbsolute(p)) rel = inside(top, p).rel;
+    else inside(top, rel);
+    const stat = await fs.stat(path.join(top, rel)).catch(() => undefined);
+    if (stat) return { rel: rel.replace(/^\.\//, ''), dir: stat.isDirectory() };
+    if (!/[/.]/.test(rel)) return {};
+    const like = (await files()).filter((f) => f.endsWith('/' + rel.replace(/^.*\.\.\//, '')));
+    return like.length === 1 ? { rel: like[0] } : { like };
+  };
+  for (const [i, raw] of a.want.entries()) {
+    const w = raw.trim();
+    const part = new Budget(Math.max(400, Math.floor(budget.left / (a.want.length - i))));
+    const at = /^(.+?):(\d+)(?:-(\d+))?$/.exec(w);
+    const member = /^([^#\s]+)#([\w$.]+)$/.exec(w);
+    const target = at?.[1] ?? member?.[1] ?? w;
+    const file = /\s|[|()^$*?]/.test(target) ? {} : await locate(target);
+    if (file.dir) {
+      const under = (await files()).filter((f) => f.startsWith(file.rel.replace(/\/?$/, '/')) || file.rel === '.');
+      part.add(`== ${file.rel}/ ${under.length} files\n${cut(under.join('\n'), Math.min(5000, part.left - 80))}`);
+    } else if (file.rel) {
+      const lines = await readLines(top, file.rel);
+      if (lines.length > 1 && !lines.at(-1)) lines.pop();
+      if (member) {
+        const names = member[2].split('.');
+        const defs = definitions(file.rel, lines).filter((d) => d.name === names.at(-1));
+        if (!defs.length) part.add(`${file.rel}: no definition of ${member[2]}\n${cut(outline(file.rel, lines, partsOf(file.rel, lines)), 2000)}`);
+        for (const d of defs.slice(0, 3))
+          block(part, seen, file.rel, lines, d.start, d.end, `== ${file.rel}:${d.start + 1}-${d.end + 1} ${d.name}`, 1e9);
+      } else if (at) {
+        const from = Math.min(Number(at[2]), lines.length) - 1;
+        const d = at[3] ? undefined : enclosing(definitions(file.rel, lines), from);
+        const first = Math.max(0, at[3] ? from : (d?.start ?? from - 15));
+        const to = Math.min(lines.length - 1, at[3] ? Number(at[3]) - 1 : (d?.end ?? from + 25));
+        block(part, seen, file.rel, lines, first, to, `== ${file.rel}:${first + 1}-${to + 1}`, 1e9);
+      } else whole(file.rel, lines, about, part, seen);
+    } else if (file.like?.length) part.add(`${w}: several files end like this: ${cut(file.like.join(', '), 800)}`);
+    else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(w) && !/\.(md|json|ya?ml|toml|txt|css|html|sql)$/.test(w))
+      await named(top, w, scope.length ? scope : CODE, part, seen);
+    else await found(top, w, scope, part, seen);
+    budget.note(part.toString());
+    if (budget.left < 400 && i + 1 < a.want.length) {
+      budget.note(`[no room left for: ${a.want.slice(i + 1).join(', ')}; ask again for these]`);
       break;
     }
   }
-  if (quiet.length)
-    budget.note(
-      `data files, not shown: ${cut(quiet.slice(0, 12).join(', '), 700)}${quiet.length > 12 ? ` and ${quiet.length - 12} more` : ''}`,
-    );
   return budget.toString();
 }
 
@@ -327,4 +475,4 @@ async function impact(a) {
   return budget.toString();
 }
 
-await serve({ symbol, search, impact });
+await serve({ read, impact });

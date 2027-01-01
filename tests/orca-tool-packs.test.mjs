@@ -346,8 +346,8 @@ test('code answers from the working tree, including files not added yet', async 
     assert.match(some, /def step_7\(x\):\n {4}y = x \+ 7\n {4}return y \* 7/);
     assert.ok(!some.includes('y = x + 8\n') && /\[other parts\]\n {2}1-3 def step_0\(x\)/.test(some));
     const start = await read('want=pkg/long.py', 'max=3000');
-    assert.match(start, /^== pkg\/long\.py:1-\d+ of 96\d lines/);
-    assert.match(start, /\[not shown: \d+-96\d; ask with about="words"/);
+    assert.match(start, /^== pkg\/long\.py:1-\d+ of 957 lines/);
+    assert.match(start, /\[not shown: \d+-957; ask with about="words"/);
   } finally {
     await fs.rm(work, { recursive: true, force: true });
   }

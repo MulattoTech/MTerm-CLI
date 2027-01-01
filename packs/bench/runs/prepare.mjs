@@ -10,8 +10,9 @@ import { execFileSync } from 'node:child_process';
 const [, , dist, outArg, jobsArg] = process.argv;
 const out = path.resolve(outArg);
 const jobs = JSON.parse(fs.readFileSync(jobsArg ?? path.join(import.meta.dirname, 'jobs.json'), 'utf8'));
-const { command, args } = JSON.parse(fs.readFileSync(path.join(dist, 'clients', 'lead.mcp.json'), 'utf8'))
-  .mcpServers.mterm;
+const clients = path.join(dist, 'clients');
+const anyClient = fs.readdirSync(clients).find((f) => f.endsWith('.mcp.json'));
+const { command, args } = JSON.parse(fs.readFileSync(path.join(clients, anyClient), 'utf8')).mcpServers.mterm;
 const call = (pack, tool, input) =>
   execFileSync(
     command,

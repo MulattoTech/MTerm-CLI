@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Builds the five packs into one folder, registers them there and writes ready client settings per job.
-// Usage: node packs/build.mjs --out ABS_DIR [--orca-notes ABS_FILE]
+// Usage: node packs/build.mjs --out ABS_DIR [--corpus ABS_ORCA_KNOWLEDGE_DIR]
 // Writes only inside --out. Nothing is installed in a client.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const option = (name) => {
 const outArg = option('--out');
 if (!outArg || !path.isAbsolute(outArg)) throw new Error('--out needs an absolute folder.');
 const out = path.resolve(outArg);
-const notes = option('--orca-notes');
+const corpus = option('--corpus');
 if (Number(process.versions.node.split('.')[0]) !== 24)
   throw new Error('Build with Node 24: packs run on the Node that builds their client settings.');
 const sha = (data) => createHash('sha256').update(data).digest('hex');
@@ -46,11 +46,14 @@ for (const [id, shared] of Object.entries(SHARED)) {
   const payload = new Map(shared.map((f) => [f, fs.readFileSync(path.join(here, 'src', 'shared', f))]));
   for (const f of fs.readdirSync(source).sort())
     if (f !== 'pack.json') payload.set(f, fs.readFileSync(path.join(source, f)));
-  if (id === 'orca' && notes) {
+  if (id === 'orca' && corpus) {
+    // The website captures in the corpus carry no licence of their own, so they are read where they are, not copied.
+    const dir = path.resolve(corpus);
     const index = JSON.parse(payload.get('index.json').toString('utf8'));
+    const manifestSha256 = sha(fs.readFileSync(path.join(dir, 'PUBLIC-MANIFEST.json')));
     payload.set(
       'index.json',
-      Buffer.from(JSON.stringify({ ...index, notesFile: path.resolve(notes) }, null, 2) + '\n'),
+      Buffer.from(JSON.stringify({ ...index, corpus: { dir, manifestSha256 } }, null, 2) + '\n'),
     );
   }
   const files = [];

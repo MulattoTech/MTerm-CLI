@@ -4,7 +4,7 @@
   "tools": [
     {
       "name": "help",
-      "description": "How to do something with the Orca CLI, with the exact command. q is a job (report my task done, start a worker) or a command (orchestration send). Use before orca --help or a skill.",
+      "description": "Look up one Orca fact: the exact command, rule or recovery step, with its source and the Orca version it was checked on. q is a job (report my task done), a question (is release_unknown safe) or a command (orchestration send). Says so when it has no good match. Use before orca --help or a skill. q \"brief ROLE\" (build, review, fix-ci, lead) gives the facts to paste into a worker's task before it starts.",
       "inputSchema": {
         "type": "object",
         "properties": {

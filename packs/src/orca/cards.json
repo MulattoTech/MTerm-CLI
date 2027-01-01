@@ -1,0 +1,74 @@
+{
+ "version": "1.4.328",
+ "topics": [
+  {
+   "id": "audit.worker-result",
+   "summary": "A successful Task does not establish terminal exit/release or product acceptance. release_unknown is unresolved: inspect worker-show for exact dispatch; retain ownership until evidence proves release. Scope worker-list to the intended Run/host; follow each nextCursor unchanged with identical filters until absent; reject repeated cursors/errors/partial results. Active-only is insufficient for retained or unknown resources. Inspect unread mail with scoped inbox or check --peek, not default check/ack. Independently verify actual deliverable, tested revision, tests/CI and acceptance requirements; a worker report alone is not proof. No mutation during audit.",
+   "refs": [
+    "cli/1.4.328/ORCHESTRATION.md:1-13",
+    "cli/1.4.328/guides/orchestration/references/worker-teardown.md:1-70"
+   ]
+  },
+  {
+   "id": "worker.release-unknown",
+   "summary": "Task outcome, dispatch attempt and terminal-resource release are distinct. release_unknown or stop_unknown does not prove exit. Inspect worker-show for the exact dispatch, resource ownership and liveness; preserve evidence and custody. Silence, timeout or a missing receipt is unknown. Do not abandon, release or reuse a resource merely to clear a counter.",
+   "refs": [
+    "cli/1.4.328/guides/orchestration/references/worker-teardown.md:1-70"
+   ]
+  },
+  {
+   "id": "inventory.incomplete",
+   "summary": "Explicitly scope inventory to the intended Run and host. worker-list supports --run, --terminal-state and --limit; repeat identical filters using the returned nextCursor until absent. Reject partial responses, errors and repeated cursors. Active-only cannot account for retained or uncertain resources. Compare tasks, dispatches and terminal occupancy separately.",
+   "refs": [
+    "cli/1.4.328/ORCHESTRATION.md:5-13"
+   ]
+  },
+  {
+   "id": "mail.inspect",
+   "summary": "Read a scoped orchestration inbox or check --peek to inspect unread mail without acknowledging it. Default check consumes unread mail; --ack changes delivery handling. A pending question can remain after handling. Do not reply, send, acknowledge, rebind or resolve a gate as part of read-only observation.",
+   "refs": [
+    "cli/1.4.328/ORCHESTRATION.md:5-31"
+   ]
+  },
+  {
+   "id": "recovery.uncertain",
+   "summary": "A missing or failed mutation receipt is not proof no operation occurred. Inspect request-show for the original request ID on the correct host; compare exact dispatch and resource evidence. Silence or timeout is not exit. Report unresolved outcomes; never repeat uncertain starts, route around a breaker or restart cancelled work.",
+   "refs": [
+    "cli/1.4.328/guides/orchestration/references/recovery-and-cleanup.md:20-80",
+    "cli/1.4.328/ORCHESTRATION.md:28-43"
+   ]
+  },
+  {
+   "id": "workspace.retention",
+   "summary": "Use the returned workspace address and its environment, not guessed names or host IDs. A missing workspace row is not proof that a folder is unused; inventory may omit hosts or be truncated. Preserve dirty, unpublished, unmerged and uncertain work and independent chat evidence. Cleanup needs specific verified ownership and separate authorization.",
+   "refs": [
+    "cli/1.4.328/guides/orca-cli/references/worktrees.md:1-75",
+    "cli/1.4.328/runtime-reference/README.md:16-20"
+   ]
+  },
+  {
+   "id": "automation.precheck",
+   "summary": "Scheduled precheck exit 0 continues; nonzero, error or timeout skips. Verify the actual run, inner receipt and dispatch timestamps. Run now intentionally bypasses prechecks, so never replay an uncertain run or use Run now as diagnosis. A quiet skip is not itself proof of zero model consumption; correlate actual dispatch and usage evidence.",
+   "refs": [
+    "cli/1.4.328/guides/orca-cli/references/automations.md:20-28",
+    "cli/1.4.328/runtime-reference/README.md:11-15"
+   ]
+  },
+  {
+   "id": "resource.accounting",
+   "summary": "Count distinct work assignments and resource occupancy separately. Idle, settling, pending or uncertain work can still hold resources. Missing usage or host data is unknown; never assume capacity. Verify current campaign-specific admission, quota and owner policy from its authoritative source; these public references cannot authorize starts or spending.",
+   "refs": [
+    "cli/1.4.328/ORCHESTRATION.md:5-13",
+    "cli/1.4.328/guides/orchestration/references/worker-teardown.md:1-70"
+   ]
+  },
+  {
+   "id": "version.authority",
+   "summary": "Current authorization and project policy define permission. Scoped live reads establish observed state. Installed version-matched skills and help establish advertised commands; tests, source, website and release notes are supporting evidence. If versions or evidence disagree, report uncertainty and check the correct installed help. A reference never grants permission.",
+   "refs": [
+    "knowledge-v1/AUTHORITY.md:1-2",
+    "cli/1.4.328/ORCHESTRATION.md:1-4"
+   ]
+  }
+ ]
+}

@@ -23,6 +23,19 @@ const inside = (top, file) => {
 };
 const readLines = async (top, file) => (await fs.readFile(inside(top, file).full, 'utf8')).split(/\r?\n/);
 
+/** git leaves \s, \d, \w and \b to the system's regex library: macOS has none of them and silently finds nothing. */
+const CLASS = { s: '[:space:]', d: '0-9', w: '[:alnum:]_' };
+function portable(pattern) {
+  let inside = false;
+  return pattern.replace(/\\(.)|[[\]]/g, (text, escaped) => {
+    if (escaped === undefined) {
+      inside = text === '[';
+      return text;
+    }
+    if (CLASS[escaped]) return inside ? CLASS[escaped] : `[${CLASS[escaped]}]`;
+    return escaped === 'b' && !inside && process.platform === 'darwin' ? '' : text;
+  });
+}
 /** Working tree plus new files that are not added yet, but never ignored ones. */
 async function grep(top, flags, pattern, globs) {
   const out = await git(
@@ -151,11 +164,14 @@ async function search(a) {
   const top = await root(a.dir);
   const flags = [a.regex ? '-E' : '-F'];
   if (a.ignoreCase) flags.push('-i');
-  const hits = await grep(top, flags, a.query, a.path ? [inside(top, a.path).rel || '.'] : ['.']).catch(
-    (e) => {
-      throw a.regex ? new PackError(`Bad extended regex? ${e.message}`) : e;
-    },
-  );
+  const hits = await grep(
+    top,
+    flags,
+    a.regex ? portable(a.query) : a.query,
+    a.path ? [inside(top, a.path).rel || '.'] : ['.'],
+  ).catch((e) => {
+    throw a.regex ? new PackError(`Bad extended regex? ${e.message}`) : e;
+  });
   if (!hits.length) return 'No match in tracked or new files.';
   const rankOf = (f) => (GENERATED.test(f) ? 3 : /\.(md|rst|txt)$/.test(f) ? 2 : TEST.test(f) ? 1 : 0);
   const files = [...byFile(hits)].sort(
@@ -308,7 +324,7 @@ async function impact(a) {
   const all = await grep(
     top,
     ['-E'],
-    String.raw`^\s*(from|import)\s|\bfrom\s+['"]|\brequire\(['"]|\bimport\(['"]`,
+    String.raw`^[[:space:]]*(from|import)[[:space:]]|from[[:space:]]+['"]|require\(['"]|import\(['"]`,
     CODE,
   );
   const importers = new Map();

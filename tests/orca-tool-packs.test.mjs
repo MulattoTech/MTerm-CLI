@@ -342,6 +342,12 @@ test('code answers from the working tree, including files not added yet', async 
     assert.match(impact, /tests to run first \(1\):\n {2}tests\/test_core\.py/);
     assert.match(await call(dir, 'code', 'outline', `dir=${work}`, 'path=pkg'), /api\.py 5L \{serve\}/);
     assert.match(await call(dir, 'code', 'search', `dir=${work}`, 'query=nothing here'), /^No match/);
+    const byPattern = await call(
+      dir,
+      ...['code', 'search', `dir=${work}`, String.raw`query=^def\s+[\w]+\(\w*\):`, 'regex=true'],
+    );
+    assert.match(byPattern, /pkg\/core\.py/);
+    assert.match(byPattern, /pkg\/fresh\.py/);
     assert.match(await call(dir, 'code', 'outline', `dir=${work}`, 'path=../..'), /^ERROR: path is outside/);
   } finally {
     await fs.rm(work, { recursive: true, force: true });

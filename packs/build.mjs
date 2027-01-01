@@ -40,6 +40,8 @@ export const JOBS = {
   review: ['pr-review', 'code', 'test-logs'],
   'fix-ci': ['test-logs', 'github', 'code'],
   lead: ['orca', 'github'],
+  // For Codex outside an orchestrator: one profile with everything that fits an ordinary coding chat.
+  codex: ['code', 'pr-review', 'test-logs', 'github'],
 };
 
 const only = option('--packs')?.split(',') ?? Object.keys(SHARED);

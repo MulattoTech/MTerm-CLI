@@ -20,6 +20,7 @@ const EXPECTED = {
   review: ['code__impact', 'code__read', 'pr-review__bundle', 'test-logs__failures'],
   'fix-ci': ['code__impact', 'code__read', 'github__read', 'test-logs__failures'],
   lead: ['github__read', 'orca__help'],
+  codex: ['code__impact', 'code__read', 'github__read', 'pr-review__bundle', 'test-logs__failures'],
 };
 
 let built;

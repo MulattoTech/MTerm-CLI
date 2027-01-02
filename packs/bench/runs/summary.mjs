@@ -9,16 +9,16 @@ const rows = fs
   .map((l) => JSON.parse(l));
 const mean = (list, f) => list.reduce((n, r) => n + f(r), 0) / list.length;
 for (const job of new Set(rows.map((r) => r.job))) {
-  const base = rows.filter((r) => r.job === job && r.arm === 'today');
-  for (const arm of ['today', 'listed', 'named', 'handed']) {
+  const base = rows.filter((r) => r.job === job && ['today', 'none'].includes(r.arm));
+  for (const arm of ['today', 'listed', 'named', 'handed', 'none', 'routed']) {
     const set = rows.filter((r) => r.job === job && r.arm === arm);
     if (!set.length) continue;
     const packCalls = (r) =>
-      Object.entries(r.tools).reduce((n, [name, count]) => n + (name.includes('mterm_pack_') ? count : 0), 0);
+      Object.entries(r.tools).reduce((n, [name, count]) => n + (/mterm(_pack)?_/.test(name) ? count : 0), 0);
     const show = (name, f, digits = 0) => {
       const v = mean(set, f);
       const b = base.length ? mean(base, f) : 0;
-      const change = arm !== 'today' && b ? ` (${Math.round(100 * (v / b - 1))}%)` : '';
+      const change = !['today', 'none'].includes(arm) && b ? ` (${Math.round(100 * (v / b - 1))}%)` : '';
       return `${name} ${v.toFixed(digits)}${change} [${set.map((r) => f(r).toFixed(digits)).join(', ')}]`;
     };
     const line = [

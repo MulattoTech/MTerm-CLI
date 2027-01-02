@@ -86,9 +86,9 @@ test('the CLI offers memory tools only with --memory-dir', async () => {
 test('links in the memory folder are refused and only a hash is read from Git', async () => {
   const { dir, root, store } = await fixture();
   await fs.mkdir(path.join(root, 'p', '.git'), { recursive: true });
-  await fs.writeFile(path.join(root, 'p', '.git', 'HEAD'), 'private words from elsewhere');
+  await fs.writeFile(path.join(root, 'p', '.git', 'HEAD'), 'zebra words from elsewhere');
   await store.workspace({ name: 'p', path: 'p' });
-  assert.ok(!(await store.workspace({ name: 'p' })).briefing.includes('private'));
+  assert.ok(!(await store.workspace({ name: 'p' })).briefing.includes('zebra'));
   const outside = await temp();
   await fs.symlink(outside, path.join(dir, 'linked'), 'junction');
   await assert.rejects(store.workspace({ name: 'linked', path: 'p' }), { code: 'LINK_REFUSED' });

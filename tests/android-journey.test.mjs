@@ -91,6 +91,8 @@ const COLORS = Object.fromEntries(PROFILE.screens.map((screen) => [screen.id, sc
 
 test('documented synthetic lab profile is valid and observation-only by default', async () => {
   const sample = JSON.parse(await readFile('docs/examples/android-lab.json', 'utf8'));
+  // The example names adb the Windows way, which other systems do not read as an absolute path.
+  if (process.platform !== 'win32') sample.adb = path.resolve('adb');
   const agent = createAndroid(sample, async () => Buffer.alloc(0));
   assert.equal(agent.status().mode, 'off');
   assert.equal(agent.status().canControl, false);

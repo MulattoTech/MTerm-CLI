@@ -21,6 +21,21 @@ development-to-release workflow, see [ChatGPT connector operations](docs/deploym
 That hosted bridge is not the six-tool staging gateway implemented by this repository;
 neither one's verification awards acceptance to the other.
 
+## Local multi-client MCP fleet activity preview
+
+MTerm's stdio MCP tools can be consumed by multiple distinct MCP clients
+(including local-model agents); MTerm itself does not host a model. An opt-in
+`--fleet-dir ABS_PATH` on each MCP server enables **per-instance metadata-only
+tool telemetry**, with owner-selected `--client-label LABEL`.
+`mterm-cli fleet dashboard --state-dir ABS_PATH` launches a separate
+**loopback-only, read-only** dashboard for active instances, real MTerm-owned
+process jobs, tool calls, failures and category percentages. No server,
+port, telemetry or model is started by default. Client labels are not
+verified model identities; token usage is **not measured**.
+
+See [Fleet Activity setup and limitations](docs/FLEET_ACTIVITY.md).
+Full remote/Herdr-equivalent orchestration remains separate and incomplete.
+
 ## Use the local candidate
 
 ```powershell

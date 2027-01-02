@@ -1,0 +1,51 @@
+{
+  "change_id": "2026-11-16-chat-continuity-lock-recovery",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T15:40:00.000Z",
+  "base_sha": "29e16ed43088edf6acde686e0c62a72b6dd6b255",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-lock.ts",
+    "src/conversation-retention-secret.ts",
+    "tests/conversation-retention-lock.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-lock-recovery.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-lock-recovery.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Write a versioned PID/nonce lock-owner record and fsync it during exclusive secret-store operations.",
+    "Expose read-only diagnostics and a separate explicit-confirmation recovery method; never invoke it on startup or lock contention.",
+    "Refuse recovery for active, malformed, inaccessible, fresh or changing locks; only remove a confirmed older dead-PID lock.",
+    "Treat PID lookup permissions and ambiguous platform results as unknown, not orphaned."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-lock.test.mjs",
+      "result": "PASS: 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live capture or recovery acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Local lock administration is source-only."
+    }
+  ],
+  "limitations": [
+    "PID liveness and file metadata checks do not replace OS-enforced atomic lock ownership; same-user adversarial filesystem tampering is out of scope.",
+    "An operational owner command/UI is not yet wired, and no automatic lock cleanup occurs.",
+    "An orphaned lock younger than 60 seconds is deliberately not recoverable via this function.",
+    "Full broad repository check remains uncertified."
+  ]
+}

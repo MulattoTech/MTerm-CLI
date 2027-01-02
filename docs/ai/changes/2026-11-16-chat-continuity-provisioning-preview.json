@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-provisioning-preview",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:30.000Z",
+  "base_sha": "530faee0d99fa2d2e161d612da2274d9f3c55ea4",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-provisioning-preview.ts",
+    "tests/conversation-retention-provisioning-preview.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-provisioning-preview.json",
+    "docs/validation/2026-11-16-chat-continuity-provisioning-preview.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Read-only preview maps root/authority/gaps ACL observations into deterministic advisory actions.",
+    "Expected policy is protected inheritance with current owner, SYSTEM and Administrators trustees.",
+    "Missing directories are reported as create_then_review, never automatically created.",
+    "No icacls or PowerShell permission-write command is produced; applied is always false.",
+    "Existing production-intent ACL gate remains deny-by-default."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-provisioning-preview.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Read-only provisioning preview."
+    }
+  ],
+  "limitations": [
+    "Preview cannot prove that future ACL application will be safe or atomic.",
+    "No actual ACL provisioning or positive secure-root test was performed.",
+    "No browser capture, transcript persistence or production service changes."
+  ]
+}

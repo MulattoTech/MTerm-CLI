@@ -1,0 +1,46 @@
+{
+  "change_id": "2026-11-16-chat-continuity-full-check-diagnostic",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T16:15:00.000Z",
+  "base_sha": "4b621502f16012bb997f2d4a14b92e2bbee8b1e6",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "docs/validation/2026-11-16-chat-continuity-full-check.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-full-check-diagnostic.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "No source change: the complete canonical check succeeded and did not reproduce the prior Windows EPERM.",
+    "Preserve the strict full-suite gate and retain release blocking for remaining operational and browser integration requirements.",
+    "Record test count, duration and prior failure as intermittent/unproven, not fixed."
+  ],
+  "tests": [
+    {
+      "command": "npm run check",
+      "result": "PASS: exit code 0; 1651 tests, 1651 pass, 0 fail, 0 skipped, 0 cancelled; duration 389444.2432 ms; process runtime approximately 395.24 seconds."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Full repo check passes, but no actual conversation capture/recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No installed plugin or native recording path."
+    }
+  ],
+  "limitations": [
+    "Prior Windows EPERM rename failure was not reproduced and root cause remains unconfirmed.",
+    "The check is resource intensive and lasted about 6.5 minutes.",
+    "Source-only components have not been deployed or validated with real browser capture."
+  ]
+}

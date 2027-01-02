@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-root-provenance",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "7764a49ec8914f8b220e8c6102d9de5da73dec72",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-root-provenance.ts",
+    "tests/conversation-retention-root-provenance.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-root-provenance.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-root-provenance.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Separate configured-root, held-root and expected/observed caller claims in a pure contract.",
+    "Use canonical redacted comparisons and time bounds, refusing malformed or stale claims.",
+    "Treat all caller-provided claims as untrusted and never authorize mutation or assert provenance."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-root-provenance.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Review-only provenance contract, no capture."
+    }
+  ],
+  "limitations": [
+    "No authenticated OS token or caller process attestation.",
+    "No trusted handle chain or ACL transaction.",
+    "No recorder activation."
+  ]
+}

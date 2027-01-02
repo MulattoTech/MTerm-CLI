@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-origin-evidence",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "eef3695327c6d79277f6cede5883ad1a8781c58a",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-origin-evidence.ts",
+    "tests/conversation-retention-origin-evidence.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-origin-evidence.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-origin-evidence.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Compare browser and native caller claims independently with missing/malformed/mismatch/candidate-only classifications.",
+    "Never promote matching user-supplied observations to trusted OS or browser attestations.",
+    "Redact identifiers from report and hard-code non-authorizing capture and ACL flags."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-origin-evidence.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Origin diagnostics alone do not recover a live conversation."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No genuine browser/native attestation or live recorder enablement."
+    }
+  ],
+  "limitations": [
+    "Input observation provenance is not authenticated.",
+    "No browser or native IPC integration, ACL mutation, or recording.",
+    "Candidate-only match is never permission."
+  ]
+}

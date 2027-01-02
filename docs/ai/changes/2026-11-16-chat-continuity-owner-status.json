@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-owner-status",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T16:30:00.000Z",
+  "base_sha": "eac8dbc0313fd32bd0a3c69b1ad040518fd30600",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-admin.ts",
+    "tests/conversation-retention-admin.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-owner-status.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-owner-status.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Owner authorization is checked before parsing requests or touching disk.",
+    "Accept only exact {type:'status'}; no root paths, rotation, revocation or recovery from this adapter.",
+    "Root is pinned at construction from trusted local configuration; no protocol or MCP registration.",
+    "Return sanitized credential state, generation and lock state; suppress secrets, PIDs, tokens, filesystem paths and internal errors."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-admin.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live browser capture."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Owner status adapter is source-only and not deployed."
+    }
+  ],
+  "limitations": [
+    "Caller-provided ownerCheck is a trusted host dependency and must never be derived from untrusted browser request parameters.",
+    "No production command, MCP tool, browser registration or deployment.",
+    "Full check passed on preceding code checkpoint, but this new source slice needs focused checks."
+  ]
+}

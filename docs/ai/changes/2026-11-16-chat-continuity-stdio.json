@@ -1,0 +1,62 @@
+{
+  "change_id": "2026-11-16-chat-continuity-stdio",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T14:20:00.000Z",
+  "base_sha": "e81efe987b470eedd8510d23d8897e2c5f8c70e4",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-stdio.ts",
+    "src/conversation-retention-native-host.ts",
+    "tests/conversation-retention-stdio.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-stdio.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-stdio.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use source-only Node Readable/Writable harness without installed executable, registry entry or automatic recording.",
+    "Keep stdout exclusively framed binary protocol responses, not logs or diagnostic text.",
+    "Limit idle/startup duration, close on malformed or truncated input, revoke host recorder on end, and serialize byte chunks.",
+    "Test synthetic spawned Node process with controlled stdin/stdout and no paid inference or real conversation data."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-stdio.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-stdio.test.mjs tests/conversation-retention-native-host.test.mjs tests/conversation-retention-native-protocol.test.mjs tests/conversation-retention-handoff.test.mjs tests/conversation-retention-pipe.test.mjs tests/conversation-retention-gate.test.mjs tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 53/53 synthetic tests."
+    },
+    {
+      "command": "npm run format:check",
+      "result": "PASS."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live customer capture/recovery acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Stdio test harness is not production installed or accepted."
+    }
+  ],
+  "limitations": [
+    "No secure secret loader or owner-controlled enablement executable, OS registration, browser extension or real capture.",
+    "Full repository suite still unverified.",
+    "Host stdin/out harness is a library function; no native installation or publication."
+  ]
+}

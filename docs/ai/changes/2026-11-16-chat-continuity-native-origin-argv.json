@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-native-origin-argv",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "e8ee3d9614c6c46d5880d836c3233ea9be70c630",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-native-origin-argv.ts",
+    "tests/conversation-retention-native-origin-argv.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-native-origin-argv.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-native-origin-argv.json"
+  ],
+  "decisions": [
+    "Use Chromium/Edge documented native-host argv format, without host registration.",
+    "Validate only claimed extension ID and optional Windows parent window number; never infer OS caller identity.",
+    "Keep candidate results review-only, no authorization."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-origin-argv.test.mjs",
+      "result": "3 passed, 0 failed"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No browser extension, tab-origin or explicit consent integration."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Native host command-line origin is forgeable without OS process provenance."
+    }
+  ],
+  "limitations": [
+    "No Windows installed-host or registry inspection/changes.",
+    "Argument strings are not cryptographic/browser attestation.",
+    "No recording, ACL mutation or Codex inference."
+  ],
+  "next_unverified_action": "Establish trusted browser-launched host provenance and OS process identity observations under isolated tests."
+}

@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-provisioning-decision",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:55.000Z",
+  "base_sha": "3555779af8e46149345fcd0020475772b87fd767",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-provisioning-decision.ts",
+    "tests/conversation-retention-provisioning-decision.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-provisioning-decision.json",
+    "docs/validation/2026-11-16-chat-continuity-provisioning-decision.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Pure decision contract reviews seven separately named safeguards and evidence age against a five-minute window.",
+    "Malformed or extra fields, missing guarantees, stale/future evidence deny review.",
+    "No input can produce mutation permission; applyAuthorized is always false.",
+    "A positive synthetic assessment only means ready for independent review, never owner attestation.",
+    "No ACL mutation API, command, browser capture or production integration."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-provisioning-decision.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only advisory decision."
+    }
+  ],
+  "limitations": [
+    "Boolean assertions are synthetic inputs, not verified external attestations.",
+    "No executable provisioner, owner authentication or applied ACL test.",
+    "No real browser capture or private transcript backup."
+  ]
+}

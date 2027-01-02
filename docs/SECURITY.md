@@ -773,3 +773,14 @@ MCP stdio hosts, not a remote multi-tenant telemetry service.
   external Codex/MJobs work, LLM token usage, GPU utilization or billing.
 
 See [Fleet Activity](FLEET_ACTIVITY.md) for detailed controls and limits.
+
+## Conversation retention: unwired, with open findings - 2027-01-02
+
+The source is in the tree but no CLI command, MCP tool or package entry uses it.
+Do not connect it until these review findings are fixed and re-reviewed:
+
+- Some record and append functions, and the coverage-gap flush, write without an owner consent check.
+- Disabling the recorder does not stop writes already in flight.
+- The tab lifecycle model keeps the full URL and conversation ID while disabled.
+- The event journal stores chat text unencrypted with default permissions and keeps unvalidated extra fields.
+- The owner status script uses a fixed local storage path.

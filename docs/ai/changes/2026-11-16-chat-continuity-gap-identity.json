@@ -1,0 +1,54 @@
+{
+  "change_id": "2026-11-16-chat-continuity-gap-identity",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T20:00:00.000Z",
+  "base_sha": "123e11a8aa956d560273f17a9646b2920a4e32a1",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-tab-lifecycle.ts",
+    "src/conversation-retention-gap-store.ts",
+    "src/conversation-retention-gap-bridge.ts",
+    "tests/conversation-retention-gap-store.test.mjs",
+    "tests/conversation-retention-gap-bridge.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-gap-identity.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-gap-identity.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Gap events have immutable UUIDv4 identities generated at synthetic observation time.",
+    "A new v2 journal filename preserves any old v1 journal and includes event ID in hash chain.",
+    "Journal append returns existing matching event on retry and refuses conflicting identity.",
+    "Explicit asynchronous bridge disable and exclude wait until in-flight flush settles; already-started write may complete before the call resolves.",
+    "Only synthetic sanitized gaps; no transcript recording or service deployment."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-gap-store.test.mjs tests/conversation-retention-gap-bridge.test.mjs tests/conversation-retention-tab-lifecycle.test.mjs",
+      "result": "PASS 19/19."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only synthetic gap journal."
+    }
+  ],
+  "limitations": [
+    "The async barrier applies only to callers using bridge.disable()/excludeConversation(); direct lifecycle state changes do not wait for writes.",
+    "An append already underway can finish after disable/exclusion is requested but before its promise resolves.",
+    "Legacy synthetic gaps.v1.jsonl are retained separately, with no migration.",
+    "No production browser observer, local recorder activation or cloud transcript sync."
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "change_id": "2026-11-16-chat-continuity-authorization-candidate",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "4fe19fb231bb192b78577a0063500ab461c21380",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-authorization-candidate.ts",
+    "tests/conversation-retention-authorization-candidate.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-authorization-candidate.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-authorization-candidate.json"
+  ],
+  "decisions": [
+    "Bound candidate review to session, nonce, extension ID and a 500 ms timestamp without any side effects.",
+    "Consume review on first attempt and always return non-authorizing result, including matching synthetic probes."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-authorization-candidate.test.mjs",
+      "result": "4 PASS, 0 FAIL"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic probe implementations are not authenticated origin/consent."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No native host installation or OS caller attestation."
+    }
+  ],
+  "limitations": [
+    "No production owner gesture or real browser-origin probe.",
+    "No recording or ACL changes; review-only API never grants activation."
+  ],
+  "next_unverified_action": "Evaluate trusted platform-native consent provenance and explicit grant revocation without treating review candidates as proof."
+}

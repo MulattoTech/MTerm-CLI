@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-caller-binding-review",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "6733cafaeced75b94b8bf1fab248cd9c1e0a019d",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-caller-binding-review.ts",
+    "tests/conversation-retention-caller-binding-review.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-caller-binding-review.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-caller-binding-review.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Inspect existing HMAC challenge, native host states and protected credential generation safeguards.",
+    "Add a separate one-shot review-only claim witness with replay, generation, session and expiry denials.",
+    "Never interpret self-reported fields as OS caller authentication or mutation authorization."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-caller-binding-review.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Review witness, no recording integration."
+    }
+  ],
+  "limitations": [
+    "Untrusted claim fields are not cryptographically authenticated.",
+    "No OS caller/token provenance or trusted-root chain.",
+    "No production activation."
+  ]
+}

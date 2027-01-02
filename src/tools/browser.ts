@@ -6,7 +6,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { Browser, BrowserType, Page } from 'playwright';
 import type { RootPolicy } from '../policy.js';
-import { MTermError, cancelled, fail } from '../errors.js';
+import { ToolError, cancelled, fail } from '../errors.js';
 
 const timeoutMs = z.number().int().min(100).max(30000).default(10000);
 const selector = z.string().min(1).max(512);
@@ -102,7 +102,7 @@ export class BrowserController {
     const stopped = new Promise<never>((_, reject) => {
       const stop = (code: string, message: string) => {
         void this.close();
-        reject(new MTermError(code, message));
+        reject(new ToolError(code, message));
       };
       timer = setTimeout(() => stop('BROWSER_TIMEOUT', 'Browser action timed out.'), limit);
       abort = () => stop('CANCELLED', 'Operation cancelled.');
@@ -111,8 +111,13 @@ export class BrowserController {
     try {
       return await Promise.race([action(page), stopped]);
     } catch (error) {
-      if (error instanceof MTermError) throw error;
-      return fail('BROWSER_ERROR', String((error as Error).message).split('\n')[0]!.slice(0, 200));
+      if (error instanceof ToolError) throw error;
+      return fail(
+        'BROWSER_ERROR',
+        String((error as Error).message)
+          .split('\n')[0]!
+          .slice(0, 200),
+      );
     } finally {
       clearTimeout(timer);
       if (abort) signal?.removeEventListener('abort', abort);

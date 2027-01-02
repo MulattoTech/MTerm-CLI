@@ -132,6 +132,21 @@ text((await tools.mcp__mterm__github_read({repo:"OWNER/NAME",numbers:[12,34]})).
 - These are lookups, not whole worker jobs, in one repository and with two or three runs per setup. In past chats GitHub checks were 4 to 6% of a worker's input, so that saving moves a whole job by little.
 - After these runs the pack was changed to take 30 wishes per call instead of 12, because one Codex run lost a request on that limit.
 
+### `code` with DeepSeek: 18 runs, 2 January 2027
+
+DeepSeek Harness with `deepseek-flash`, outside Orca. Two read-only jobs, three rounds, three setups: no packs; the `code` pack listed; the same with "Start with the tool mterm_pack_code__read." in the job. Only the `code` pack was on, under its long names, without the router, from the build before the link and `core.fsmonitor` fix. Means of six runs:
+
+| Setup       | Input tokens | Not from cache | Output | Requests | Seconds | Cost     | Score |
+| ----------- | ------------ | -------------- | ------ | -------- | ------- | -------- | ----- |
+| No packs    | 224k         | 31k            | 2.8k   | 7.5      | 15      | $0.0070  | 72/72 |
+| Pack listed | 248k         | 37k            | 2.8k   | 7.3      | 15      | $0.0079  | 72/72 |
+| Pack named  | 261k         | 28k            | 3.6k   | 9.0      | 21      | $0.0070  | 71/72 |
+
+- Listed only, 0 of 6 runs used the pack. Named, 6 of 6 did.
+- With the pack named, DeepSeek did not gain: 17% more input tokens, 11% fewer that missed the cache, 35% more time and the same cost. One run named a hashing helper where the key asks for the function that builds the route key.
+- Runs of one setup differ widely (109k to 436k input tokens on one job), so small differences mean nothing here.
+- Not measured: the `github` pack, the routed call and the standing sentence with DeepSeek.
+
 ### With few other tools: 24 runs, 1 January 2027
 
 Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5 tools and 600 to 1,400 tokens.

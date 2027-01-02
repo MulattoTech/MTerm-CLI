@@ -3,7 +3,7 @@
   "provider": "Anthropic",
   "model": "unknown",
   "provenance": "Self-reported author; original MIT source.",
-  "updated_at": "2027-01-02T00:45:52Z",
+  "updated_at": "2027-01-02T01:36:42Z",
   "base_sha": "fe84c8e0cb58846f11fe87ba49c7637d557021cb",
   "issues": [],
   "requirements": [
@@ -60,6 +60,10 @@
     {
       "command": "node --test --test-concurrency=1 tests/pack-router.test.mjs tests/orca-tool-packs.test.mjs",
       "result": "Windows, Node 24.21.0: 34 pass, 1 skipped, 1 fails (the installed-Orca build test, which reads the real Orca of this PC). The new link and fsmonitor test fails without either fix."
+    },
+    {
+      "command": "18 DeepSeek Harness runs (deepseek-flash) of the code pack on two read-only jobs, outside Orca, run by the owner",
+      "result": "No gain: pack named 71/72, 17% more input tokens, 35% more time, same cost; pack listed only 0 of 6 used it. Off-peak estimate $0.131. See docs/ORCA_TOOL_PACKS.md."
     }
   ],
   "roadmap_updates": [
@@ -80,12 +84,12 @@
     }
   ],
   "limitations": [
-    "The 20 runs are two jobs on two small models. Not measured: DeepSeek, real agent work in Orca, and the routed call together with the standing sentence.",
+    "The 20 Codex and Claude runs and 18 DeepSeek runs are two jobs each on small models. Not measured: real agent work in Orca, the routed call together with the standing sentence, and the github pack with DeepSeek.",
     "Definitions are found by line patterns for Python and TypeScript or JavaScript only; other files are read by range, heading or matching lines.",
     "Past-chat counts come from one project and sort commands by pattern."
   ],
   "independent_review": {
     "result": "PARTIAL; a second model (claude-sonnet-5-6, self-reported) read the code and github pack workers, shared helpers and router diff. Not a full independent review of the change."
   },
-  "next_unverified_action": "Hosted checks on this head. Then 18 fixed model runs of the code pack outside Orca."
+  "next_unverified_action": "Hosted checks on this head. The routed call with the standing sentence, and the github pack with DeepSeek."
 }

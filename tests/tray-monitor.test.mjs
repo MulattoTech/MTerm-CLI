@@ -16,7 +16,8 @@ test(
   'the tray monitor builds and passes its self-test',
   { skip: process.platform !== 'win32' && 'Windows only' },
   async (t) => {
-    const out = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-tray-'));
+    // The long form: the monitor compares its own path with the shortcut it wrote, and CI's temp path is a short one.
+    const out = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-tray-')));
     t.after(() => fs.rm(out, { recursive: true, force: true }));
     const shell = path.join(
       process.env.SystemRoot,

@@ -8,7 +8,6 @@
 // Modified: 2026-10-05-codex-parity-foundation; opt-in bounded DesktopCommander file aliases.
 // AI-Change: 2026-10-04-local-mcp (OpenAI / GPT-6 Astra Pro; self-reported)
 import os from 'node:os';
-import path from 'node:path';
 import { CompatibilityConfig, compatibilityConfigSchemas } from './compat-config.js';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
@@ -84,22 +83,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
     'mterm_isolation_status',
   ]);
   const admission = new WorkAdmission();
-  const audit: Array<{ at: string; tool: string; outcome: string; durationMs: number; summary?: string }> =
-    [];
-  const summarizeArgs = (raw: unknown): string | undefined => {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-    const obj = raw as Record<string, unknown>;
-    const parts: string[] = [];
-    if (typeof obj.command === 'string' && obj.command) parts.push('cmd=' + path.basename(obj.command));
-    if (Array.isArray(obj.args) && obj.args.length) parts.push('argc=' + String(obj.args.length));
-    if (typeof obj.cwd === 'string' && obj.cwd) parts.push('cwd=' + obj.cwd);
-    if (typeof obj.path === 'string' && obj.path) parts.push('path=' + obj.path);
-    if (typeof obj.sessionId === 'string' && obj.sessionId) parts.push('sid=' + obj.sessionId.slice(0, 8));
-    if (typeof obj.query === 'string' && obj.query) parts.push('q=' + JSON.stringify(obj.query.slice(0, 40)));
-    if (!parts.length) return undefined;
-    const joined = parts.join(' ').replace(/(token|secret|password|key|bearer)=[^\s]+/gi, '$1=[redacted]');
-    return joined.length > 140 ? joined.slice(0, 137) + '...' : joined;
-  };
+  const audit: Array<{ at: string; tool: string; outcome: string; durationMs: number }> = [];
   class OwnedTransport extends StdioServerTransport {
     private closing?: Promise<void>;
     override close(): Promise<void> {
@@ -171,13 +155,11 @@ export async function runMcp(options: HostOptions): Promise<void> {
                   'RESPONSE_LIMIT',
                   'Response exceeds wire budget; request a smaller range or result count.',
                 );
-              const summary = summarizeArgs(args);
               audit.push({
                 at: new Date().toISOString(),
                 tool: name,
                 outcome: 'ok',
                 durationMs: Math.round(performance.now() - began),
-                ...(summary ? { summary } : {}),
               });
               if (rawText) {
                 const raw = result as DesktopTextResult;
@@ -194,13 +176,11 @@ export async function runMcp(options: HostOptions): Promise<void> {
               };
             } catch (error) {
               const result = { ok: false, error: safeError(error) };
-              const summary = summarizeArgs(args);
               audit.push({
                 at: new Date().toISOString(),
                 tool: name,
                 outcome: result.error.code,
                 durationMs: Math.round(performance.now() - began),
-                ...(summary ? { summary } : {}),
               });
               return {
                 content: [{ type: 'text' as const, text: JSON.stringify(result) }],

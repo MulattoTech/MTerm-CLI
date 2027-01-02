@@ -175,7 +175,6 @@ async function mcp(request, env) {
       registry(env, 'cancel', { token, rpcId: id, expectedRequestId: requestId }).catch(() => {});
     request.signal.addEventListener('abort', cancel, { once: true });
     try {
-      let pollCount = 0;
       while (Date.now() <= queued.deadline + 1000) {
         if (request.signal.aborted) {
           await cancel();
@@ -183,10 +182,8 @@ async function mcp(request, env) {
         }
         const result = await registry(env, 'jobResult', { token, requestId });
         if (!result.pending) return rpc(id, result.result);
-        pollCount += 1;
-        // Fast initial polling lowers round-trip latency while keeping subrequest count bounded.
-        const intervalMs = pollCount <= 10 ? 120 : 250;
-        await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        // Keep the complete deadline below the conservative 50-subrequest budget.
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
       await cancel();
       throw new HttpError(504, 'request_timeout');

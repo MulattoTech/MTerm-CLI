@@ -38,7 +38,7 @@ const computerTools = [
     object({ window, maxWidth, board }, []), true),
   listed('mterm_computer_act',
     'Send mouse and keyboard to one allowed window, then see it again. Batch several steps per call. ' + ACTION_HELP,
-    object({ window, maxWidth, board, look: { type: 'boolean' }, actions: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object' } } },
+    object({ window, maxWidth, board, look: { type: 'boolean' }, picture: { type: 'string', maxLength: 24 }, actions: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object' } } },
       ['window', 'actions']), false),
 ];
 

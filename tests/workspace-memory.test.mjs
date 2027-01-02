@@ -103,3 +103,11 @@ test('a project path may not go through a link', async () => {
   await assert.rejects(store.workspace({ name: 'j', path: 'way/new' }), { code: 'LINK_REFUSED' });
   assert.deepEqual(await fs.readdir(outside), []);
 });
+
+test('a half-written line does not swallow the next note', async () => {
+  const { dir, root, store } = await fixture();
+  await store.workspace({ name: 'c', path: root });
+  await fs.writeFile(path.join(dir, 'c', 'notes.jsonl'), '{"at":"2027');
+  await store.remember({ workspace: 'c', text: 'Still here.' });
+  assert.equal((await store.recall({ workspace: 'c', query: 'still' })).matches, 1);
+});

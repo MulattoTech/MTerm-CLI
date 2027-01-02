@@ -49,6 +49,7 @@ test('actions are checked and bounded before anything runs', async () => {
     [{ type: 'key', key: 'win+r' }],
     [{ type: 'key', key: 'alt+tab' }],
     [{ type: 'key', key: 'alt+f4' }],
+    [{ type: 'key', key: 'ctrl+shift+esc' }],
     [
       { type: 'down', key: 'alt' },
       { type: 'key', key: 'tab' },
@@ -93,4 +94,16 @@ test('a picture of another size is reported to the helper, which refuses', async
   await computer.look({ window: 'My Game' });
   await computer.act({ window: 'My Game', actions: [{ type: 'wait', ms: 10 }] });
   assert.deepEqual(calls.at(-1).seen, { w: 40, h: 40, maxWidth: 1280 });
+});
+
+test('positions are checked against the picture the caller names', async () => {
+  const calls = [];
+  const computer = fake(['*'], calls);
+  const seen = await computer.look({ window: 'My Game' });
+  assert.equal(seen.picture, '40x40@1280');
+  await computer.act({ window: 'My Game', picture: '30x30@640', actions: [{ type: 'wait', ms: 10 }] });
+  assert.deepEqual(calls.at(-1).seen, { w: 30, h: 30, maxWidth: 640 });
+  await assert.rejects(computer.act({ window: 'My Game', picture: 'x', actions: [] }), {
+    code: 'INVALID_ARGUMENT',
+  });
 });

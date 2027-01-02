@@ -665,6 +665,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
             actions: z.array(z.record(z.string(), z.unknown())).min(1).max(60),
             maxWidth,
             look: z.boolean().optional(),
+            picture: z.string().max(24).optional(),
             board,
           }),
           false,

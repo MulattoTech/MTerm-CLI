@@ -123,7 +123,15 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
     const target = await memory(name, file);
     const size = (await fs.stat(target).catch(() => ({ size: 0 }))).size;
     if (size > MAX_FILE) refuse('MEMORY_FULL', `${file} is full; start a new workspace.`);
-    await fs.appendFile(target, JSON.stringify(entry) + '\n', { mode: 0o600 });
+    // A line cut short by a crash is closed off first, so it cannot swallow this one.
+    let lead = '';
+    if (size) {
+      const handle = await fs.open(target, 'r');
+      const last = Buffer.alloc(1);
+      await handle.read(last, 0, 1, size - 1).finally(() => handle.close());
+      if (last[0] !== 10) lead = '\n';
+    }
+    await fs.appendFile(target, lead + JSON.stringify(entry) + '\n', { mode: 0o600 });
   }
 
   /** The project folder, which must already lie inside a root; it is made when writing is allowed. */

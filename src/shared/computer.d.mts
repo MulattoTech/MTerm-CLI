@@ -4,7 +4,7 @@ export class ComputerRefused extends Error {
 }
 export interface Computer {
   look(input?: { window?: string; maxWidth?: number; board?: unknown }): Promise<Record<string, unknown>>;
-  act(input: { window: string; actions: unknown[]; maxWidth?: number; look?: boolean; board?: unknown }): Promise<Record<string, unknown>>;
+  act(input: { window: string; actions: unknown[]; maxWidth?: number; look?: boolean; board?: unknown; picture?: string }): Promise<Record<string, unknown>>;
   close(): Promise<void>;
 }
 export function createComputer(options: { windows: readonly string[] }): Computer;

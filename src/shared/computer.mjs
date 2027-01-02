@@ -170,7 +170,7 @@ public static class Mt {
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int index);
   [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out int value, int size);
-  // Whether a window of another program lies over any part of the area. Hidden, cloaked and click-through ones do not count.
+  // Whether any other window lies over any part of the area. Hidden, cloaked and click-through ones do not count.
   public static bool Covered(IntPtr h, int x, int y, int w, int height) {
     uint own; GetWindowThreadProcessId(h, out own);
     for (IntPtr a = GetWindow(h, 3); a != IntPtr.Zero; a = GetWindow(a, 3)) {
@@ -178,7 +178,8 @@ public static class Mt {
       int cloaked; if (DwmGetWindowAttribute(a, 14, out cloaked, 4) == 0 && cloaked != 0) continue;
       if ((GetWindowLong(a, -20) & 0x20) != 0) continue;
       uint pid; GetWindowThreadProcessId(a, out pid);
-      if (pid == own) continue;
+      // The target's own menus and dialogs are part of it; its program's other windows are not.
+      if (pid == own && GetWindow(a, 4) == h) continue;
       RECT r; if (!GetWindowRect(a, out r)) continue;
       if (r.R - r.L < 2 || r.B - r.T < 2) continue;
       if (r.L < x + w && r.R > x && r.T < y + height && r.B > y) return true;
@@ -553,7 +554,9 @@ export function createComputer({ windows, host = startHost, platform = process.p
   };
   const picture = (id, maxWidth, { image, client, ...rest }) => {
     if (image) pictured.set(id, { ...client, maxWidth });
-    return { ...rest, ...(image ? { image, mimeType: 'image/jpeg' } : {}) };
+    // Named on each picture, so one chat's positions are never checked against another chat's picture.
+    const name = image && client ? { picture: `${client.w}x${client.h}@${maxWidth}` } : {};
+    return { ...rest, ...name, ...(image ? { image, mimeType: 'image/jpeg' } : {}) };
   };
   return {
     /** No window: the windows that may be controlled. A window: a picture of it. */
@@ -567,14 +570,17 @@ export function createComputer({ windows, host = startHost, platform = process.p
       return picture(w.id, size, { window: w.title, ...seen });
     },
     /** Positions are pixels of the picture look returned with the same maxWidth. */
-    async act({ window, actions, maxWidth, look = true, board } = {}) {
+    async act({ window, actions, maxWidth, look = true, board, picture: from } = {}) {
+      const named = from === undefined ? undefined : /^(\d{1,5})x(\d{1,5})@(\d{3,4})$/.exec(String(from));
+      if (named === null) refuse('INVALID_ARGUMENT', 'picture is the name a look or act returned.');
+      const seen = named && { w: Number(named[1]), h: Number(named[2]), maxWidth: Number(named[3]) };
       const steps = planActions(actions, board);
       const drawn = labels(board);
       const w = await target(window);
       const size = width(maxWidth);
       const result = await ask({
         op: 'act', id: w.id, pid: w.pid, titles: windows, steps, look: look !== false, maxWidth: size,
-        seen: pictured.get(w.id), labels: drawn,
+        seen: seen ?? pictured.get(w.id), labels: drawn,
       });
       return picture(w.id, size, { window: w.title, ...result });
     },
@@ -601,4 +607,4 @@ export function computerContent({ image, mimeType, ...rest }) {
 }
 
 export const ACTION_HELP =
-  'actions: {type: click|move, x, y, button?, count?}, {type: drag, x, y, toX, toY}, {type: key, key: "w" or "ctrl+s", ms: hold time}, {type: down|up, key}, {type: text, text}, {type: look, dx, dy} to turn a game camera, {type: scroll, amount}, {type: wait, ms}, {type: wait_change, x, y, ms}. Positions are pixels of the last picture; with a board, cell: [col,row] (and toCell) work instead.';
+  'actions: {type: click|move, x, y, button?, count?}, {type: drag, x, y, toX, toY}, {type: key, key: "w" or "ctrl+s", ms: hold time}, {type: down|up, key}, {type: text, text}, {type: look, dx, dy} to turn a game camera, {type: scroll, amount}, {type: wait, ms}, {type: wait_change, x, y, ms}. Positions are pixels of the last picture (pass its name as picture); with a board, cell: [col,row] (and toCell) work instead.';

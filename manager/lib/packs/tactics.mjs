@@ -217,28 +217,31 @@ export function lineup({ roster, slots = 5, need = [], ban = [], goals = [] } = 
     .sort((a, b) => b.power - a.power);
   const count = Math.min(size, team.length);
   if (!count) return { team: [], points: 0, met: [], missed: wanted.map((g) => g.tag), eligible: 0 };
-  // The strongest few overall, and for each goal, are enough to consider; this keeps the search small.
-  const short = new Set(team.slice(0, 12));
-  for (const goal of wanted) for (const c of team.filter((m) => m.tags.includes(goal.tag)).slice(0, size)) short.add(c);
-  const pool = [...short].slice(0, 40);
+  // Every team is covered: for each size and tally of goal tags, only the strongest way to reach it is kept.
+  let states = new Map([['', { size: 0, tally: wanted.map(() => 0), power: 0, team: [] }]]);
+  for (const member of team) {
+    const next = new Map(states);
+    for (const state of states.values()) {
+      if (state.size === count) continue;
+      const tally = state.tally.map((n, i) =>
+        Math.min(wanted[i].count, n + (member.tags.includes(wanted[i].tag) ? 1 : 0)),
+      );
+      const id = state.size + 1 + ':' + tally.join();
+      const power = state.power + member.power;
+      if (!next.has(id) || power > next.get(id).power)
+        next.set(id, { size: state.size + 1, tally, power, team: [...state.team, member.name] });
+    }
+    if (next.size > 100000) refuse('Too many goals to weigh at once; give fewer.');
+    states = next;
+  }
   let best;
-  const chosen = [];
-  const search = (from) => {
-    if (chosen.length === count) {
-      const met = wanted.filter((g) => chosen.filter((c) => c.tags.includes(g.tag)).length >= g.count);
-      const points = met.reduce((sum, g) => sum + g.points, 0);
-      const power = chosen.reduce((sum, c) => sum + c.power, 0);
-      if (!best || points > best.points || (points === best.points && power > best.power))
-        best = { points, power, met, team: chosen.map((c) => c.name) };
-      return;
-    }
-    for (let i = from; i <= pool.length - (count - chosen.length); i++) {
-      chosen.push(pool[i]);
-      search(i + 1);
-      chosen.pop();
-    }
-  };
-  search(0);
+  for (const state of states.values()) {
+    if (state.size !== count) continue;
+    const met = wanted.filter((g, i) => state.tally[i] >= g.count);
+    const points = met.reduce((sum, g) => sum + g.points, 0);
+    if (!best || points > best.points || (points === best.points && state.power > best.power))
+      best = { points, power: state.power, met, team: state.team };
+  }
   return {
     team: best.team,
     points: best.points,

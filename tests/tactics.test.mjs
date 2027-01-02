@@ -95,3 +95,17 @@ test('the lineup earns the most objective points, then the most power', () => {
   assert.deepEqual([both.team, both.points, both.missed], [['E', 'C'], 55, []]);
   assert.deepEqual(tactics({ ...ask, ban: ['imperial'] }).team, []);
 });
+
+test('a weak member who meets two goals is not overlooked', () => {
+  const roster = Array.from({ length: 14 }, (_, i) => ({
+    name: 'S' + i,
+    tags: [i % 2 ? 'a' : 'b'],
+    power: 100 - i,
+  }));
+  roster.push({ name: 'Both', tags: ['a', 'b'], power: 1 });
+  const goals = [
+    { tag: 'a', points: 10 },
+    { tag: 'b', points: 10 },
+  ];
+  assert.deepEqual(tactics({ op: 'lineup', roster, slots: 1, goals }).team, ['Both']);
+});

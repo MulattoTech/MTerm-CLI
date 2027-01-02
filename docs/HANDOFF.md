@@ -296,6 +296,27 @@ No live service, real configuration/credential, provider or deployment changed.
 
 See [repair evidence](validation/2026-11-13-exact-state-identity/README.md).
 
+# Local multi-client MTerm Fleet Activity preview - November 16, 2026
+
+Isolated branch `feat/mcp-fleet-observability-20261116` implements an
+explicit opt-in local MCP activity monitor and loopback-only dashboard.
+Two real independent official MCP SDK clients completed observed tool calls,
+including a genuine root-policy refusal. A separate real-process fixture
+showed one MTerm-owned running job then zero after an actual stop.
+
+The dashboard reports only measured per-instance tool counts, in-flight
+calls, owned jobs, failure status and category percentages. It does not
+infer model identity, billing/quota/token utilization or completion progress.
+
+The default MCP transport, root isolation and tool execution grants remain
+unchanged. No default network listener, public tunnel, background process,
+or MTerm-GUI dependency was added.
+
+This is not the same as the offline searchable CLI roadmap dashboard
+(CLI-229), and it does not justify promoting any of the 300 CLI stages.
+See `docs/FLEET_ACTIVITY.md` and
+`docs/ai/changes/2026-11-16-local-fleet-dashboard.json`.
+
 # Conversation retention clock rollback guard — November 16, 2026
 
 Slice 73 revokes an active recorder session on a backward or invalid host clock reading and rejects unsafe session deadline creation. Six focused gate tests pass, including disposable-root no-write checks. This detects sampled rollback but does not prove monotonic elapsed time across unobserved gaps. [Validation](validation/2026-11-16-chat-continuity-clock-rollback.md). CLI-012/CLI-242 acceptance remains unchanged; no live capture.

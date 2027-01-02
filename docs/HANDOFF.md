@@ -1,3 +1,301 @@
+# MCP token measurements published - January 1, 2027
+
+Results of the short tool text, waiting and past-chat measurements are in [MCP_TOKEN_MEASUREMENTS.md](MCP_TOKEN_MEASUREMENTS.md), with the scripts in `bench/mcp-tokens`. No product code changed. Raw chat logs and results stay on the owner PC.
+
+---
+
+# Code and GitHub packs rebuilt, Codex profile - January 1, 2027
+
+`packs/src/code` now has one `read` tool for files, ranges, definitions and text searches (`symbol` and `search` are gone), `packs/src/github` reads issues and PRs by number, and the build writes a client file for a separate Codex profile. Host source, the pack ABI and defaults are unchanged; nothing is installed or switched on. The code pack does not follow links or junctions out of the checkout and does not start a program named by the checkout's core.fsmonitor setting. Author review and a partial second-model read only. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2027-01-01-code-github-codex-packs.json.
+
+# Tool router for coding agents - January 1, 2027
+
+`mcp --packs-only --router` adds one tool that finds and runs every tool left out of the list, `--upstream` connects one larger MCP server that starts only when one of its tools is called, and `packs route` names the pack tool for a job's text with plain rules. Off by default; packs-only without --router is unchanged. Checked without a model on past jobs and against a real gateway; in a first look of eight agent chats, 3 of 4 with the router used a pack unprompted. Author review only; hosted qualification pending. See docs/TOOL_ROUTER.md and docs/ai/changes/2027-01-01-pack-router.json.
+
+---
+
+# Tool packs for coding agents - December 31, 2026
+
+Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, code, Orca facts), `mcp --packs-only`, `packs call` and ready client files per job. Nothing is enabled by default and the pack ABI is unchanged. Output sizes were measured without a model; real runs cover one model on three jobs, and github and code are unproven there. Author review only; hosted qualification pending. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2026-12-31-orca-tool-packs.json.
+
+# Taskbook comparison freshness reasons - December 11, 2026
+
+PR #298 passed all six post-merge checks; PR #299 merged after six candidate successes at main a5d32486dc1cb18cb077aa42622599332b2ff3cc. The scoped follow-up retains each snapshot's existing staleReasons in the comparison report. Four baseline failures reproduced; all 31 affected compiled taskbook tests pass including four new tests. Source reconstruction, scope validation, conflict detection, partial-observation labels and manual review remain unchanged. No dependency installation, retrieval, execution, production, permission or model API changes. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-taskbook-freshness-reasons.json.
+
+---
+
+# Cross-snapshot taskbook reference consistency - December 11, 2026
+
+PR #297 passed all six post-merge checks; PR #298 merged after six candidate successes at main 8c44796a27bdef1480884f9e7f76e10eddaf12da. The scoped follow-up identifies conflicting immutable checkpoint associations across task rows in the two supplied snapshots. Three baseline failures reproduced; all 27 affected compiled tests passed, including four new cases. Existing partial-observation semantics, validation and manual-review requirements remain. No dependency install, retrieval, runtime integration, permissions, production or model API changes. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-taskbook-reference-consistency.json.
+
+---
+
+# Historical context-budget provenance - December 11, 2026
+
+PR #296 passed all six post-merge checks; PR #297 merged after six candidate successes at main 76ef53a38e1f4e7c049e82b7ee8c1bf3031b6c08. The follow-up adds totalBasis for the historical input-plus-reserve total independently of remaining capacity. Four new tests and the exact-key contract failed before the fix; all 14 focused tests pass after strict compilation. No dependency installation, provider calls, authorization, billing, quota or dispatch changes. Source-only, author review; normal hosted qualification pending. See docs/ai/changes/2026-12-11-context-budget-total-provenance.json.
+
+---
+
+# Unicode line-length diagnostic correctness - December 11, 2026
+
+PR #295 passed all six post-merge checks; PR #296 merged after all six candidate checks passed at main 259216a243cdb7772a8231a269636bb46f22c5c2. The scoped follow-up counts code points for the existing line-length warning and preserves one-based UTF-16 diagnostic columns. Two baseline assertions reproduced; 27/27 affected compiled tests passed including four new tests. Exact repository-formatted tested files transferred from the isolated fixture. ASCII behavior, URL exceptions, other diagnostics, authorization, dependency policy and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-unicode-line-length.json.
+
+---
+
+# Consistent file-quality report identities - December 11, 2026
+
+PR #294 passed all six post-merge checks; PR #295 merged after six candidate successes at main b4d7c415ed0ec6b342e8112f9684993106492276. Follow-up uses the existing read-result path identity in lint report labels, nested diagnostics and dry-run/refinement preview headers without changing resolved validation paths or selected-check applicability. Five baseline assertions reproduced; 64/64 affected compiled local tests passed including five new tests. Existing secondary-root behavior, write admission, permissions, dependencies and production unchanged. This is not comprehensive path redaction. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-quality-report-identities.json.
+
+---
+
+# Explicit syntax check observations - December 11, 2026
+
+PR #293 passed all six post-merge checks; PR #294 merged after six candidate successes at main 26cbf9a4b5ba0e148a959b91efa6e687b1181ed4. Follow-up reports unperformed syntax checks as null rather than fabricated boolean observations and adds syntaxStatus to patch/refinement reports. Five baseline assertions reproduced; 52/52 affected compiled local tests pass including five new tests. Existing validation, permissions, versioned writes and selected-check admission unchanged. Author review only; hosted checks pending. See docs/ai/changes/2026-12-11-syntax-check-reporting.json.
+
+---
+
+# Explicit diff preview status - December 11, 2026
+
+PR #292 passed all six post-merge checks; PR #293 merged after six candidate successes at main 8fb8a67605bc9d37c253304a611ae9710bec3fde. Follow-up exposes available, omitted_limit and line_endings_only display statuses; preserves ordinary preview text, the 64 KiB limit and existing patch/refinement admission. Five baseline assertions reproduced; 37/37 affected compiled tests passed including six new tests. Author review only; hosted checks pending. See docs/ai/changes/2026-12-11-diff-preview-status.json.
+
+---
+
+# Bounded display diff previews - December 11, 2026
+
+PR #291 passed all six post-merge checks; PR #292 merged after six candidate successes, main 5e86f7df1839a7a118d6a2441fce076a4f9be0a3. Follow-up bounds display-only diff previews to 65536 UTF-8 bytes and omits oversized previews explicitly. Four reproduced baseline failures corrected; 31/31 affected compiled local tests passed including five new tests. Small previews, parsing, patch application, refinement admission, file permissions, dependencies and production unchanged. This is not a total response or memory bound. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-bounded-diff-preview.json.
+
+---
+
+# ECMAScript diagnostic privacy - December 11, 2026
+
+PR #290 passed all six post-merge checks; PR #291 merged after all six candidate checks passed, main fd4130ec423ed8d32aba825bdeb2692e243abb62. Follow-up replaces raw JS/TS diagnostic messages with fixed descriptions, retains bounded numeric coordinates, and preserves the distinct unsupported TypeScript strip-only and JSX/TSX limitations. Four baseline assertions failed; 53/53 affected compiled local tests pass including five new tests. Parser decisions, selected-check admission, content-returning fields, permissions, dependencies and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-ecmascript-diagnostic-privacy.json.
+
+---
+
+# JSON diagnostic privacy - December 11, 2026
+
+PR #289 passed six post-merge checks; PR #290 merged after all six candidate checks passed, main e7349245b4f57d9d7f228b030f99e6fd3597e629. Follow-up replaces raw JSON parser diagnostic messages with fixed descriptions, preserving recognized bounded numeric coordinates and existing JSON validity decisions. Four baseline assertions failed; 48/48 affected compiled local tests pass, including five new tests. This is a JSON diagnostic-message correction, not full response redaction. Other languages, content-returning fields, file permissions, dependency policy and production remain unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-json-diagnostic-privacy.json.
+
+---
+
+# Bounded lint diagnostic reports - December 11, 2026
+
+PR #288 passed six post-merge checks; PR #289 merged after six candidate successes, main a42e10c0fc6b4cf44f81a7c0da34fb66cccfb1a4. Follow-up bounds returned lint details to 200 entries, reports total and omitted counts, and propagates counts into refinement while preserving unknown/unperformed checks and all observed error status. Five new failing contract tests corrected; 36/36 affected local compiled tests pass. This bounds retained entries, not total serialized bytes or parser resources. Existing authorization, selected-check admission, dependency policy and production unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-bounded-lint-diagnostics.json.
+
+---
+
+# Linter line-coordinate correctness - December 11, 2026
+
+PR #287 passed all six post-merge checks; PR #288 merged after six successful candidate checks at main 03053e2677944217859be0b44672335c3ef756ce. Follow-up recognizes ECMAScript line boundaries in JavaScript/TypeScript style diagnostics. Two failures reproduced; all 31 affected local cases pass including four new tests. Other languages, formatter preservation, existing fixability and authorization unchanged. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-linter-line-locations.json.
+
+---
+
+# Linter preservation diagnostics - December 11, 2026
+
+PR #286 passed all six post-merge jobs; PR #287 merged after all six candidate checks passed, main b576b793e284ce825396e91fad8377bc541344e4. Follow-up aligns trailing-whitespace fixability with existing formatter preservation and reports the actual matched column. Two reproduced failures corrected; 27/27 affected compiled local tests pass including three new cases. No formatter behavior, permission, execution, dependency or production change. Normal hosted qualification pending for the new correction; author review only. See docs/ai/changes/2026-12-11-linter-preservation-diagnostics.json.
+
+---
+
+# Formatter unsupported line-separator preservation - December 11, 2026
+
+PR #285 passed all six post-merge jobs; PR #286 merged after all six exact-head checks passed, main c7d4ecf8bb0fad2084651649c9eae0f2565a4e83. Follow-up fix preserves standalone CR and Unicode line/paragraph separators rather than treating them as supported LF/CRLF normalization. Three reproduced failures corrected, 24/24 affected compiled local tests pass including four new tests. Existing formatter behavior for supported line endings, write admission, dependency policy and production boundaries unchanged. Normal hosted qualification pending; no independent review of this scoped change. See docs/ai/changes/2026-12-11-formatter-line-separators.json.
+
+---
+
+# Formatter line-ending correctness - December 10, 2026 local
+
+PR #285 merged after six exact-head hosted jobs passed; main 6d582ea6ed7aef8c2e54c72a72cd2684aea446f6, actual main CI tracked separately. Follow-up correction counts all LF/CRLF line endings correctly, preserving the LF tie preference. Two reproduced mixed-ending failures corrected; 20/20 affected compiled local tests passed including three new tests. Existing safe preservation, write admission, authorization, dependency policy and production unchanged. Full hosted CI pending for this scoped correction. See docs/ai/changes/2026-12-10-formatter-line-endings.json.
+
+---
+
+# Formatter preservation reporting - December 10, 2026 local
+
+PR #284 is merged into main at 5487ef058da511622742a774b1c5aecf19c094c6; all six candidate and six post-merge hosted jobs passed. The new scoped F39 correction distinguishes built-in preservation from formatting in FileService and refinement reports. Two reproduced reporting failures corrected; 17/17 affected compiled local tests pass. Existing normalization, write admission and compiler permissions unchanged. Local tests used exact original locked Acorn/Zod registry-only dependencies with unchanged admission policy. Normal hosted CI pending on this scoped correction. See docs/ai/changes/2026-12-10-formatter-preservation-reporting.json.
+
+---
+
+# Next generation modernization independent review follow-up — December 10, 2026 UTC
+
+Separate GPT-6.2 conversation partial static review of `71befdca5bcaf7a43216eef7a3e73785c1b152d2` received, verdict BLOCKED (report SHA256 C1B5902A0CA89F91AEC8B4EE016CDBCC7A54839A731B14F3E1AB3FE8EF718559). F01/F21/F23/F28 bounded read projections now reject malformed oversized stored metadata before returning full field bytes to the decoder, with existing scopes, schema and insertion rules unchanged. Seven baseline projection assertions failed and all seven passed corrected; 125/125 affected continuity cases, one new suffix case passed (126 fresh, 123 prior unaffected cases retained). README clarifies UTF-8 storage-byte assumptions, caller admission, disk/crash limits and inherited case-sensitive `.ts` applicability. Existing stagesPassed semantics already documented. No refinement code change or compiler authorization; no host DB admission. Full package, hosted/deployed qualification, installed client compatibility, independent review of the new head and final merge exclusion remain outstanding. See `docs/ai/changes/2026-12-10-ngm-review-bounded-metadata-reads.json`.
+
+---
+
+
+# Next generation modernization refinement compatibility — December 10, 2026 UTC
+
+F39 / #277: unavailable requested compiler checks now report an explicit unavailable stage and fixed permission explanation without calling compiler discovery; selected-check write refusal and existing `.ts` applicability unchanged. Two intended baseline failures corrected, seven reporting tests pass. Actual local FileService/continuity suite 151/151 and evidence suite 90/90, total 241 focused passes. Exact locked registry subset Acorn/Zod admitted normally offline under unchanged policy; 73 source/test byte pins verified. Tracked consumer search found no additional clean-field consumers in inspected files; JSON serialization verified, README documents nullable result semantics. Installed/deployed clients, full SDK/package admission, hosted CI and independent review remain unqualified. No runtime tool or authorization expansion. See `docs/ai/changes/2026-12-10-ngm-refine-unavailable-compatibility.json`.
+
+---
+
+
+# Next generation modernization refinement reporting qualification - December 10, 2026 UTC
+
+F39 / #277: corrected the actual refinement report so omitted/unreached/inapplicable/unavailable checks do not claim clean results. `lintClean` and `typeCheckClean` are nullable; explicit `lintStatus` and `typeCheckStatus` distinguish observations. Existing selected-check `ok` behavior and the refusal to write when a requested TypeScript check is unavailable are preserved; no new execution permission. Original full offline install still EALLOWREMOTE. The immutable retained SDK archive matches its lock hash; no lock or policy change. Exact Acorn 8.19.0 and Zod 4.6.7 admitted via ordinary offline npm ci in isolated registry-only fixtures. Five baseline reporting tests failed, all five passed the correction. First expanded fixture omitted FileService (142/143); then actual FileService and continuity subset passed 149/149 with exact source/test bytes and a no-write-on-unavailable-typecheck regression. 90/90 evidence tests also pass (239 total). Three earlier source imports now use compiled dist, no temporary test rewrites. Nullable result compatibility, independent review, full package/hosted CI/deployed parity remain pending. See `docs/ai/changes/2026-12-10-ngm-refine-reporting-qualification.json`.
+
+---
+
+
+# Next generation modernization evidence receipt structural hardening - December 10, 2026 UTC
+
+F20/F39 (related F30/F36/F34): corrected confirmed gaps in the existing offline flat test receipt validator. Require attached complete diagnostic sections, strict line formatting and duration bounds aligned with the verification summary. The corrected baseline reproduces three failures (14/17 pass), then 27/27 receipt/summary cases pass. Both retained summaries (207 and 217 historical test observations) reconstruct exactly; retained failed receipt remains failed. Fresh 118 continuity + 13 root-policy + 90 evidence tests = 221/221 on verified Windows Node24.21.0. No whole-feature acceptance, execution or policy change. GitHub modernization branch workflow query returned zero runs; local focused evidence is not hosted CI. Independent review and full installed-package/deployed qualification remain pending; npm allow-remote=none preserved. See `docs/ai/changes/2026-12-10-ngm-quality-receipt-structure.json`.
+
+---
+
+
+# Next generation modernization diagnostic verification summary - December 10, 2026 UTC
+
+F30/F36 / #278/#279: added a bounded development-only verification summary from explicitly admitted, pinned flat test receipts. Fixed focused suite slots, explicit unobserved/blocked states, exact integer-nanosecond conversion of reported suite durations, no raw diagnostic names/messages or executable instructions. Historical V35 and current candidate summaries persisted privately and reconstructed from the original bytes. Ten new fixtures; 118/118 compiled continuity, 13/13 root-policy, 86/86 capability/quality/artifact/summary cases (217 total). Summed reported suite durations 6.6498097s historical and 11.1663466s current; not wall-clock or a comparable performance regression. No live diagnostics/telemetry, actual redaction of arbitrary content, provider metrics, persistent metrics database, execution, restoration, permission or production changes. Independent review and full installed package/deployed parity pending. npm allow-remote=none preserved. See `docs/ai/changes/2026-12-10-ngm-f30-f36-verification-summary.json`.
+
+---
+
+
+# Next generation modernization artifact manifest review - December 10, 2026 UTC
+
+F13 / #119: added a bounded development-only manifest consistency checker over exact pinned bytes and caller-supplied entry hash/size observations. Eleven synthetic tests passed; actual owner-private V32 archive re-read with 152/152 data-entry hashes matching and zero missing, unexpected or mismatched entries. No extraction or import authority, signature or provenance claim. Fresh focused tests: 118/118 continuity, 13/13 root-policy, 76/76 capability/quality/artifact (207 total), on verified Windows Node 24.21.0. F32 reused #247; F30/#278 and F36/#279 mapped separately. Existing refine skipped-check reporting remains unresolved: required Acorn 8.19.0 absent and full install blocked EALLOWREMOTE; allow-remote=none preserved. No authorization, production, main, model-cost or package-admission changes. Independent and full package/platform qualification pending. See `docs/ai/changes/2026-12-10-ngm-f13-artifact-manifest-review.json`.
+
+---
+
+
+# Next generation modernization quality receipt verification - December 10, 2026 UTC
+
+F20/F39 / #275/#277: development-only bounded flat Node TAP v13 consistency validator. Verifies caller-admitted exact byte digest, source/suite/environment identity, row numbering, summary counts and exit status. Missing/failed/skipped/ambiguous evidence does not qualify; every result manualReviewRequired=true and accepted=false. 13 new tests; 118/118 compiled continuity, 13/13 existing root-policy, 65/65 capability and quality tests (196 total) on verified Windows Node 24.21.0. Retained V27 receipts (183 tests) and V31 candidate receipts (196 tests) checked for internal consistency; no independent attestation. Initial missing-module red; added line-ending fixture passed without a source change. #276 cache qualification tracked; cache remains disabled. No live execution, refinement-pipeline integration, actual authorization, provider or production change. Full install EALLOWREMOTE, independent and cross-platform qualification remain pending. See `docs/ai/changes/2026-12-10-ngm-quality-receipt-review.json`.
+
+---
+
+
+# Next generation modernization Phase 2 review metadata - December 10, 2026 UTC
+
+F03/F24/F25 / #272/#273/#274: three closely related review-only components in one candidate. F03 root-to-leaf report over explicitly supplied instruction-document metadata only; F24 exact arithmetic with reported measured/estimated/unknown values and stale observations; F25 source-reconstructed snapshot reference comparison, conflicts and partial-coverage labels. No filesystem discovery, provider calls, quota/routing change, automatic context retrieval, permission grant, task execution or restoration. 26 new cases, 118/118 compiled continuity, 13/13 existing root-policy, 52/52 capability evidence tests on verified Windows Node 24.21.0. Full dependency admission, independent review, actual host integration and cross-platform/package qualification remain pending. CLI-107/203/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-phase2-metadata-review.json`.
+
+---
+
+
+# Next generation modernization scoped discovery and integrated recovery - December 10, 2026 UTC
+
+F01/F02 / #87/#86, related #130/#132/#267: existing workspace metadata store now exposes bounded historical summaries within its caller-admitted tenant (workspace ID, revision, observed time only). Five new discovery cases and three separate-process integration cases plus 84 prior tests passed (92/92 compiled JS on verified Windows Node 24.21.0). The existing unchanged root-policy alias suite also passed 13/13 without skips. Disposable SQLite fixtures verify reopening, handoff source consistency, stale observations, cross-scope separation and corrupted checkpoint refusal. Existing trusted-root guard remains unchanged; metadata listing confers no permission. No new MCP interface, actual host authentication, task restore, execution, provider calls or production changes. Full package admission, independent review and deployed parity remain pending. CLI-197/240/243/266 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-workspace-discovery-recovery.json`.
+
+---
+
+
+# Next generation modernization observation consistency review - December 10, 2026 UTC
+
+F27/F29 / #270/#271: added review-only comparison of caller-admitted checkpoint and audit receipt metadata plus bounded supplied evidence bytes. Exact scope, source, contract, operation/session/task IDs and digests; explicit unknown/denied/nonterminal/missing/conflicting observations. Every result requires manual review and accepted=false. Twelve new cases and 72 earlier continuity cases passed (84/84 compiled JS on verified pinned Windows Node 24.21.0). No actual completion, cancellation, cleanup, permission or safe replay claim; caller owns authentication and operation-to-task mapping. No dispatch, process control, restoration or production changes. Independent review, actual acceptance criteria, host admission and full package qualification remain pending. CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f27-f29-observation-review.json`.
+
+---
+
+
+# Next generation modernization tool-surface register - December 10, 2026 UTC
+
+F40 / #268: added bounded, hash-pinned historical tool-surface observations to the existing development capability register, preserving its distinct axes. Rechecked both original source hashes/blobs and literal sets: 49 standalone registrations, 28 managed engineering registrations, zero shared names across these two lexical subsets. Historical host advertisement counts only (53 total, 10 standalone overlaps, 28 managed engineering overlaps); private list not published. Contract parity NOT_COMPARED, invocation/deployment NOT_VERIFIED. 52/52 capability-register/delivery tests passed (6 new cases) on verified Windows Node 24.21.0. One pure comparator benchmark: 1000 iterations after 100 warmups, 11.7859 ms elapsed, no I/O or discovery. No production inventory script, authorization, tool dispatch or acceptance changes. CLI-265/240 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f40-tool-surface-evidence.json`.
+
+---
+
+
+# Next generation modernization review-only taskbook - December 10, 2026 UTC
+
+F22 / #132 (related #138/#267): compact deterministic JSON handoff generated from caller-admitted checkpoint and decision metadata. Bound to owner/project/client/workspace/repository, observed revision and state digest; flags stale observations and requires manual review. Source reconstruction detects a rehashed altered summary when independently admitted source records are supplied. No raw conversation, notes, paths, commands, credentials, permissions, dispatch or restoration. Fifteen new fixtures and 57 previous tests passed (72/72 compiled JS on verified pinned Windows Node 24.21.0). Caller still owns actual tenant/repository/checkpoint-ID admission; matching pins do not establish authenticity or current authorization. File export, MCP/host integration, independent review and full package/platform qualification remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f22-taskbook.json`.
+
+---
+
+
+# Next generation modernization metadata capacity hardening - December 10, 2026 UTC
+
+F01/F21/F28: added atomic per-scope and per-table record-count limits to existing offline metadata stores, retaining existing immutable history and duplicate/conflict behavior. Prototype limits: workspace 128 per tenant, receipts/checkpoints 256 per workspace, checkpoints 64 per task; 4096 per table. Nine frozen capacity fixtures fail on baseline (six limit checks and three two-connection last-slot races), then all 57 compiled continuity cases pass on verified Windows Node 24.21.0. No production DB, authorization, dispatch, deletion or runtime integration. These are store-mediated counts, not disk quotas; global concurrency/crash, fairness, migration, independent review and package qualification remain pending. CLI-200/240/243/266 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-continuity-capacity.json`.
+
+---
+
+
+# Next generation modernization project decision metadata - December 10, 2026 UTC
+
+F23 / #138 and #110: added scoped immutable project-decision metadata and exact source/note/evidence checksum checks on caller-admitted SQLite handles. Observation, model summary and hypothesis remain distinct. No raw note or evidence contents stored; no fetch, interpretation, permission or execution. Thirteen new cases and 35 earlier continuity cases passed (48/48 compiled JavaScript on verified pinned Windows Node 24.21.0). Table-only limits: 128 entries per workspace, 4096 overall; no automatic eviction. Full package install remains blocked by EALLOWREMOTE; npm allow-remote=none confirmed and unchanged. Host admission, source authenticity/redaction, export/delete, full package/platform and independent review remain pending. CLI-128/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f23-project-decisions.json`.
+
+---
+
+
+# Next generation modernization checkpoint archive - December 10, 2026 UTC
+
+F21 / #267 (related #130/#151): added scoped, bounded immutable SQLite checkpoint history using the existing versioned codec and an already admitted database handle. Eight new cases and 27 previous continuity cases passed (35/35 compiled JavaScript on verified pinned Windows Node 24.21.0). Single-statement insertion, 64 records per task, exact-source reads, no silent replacement or purge, and integrity/scope rejection are fixture-qualified. No permission restoration, action replay, task dispatch or production changes. Host admission, authenticated scope, global quotas, fault/concurrency qualification, full package checks and independent review remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f21-checkpoint-archive.json`.
+
+---
+
+
+# Next generation modernization receipt foundation - December 10, 2026 UTC
+
+F28 / #269 (related #89/#130): added strict retrospective audit receipt metadata and an immutable SQLite fixture store on caller-admitted handles. No live MCP wiring, command or credential payload, permission decisions, automatic replay or execution deduplication. Identical receipt IDs are archival duplicates; conflicting bytes fail without replacement, and multiple observations may refer to one operation. Eleven new cases and 16 previous continuity cases passed (27/27 source and 27/27 compiled JavaScript) on verified pinned Windows Node 24.21.0, with focused type and format checks. Full package installation remains blocked by EALLOWREMOTE; no override. Independent review and actual operation reconciliation remain pending; CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f28-audit-receipt.json`. Main and production remain untouched.
+
+---
+
+
+# Next generation modernization continuation - December 10, 2026 UTC
+
+F01 / #87: a strict, immutable workspace metadata schema and caller-admitted SQLite metadata table have been added. The record's opaque identifiers and observed source revision are not permissions, paths or current authority. No production, MCP, process, provider or authorization integration. Ten new tests plus six existing checkpoint tests passed on Node 27 alpha and archive-verified pinned Windows Node 24.21.0. The same 16 focused tests passed against compiled JavaScript with import-only fixture adaptation. Full install is still blocked by the prior EALLOWREMOTE; no admission policy changes. Independent review, host database admission and runtime qualification remain pending. No CLI-266/240/243 stage uplift. See `docs/ai/changes/2026-12-10-ngm-f01-workspace-metadata.json`. Preserve current branches and no-main-merge gate.
+
+---
+
+
+# Next generation modernization - December 10, 2026 UTC
+
+Campaign F21 / issue #267 (related #130), candidate based on `ae13ea5bbf0a797e20a4ea9b17763306ef66468e`. Added a standalone strict checkpoint metadata format and focused fixtures. Six source-only tests, focused TypeScript and exact-pinned formatting passed on the observed Windows Node 27 alpha runtime. The preimplementation failure was a missing module, not a behavioral regression. No operation dispatch, authorization, persistence, live MCP registration, deployment or full acceptance is implied. Normal dependency installation refused the pinned remote tarball (`EALLOWREMOTE`); do not bypass this restriction. Full Node 24 qualification, package tests and independent review remain pending. CLI-240 and CLI-243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f21-checkpoint-format.json`. Preserve historical checkouts and production; no main merge without fresh owner approval.
+
+---
+
+# Compatibility preflight cancellation — November 20, 2026 UTC
+
+The current engineering session resumed the paused issue #243 in a fresh ordinary
+clone on `fix/issue-243-compat-read-cancellation-20261120`, based on actual main
+`e168b4c56e5df63fb5f5f17f228ab22419a84f74`. PR #264 is now merged and all six
+actual-main jobs passed in runs 44618031626 and 44618031072. The historical pending
+and failed observations below remain preserved; this is fresh qualification.
+
+The three compatibility preflight reads now forward their existing request signal.
+Independently frozen original RED: 27 cases, 8 valid failures and 19 passing controls.
+Unchanged-fixture GREEN plus nearby suites: 181/181, with no skips/cancellations.
+The installed verifier requires all 27 new cases against selected packaged modules.
+Independent source/fixture/verifier review and scoped installed qualification passed,
+including all 27 packaged cases. Normal build and pre-test guards passed; the complete
+local check remains FAIL: 1,622 tests, 1,583 passed, 27 unchanged Unix-socket `listen EPERM`
+failures, 12 existing Windows-only skips, zero cancelled/TODO. The full log is retained.
+Publish the draft, require all six candidate jobs (including full package/isolation),
+then perform normal expected-head merge and qualify six distinct actual-main jobs.
+Final delivery receipts are appended to issue243. No deployment or full acceptance
+credit is inferred; CLI-268/269/272/287/288 stages stay unchanged.
+
+Live discovery verified working authenticated commands and a healthy production
+tunnel. The installed 53-tool bridge is Desktop Commander 0.3.1 in MTechLabs-Access's
+runtime, separate from this CLI. Staging `/health` reported read-only/enabled build
+`9e2d6633294e22ff63053564bad1ebeda2dd4059`. Port 4320 belongs to FleetControlHub;
+no 18729 listener was observed. These are point-in-time observations, not separate
+production/development connector or 30-session acceptance. The dirty Windows CLI
+checkout, active services and issue232 provider HOLD remain preserved.
+
+Resume from the [existing engineering run](engineering-runs/mterm-comprehensive-reconciliation-2026-11-12.md)
+and [bounded issue evidence](validation/2026-11-20-compat-preflight-cancellation/README.md).
+
+---
+
+# Exact remote-state identity repair — November 13, 2026
+
+PR #263 merged at 15dd5de8387507774f6471e4b34d108a492393dc after six successful
+candidate jobs, but actual-main Windows job 131583155535 failed a replacement-parent
+run-lock test. The other five main jobs passed. Package/native-Codex steps in the
+Windows job were skipped. This failed main has no qualified-delivery credit.
+
+The repair preserves device/inode identity as exact integers in both failed lock
+initialization paths and bound profile-directory admission. A deterministic suite
+on unchanged source produced 10 collision failures and 3 passing controls. The
+corrected source passes 110 nearby cases on private Node 24.21.0 on Windows,
+including the original run-lock test. Installed qualification adds all 13 new
+cases and binds the profile/config modules with the existing lock import graph.
+
+Normal build/check passed with all 1,595 Windows tests and no skips. Independent
+source/verifier review and 12 managed-parent cases passed with frozen hashes.
+CLI-095/266/286/287 were reviewed without stage or acceptance changes. All six
+exact candidate and six fresh actual-main hosted jobs remain required. Preserve the failed original CI evidence;
+any fully qualified successor is its own delivery, not a retroactive PR #263 PASS.
+No live service, real configuration/credential, provider or deployment changed.
+
+See [repair evidence](validation/2026-11-13-exact-state-identity/README.md).
+
 # Conversation retention clock rollback guard — November 16, 2026
 
 Slice 73 revokes an active recorder session on a backward or invalid host clock reading and rejects unsafe session deadline creation. Six focused gate tests pass, including disposable-root no-write checks. This detects sampled rollback but does not prove monotonic elapsed time across unobserved gaps. [Validation](validation/2026-11-16-chat-continuity-clock-rollback.md). CLI-012/CLI-242 acceptance remains unchanged; no live capture.
@@ -2191,3 +2489,11 @@ criteria and recomputed all43 consumed input hashes. Both receipts bind the exac
 reviewed source; they are retained in the same validation directory. The corrected
 immutable candidate still requires all six hosted checks, normal expected-head
 merge and actual-main qualification before delivery/source-axis credit.
+
+## 2026-11-25 opt-in compact repository context
+
+See [engineering receipt](engineering-runs/2026-11-25-compact-repo-context.md). Existing full map unchanged; compact-v1 output is bounded and discloses omitted indexed symbols. Focused and neighboring tests 28/28; actual SDK synthetic result 47069 to 2255 bytes. No acceptance stage advance, installed release or deployment. Independent review and local client integration remain pending.
+
+## 2026-11-25 local-only parity rebaseline evidence
+
+See [local 0.3.4 qualification](parity/LOCAL_PARITY_2026-11-25.md) and machine-readable inventory. Two new metadata-only compatibility aliases, 29/29 neighboring tests. No DCP gap closure or stage promotion. Next: actual bounded asynchronous search sessions.

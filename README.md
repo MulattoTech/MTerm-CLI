@@ -58,6 +58,40 @@ requires --allow-exec. Process execution runs as your OS user: root checks on fi
 an OS sandbox**. No listener is opened. Private credential/metadata paths and links are refused.
 See [security limits](docs/SECURITY.md) before granting execution.
 
+## Built-in formatting results
+
+The built-in formatter distinguishes normalization from preservation. A preserved file reports `formatted: false`, `changed: false` and `engine: builtin-preserve`; no file write is needed. Normalization reports `formatted: true`, while `changed` describes whether the proposed bytes differ. Normalization uses the predominant LF or CRLF line ending (LF on ties), including consecutive blank lines. Files containing standalone carriage returns or Unicode line/paragraph separators are preserved rather than rewritten by the LF/CRLF-only normalizer. Trailing ASCII whitespace lint warnings report fixability only when the supplied content meets the existing built-in normalizer conditions and syntax validation; this is diagnostic information, not permission to change the file. JavaScript and TypeScript style diagnostic locations recognize CR, LF, CRLF and Unicode line/paragraph separators; other languages retain the LF/CRLF heuristic. Lint results retain at most 200 diagnostic entries and expose `diagnosticCount` (all observed diagnostics) and `omittedDiagnosticCount`. Refinement exposes `lintDiagnosticCount` and `lintOmittedDiagnosticCount`, both null when linting was not performed. The existing clean/pass decision still uses all observed errors, not only retained entries. The limit bounds entries, not input size, serialized bytes or parser resources. JSON syntax diagnostics use fixed messages instead of runtime error excerpts from the supplied document; recognized numeric coordinates are retained when bounded, otherwise the location defaults to line 1, column 1. JavaScript and TypeScript syntax diagnostics also use fixed messages instead of raw parser excerpts, preserving bounded numeric coordinates and distinct unsupported syntax messages. These privacy measures apply to diagnostic messages only, not content fields that callers explicitly request. Diff previews in dry-run patch and refinement reports are display text, limited to 65536 UTF-8 bytes including headers and line markers. Oversized previews are omitted with an explicit message rather than returning a partial patch. Generated preview reports additionally expose `diffPreviewStatus`: `available`, `omitted_limit`, or `line_endings_only`. The last status acknowledges changes solely between LF and CRLF separators when the logical lines match, instead of displaying unchanged lines as if they explained the byte difference. Reports without generated previews do not contain a status. This does not limit other requested content fields or change the existing write-admission decision. Preview requests do not write. Refinement records `pass-3:format-preserved` when it retains the proposed content rather than normalizing it. Neither status grants process-execution permission or proves full quality qualification.
+
+## Taskbook reference consistency
+
+The offline taskbook comparison identifies conflicting immutable checkpoint associations across both supplied snapshots, marking affected task rows as `conflicting_reference`. Ordinary independent reference changes retain their existing labels. Missing observations do not prove task creation or deletion. Results remain bounded, source-reconstructed historical metadata requiring manual review; they do not authorize continuation or establish actual completion. The comparison also exposes `beforeStaleReasons` and `afterStaleReasons` from the existing review of each snapshot against supplied current revision and state pins. These are separate from changes between snapshots; empty reasons do not prove real-world freshness.
+
+## Historical context-budget provenance
+
+The offline context-budget review reports `totalBasis` for the historical input-plus-reserve total independently of `basis` for available remaining capacity. A known historical total keeps its supplied measured or estimated label even when the window is unknown or the observation is stale. Unknown totals remain null; stale observations still do not report current remaining capacity. These are caller-supplied provenance labels, not verified provider measurements, quotas, billing or permission decisions.
+
+## Unicode style diagnostic coordinates
+
+The existing 140-character line-length warning counts Unicode code points, not UTF-16 code units. Diagnostic columns remain one-based UTF-16 offsets and identify the first character beyond the limit. This is not a grapheme-cluster count or a terminal display-width measurement. Existing ASCII thresholds, URL exceptions, trailing-whitespace diagnostics and validation decisions are unchanged.
+
+## File-quality report identities
+
+Lint report file labels, nested lint diagnostics and generated dry-run/refinement preview headers use the existing file read-result identity (relative to the primary root where applicable). Validation and compiler applicability continue to use the resolved file path. Direct engine consumers retain their original path labels by default. This is reporting consistency, not comprehensive path redaction; secondary-root identities follow the existing read policy, and authorization and write conditions are unchanged.
+
+## Syntax check observations
+
+Patch and refinement reports expose `syntaxStatus` alongside `syntaxValid`. A performed passing check reports true; a performed failing refinement check reports false; an unperformed check reports null. Successful patch reports distinguish `passed` from `not_requested`. Refinement distinguishes `passed`, `failed` and `not_reached` for its existing pre-format syntax check. This is an observation, not full final-content validation or write authorization. Existing rejection and selected-check admission behavior is unchanged. Consumers should handle null explicitly.
+
+## Refinement result semantics
+
+The single-pass local refinement report's `ok` describes whether the selected checks allow the proposed change; it is not a full quality or release qualification. `lintClean` and `typeCheckClean` are nullable booleans: `null` means no clean/dirty observation is available. Inspect `lintStatus` and `typeCheckStatus` to distinguish `not_requested`, `not_reached`, `not_applicable` (typecheck only), `unavailable` (typecheck only), `passed`, and `failed` as applicable. The current refinement interface does not grant compiler execution. A requested check on a `.ts` path therefore returns `ok: false`, `typeCheckStatus: unavailable`, the `pass-5:typecheck-unavailable` stage and a permission explanation without compiler discovery. Existing applicability is case-sensitive: only paths ending in `.ts` (including `.d.ts`) request this unavailable compiler gate. `.TS`, `.mts`, `.cts` and JavaScript paths are not applicable if syntax validation succeeds; unsupported syntax such as TSX fails before the check. Write refusal is unchanged; `stagesPassed` is a historical field name, not proof that every stage succeeded. Installed client compatibility remains a separate qualification gate.
+
+
+## Continuity metadata storage limits
+
+The development-only continuity stores require a caller-admitted database and separately established scope; they do not admit a host database or confer permissions. Reads bound projected text by SQLite storage bytes before decoding (canonical JSON at 4 KiB for workspace/receipt, 8 KiB for decision, 16 KiB for checkpoint, plus fixed-size identities and digests). A malformed projected field is refused, not treated as an absent record. These projections conservatively fail closed for non-UTF-8 storage; host integration must qualify its database encoding and schema. Row caps and these read bounds are not global disk quotas, crash-recovery guarantees or protection against a hostile database handle. Database admission, schema verification, actual recovery and disk budgets remain qualification prerequisites.
+
+
 ## Build and test
 
 Node24 LTS is the tested runtime. The project-local Windows launcher can use the verified Node24
@@ -236,6 +270,8 @@ See the [security boundary](docs/SECURITY.md),
 - [Sanitized owner HAR evidence](docs/research/DESKTOP_COMMANDER_REMOTE_HAR_2026-10-16.md) — credentials intentionally excluded.
 - [WEB-001..012 / epic #53](docs/REMOTE_MCP_ROADMAP.md) — implemented staging evidence and remaining issue-level acceptance criteria; a live read does not close the entire remote ledger.
 - [One-command setup and bounded issue workflow](docs/automation/README.md) — preview-first; actual registration/agent calls require explicit flags.
+- [Tool packs for coding agents](docs/ORCA_TOOL_PACKS.md) — optional local packs for test logs, GitHub status, PR review, code and Orca facts; nothing is enabled by default.
+- [Tool router](docs/TOOL_ROUTER.md) — one optional tool that finds and runs every tool an agent's list leaves out, and a rule-based command that names the pack tool for a job.
 
 Do not confuse remote Cloudflare/Web readiness with the existing DCP-001..048 local Codex parity gate.
 

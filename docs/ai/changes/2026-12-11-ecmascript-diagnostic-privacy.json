@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-12-11-ecmascript-diagnostic-privacy",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT defensive diagnostic privacy correction and deterministic synthetic tests.",
+  "updated_at": "2026-12-11T16:04:39.2273378Z",
+  "base_sha": "fd4130ec423ed8d32aba825bdeb2692e243abb62",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/editing/syntax-validator.ts",
+    "tests/ecmascript-diagnostic-privacy.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-ecmascript-diagnostic-privacy.json"
+  ],
+  "decisions": [
+    "Replace JS/TS raw parser messages with fixed descriptions to avoid echoing source identifiers or excerpts. Retain bounded numeric parser locations and 1:1 fallback.",
+    "Preserve the existing unsupported TSX/JSX message and distinguish the recognized unsupported TypeScript strip-only syntax error code. No change to parsing, source types, validity, severity, admission, permissions or compiler execution.",
+    "Synthetic ordinary source examples only. Existing explicitly returned source-content fields and other language diagnostics are unchanged."
+  ],
+  "tests": [
+    {
+      "command": "Offline exact locked Acorn/Zod subset installation under unchanged local admission policy",
+      "result": "PASS; two original locked dependencies",
+      "sha256": "A4CB62340D4122D720A39AE0285B46A46715626A78BE20F2EF28F5EDC1A53B5E"
+    },
+    {
+      "command": "Five new JS/TS diagnostic tests on original compiled source",
+      "result": "RED 1/5; four expected message assertions failed; unchanged validity/JSX/TSX control passed",
+      "sha256": "740FFA987ED616851266A0171382D76EF4207BA866541AF896B9D4957BADA5E8"
+    },
+    {
+      "command": "Corrected compiled syntax, linter, refinement, formatter, FileService and semantic-editor affected regression tests",
+      "result": "PASS 53/53; five new tests; no failures/skips",
+      "sha256": "8CB4B53B17523CE9F026FF07B1E25D36C5D097462E12D61D7859DCC2818206F7"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused diagnostic privacy and numeric location preservation; not broader release or feature acceptance."
+    }
+  ],
+  "limitations": [
+    "Fixed diagnostic messages intentionally reduce parser-specific error detail. Recognized numeric locations remain, with line 1 column 1 fallback for missing/invalid locations. This is not full response redaction.",
+    "Author review only. Local subset qualification is not full package CI. No production deployment, dependency, authorization or model API changes."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify exact-head normal hosted checks before ordinary owner-authorized merge."
+}

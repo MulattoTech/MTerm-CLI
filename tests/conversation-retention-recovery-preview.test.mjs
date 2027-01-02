@@ -20,7 +20,7 @@ async function fixture() {
   const envelope = {
     conversationId: id,
     title: 'Synthetic recovery',
-    project: 'MJobs',
+    project: 'Sample',
     url: 'https://chatgpt.com/c/' + id,
     attachments: [{ id: 'file-1', name: 'fixture.zip', kind: 'reference' }],
     observedAt: '2026-11-16T12:00:00.000Z',

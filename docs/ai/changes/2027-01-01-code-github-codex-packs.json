@@ -1,0 +1,95 @@
+{
+  "change_id": "2027-01-01-code-github-codex-packs",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; original MIT source.",
+  "updated_at": "2027-01-02T01:36:42Z",
+  "base_sha": "fe84c8e0cb58846f11fe87ba49c7637d557021cb",
+  "issues": [],
+  "requirements": [
+    "CLI-265",
+    "CLI-276",
+    "CLI-287"
+  ],
+  "files": [
+    "docs/HANDOFF.md",
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/TOOL_ROUTER.md",
+    "docs/ai/changes/2027-01-01-code-github-codex-packs.json",
+    "docs/roadmap/review.json",
+    "packs/bench/compare.mjs",
+    "packs/bench/runs/code-jobs.json",
+    "packs/bench/runs/collect.mjs",
+    "packs/bench/runs/headless.mjs",
+    "packs/bench/runs/prepare.mjs",
+    "packs/build.mjs",
+    "packs/examples/codex.codex.toml",
+    "packs/examples/codex.dsh.yml",
+    "packs/examples/codex.mcp.json",
+    "packs/src/code/pack.json",
+    "packs/src/code/worker.mjs",
+    "packs/src/github/pack.json",
+    "packs/src/github/worker.mjs",
+    "src/pack-router.ts",
+    "src/tool-packs.ts",
+    "tests/orca-tool-packs.test.mjs",
+    "tests/pack-router.test.mjs"
+  ],
+  "decisions": [
+    "The code pack's symbol and search tools are replaced by one read tool that takes several files, ranges, names or texts per call. impact is unchanged.",
+    "The github pack's status tool is replaced by read, which takes issue and PR numbers in any mix.",
+    "The build writes a codex client file meant for a separate Codex profile. Nothing writes to a Codex home folder.",
+    "The codex client file uses the router host of change 2027-01-01-pack-router, whose short names Codex can call. This change merges after that one.",
+    "packs route adds one standing sentence that names code_read and github_read when those packs are given.",
+    "Pack ABI, admission, pins and defaults are unchanged.",
+    "Follow-up by Anthropic claude-sonnet-5-6 (self-reported) on head ba6fd0c: the code pack now refuses files that a link or junction places outside the checkout, and runs git with core.fsmonitor=false so a lookup cannot start a program named in the checkout settings."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/orca-tool-packs.test.mjs",
+      "result": "Windows, Node 24: all pass except the test of a build against an installed Orca, which also reads the real Orca of that PC. Hosted checks pending."
+    },
+    {
+      "command": "Codex CLI 0.180.0 in an empty home folder against a local stand-in model",
+      "result": "PASS: packs absent without the profile, listed with it, one call completed in full access and one in the sandbox"
+    },
+    {
+      "command": "20 runs with Codex and Claude on two unseen read-only jobs, with and without the packs",
+      "result": "code 34% (Codex) and 50% (Claude) fewer input tokens, github 26% and 52%; no slower in the means, answers as good or better. The packs must be named in the job. See docs/ORCA_TOOL_PACKS.md."
+    },
+    {
+      "command": "node --test --test-concurrency=1 tests/pack-router.test.mjs tests/orca-tool-packs.test.mjs",
+      "result": "Windows, Node 24.21.0: 34 pass, 1 skipped, 1 fails (the installed-Orca build test, which reads the real Orca of this PC). The new link and fsmonitor test fails without either fix."
+    },
+    {
+      "command": "18 DeepSeek Harness runs (deepseek-flash) of the code pack on two read-only jobs, outside Orca, run by the owner",
+      "result": "No gain: pack named 71/72, 17% more input tokens, 35% more time, same cost; pack listed only 0 of 6 used it. Off-peak estimate $0.131. See docs/ORCA_TOOL_PACKS.md."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Optional example packs only; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Optional example packs only; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Optional example packs only; no broader acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The 20 Codex and Claude runs and 18 DeepSeek runs are two jobs each on small models. Not measured: real agent work in Orca, the routed call together with the standing sentence, and the github pack with DeepSeek.",
+    "Definitions are found by line patterns for Python and TypeScript or JavaScript only; other files are read by range, heading or matching lines.",
+    "Past-chat counts come from one project and sort commands by pattern."
+  ],
+  "independent_review": {
+    "result": "PARTIAL; a second model (claude-sonnet-5-6, self-reported) read the code and github pack workers, shared helpers and router diff. Not a full independent review of the change."
+  },
+  "next_unverified_action": "Hosted checks on this head. The routed call with the standing sentence, and the github pack with DeepSeek."
+}

@@ -11,7 +11,7 @@ import { RecorderNamedPipe } from '../dist/conversation-retention-pipe.js';
 const meta = () => ({
   conversationId: 'conversation-pipe-1',
   title: 'Pipe Chat',
-  project: 'MJobs',
+  project: 'Sample',
   url: 'https://chatgpt.com/c/conversation-pipe-1',
   attachments: [],
   observedAt: '2026-11-16T12:00:00.000Z',

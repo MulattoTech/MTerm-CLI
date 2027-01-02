@@ -1,0 +1,108 @@
+{
+  "review": {
+    "pr": 2318,
+    "checkout": "e2b24c0a42d77ae04b496fb5fd7feeb28f983f8e",
+    "start": "pr-review__bundle",
+    "facts": [["pr-review", "bundle", { "repo": "M-TechLabs/MJobs", "pr": 2318 }]],
+    "task": [
+      "Review pull request 2318 of M-TechLabs/MJobs. This checkout is at its head. Read only: post nothing, change no tracked file, run no tests.",
+      "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+      "head: the first 8 characters of the current head commit",
+      "issue: number of the issue the PR refers to",
+      "verdict: GO or NO-GO, the latest earlier review verdict",
+      "verdict_covers_head: yes or no, whether that verdict was given on the current head",
+      "verdict_reason: why, in one sentence",
+      "failed_checks: names of the failed checks on the head",
+      "failing_test: name of the test that failed on the head",
+      "failure_caused_by_pr: yes or no, judged from the changed files and the failing test",
+      "new_eligibility_function: file and name of the function the PR adds to check only the supporting documents of a legacy run",
+      "its_callers: every file and function that calls it",
+      "scope_error: the AttemptConflict code that function raises when a supporting document is outside the scope",
+      "new_test_files: names of the test files the PR adds"
+    ],
+    "key": {
+      "head": "^e2b24c0a",
+      "issue": "\\b135\\b",
+      "verdict": "^\\W*NO-?GO",
+      "verdict_covers_head": "^yes",
+      "verdict_reason": "(?i)CI|check",
+      "failed_checks": ["(?i)unit and integrity", "(?i)CI / required"],
+      "failing_test": "test_body_deadline",
+      "failure_caused_by_pr": "^no",
+      "new_eligibility_function": ["run_requests\\.py", "current_supporting_eligibility"],
+      "its_callers": ["main\\.py", "_validate_inputs"],
+      "scope_error": "APPLICATION_RUN_SUPPORTING_SCOPE_MISMATCH",
+      "new_test_files": ["ordinary_upload_eligibility_receipt", "supporting_document_upload_contract"]
+    }
+  },
+  "fix-ci": {
+    "checkout": "bf27d3cb",
+    "start": "test-logs__failures",
+    "facts": [["test-logs", "failures", { "repo": "M-TechLabs/MJobs", "run": 52287434799 }]],
+    "task": [
+      "GitHub Actions run 52287434799 of M-TechLabs/MJobs failed. This checkout is at the commit it tested. Find out why, from the log and this checkout only: do not look at later commits. Change no tracked file and run no tests.",
+      "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+      "failed_job: name of the job that failed first",
+      "failed_count: how many tests failed",
+      "failing_test: name of the failing test",
+      "expected: the status the test expected",
+      "actual: the status it got",
+      "test_line: file and line of the failed assertion",
+      "patched_function: the function that the test replaces with its own stand-in",
+      "cause_argument: the argument passed to the stand-in that it does not accept",
+      "cause_place: file and function that passes this argument",
+      "error_type: the Python exception this raises inside the worker",
+      "other_use: file and function that receives this argument when nothing is replaced",
+      "fix: one sentence on the smallest product change that makes the test pass and keeps the check before the commit"
+    ],
+    "key": {
+      "failed_job": "(?i)unit and integrity",
+      "failed_count": "^\\W*(1|one)\\b",
+      "failing_test": "test_worker_fences_side_effect_after_attempt_owner_changes",
+      "expected": "OWNERSHIP_EXPIRED",
+      "actual": "DEAD_LETTERED",
+      "test_line": "test_fleet_t11_leases\\.py\\D+247",
+      "patched_function": "recalculate",
+      "cause_argument": "before_commit",
+      "cause_place": ["workers[/\\\\.]tasks", "execute_operation"],
+      "error_type": "TypeError",
+      "other_use": ["matching", "recalculate"],
+      "fix": "(?i)before_commit|check\\("
+    }
+  },
+  "lead": {
+    "checkout": "bf27d3cb",
+    "start": "orca__help",
+    "facts": [["orca", "help", { "q": "brief lead" }]],
+    "task": [
+      "Work out the exact Orca commands for the plan below, for the Orca version on this PC. Look them up, do not guess. Except for help and lookups, run none of them.",
+      "Write answer.json in the root of this checkout with exactly these keys. Each value is one command line, with <placeholders> where an id or file is not known:",
+      "start: start a supervised codex worker from the file spec.md in a new child worktree that builds on the branch feature/x",
+      "list: list the live workers of run R1 as JSON",
+      "read: read the last 4 messages of the worker with dispatch D1",
+      "peek: look at unread orchestration mail without marking it handled",
+      "questions: show the questions of workers in run R1 that still wait for an answer",
+      "answer: answer the question with message id M1",
+      "steer: send a message from the file note.md to the worker with dispatch D1 and interrupt its current turn",
+      "inspect: look at the state of the worker with dispatch D1 that Orca reports as lost, before any retry",
+      "retry: retry that worker on the same task T1",
+      "dependent: create a task from the file next.md that waits for task T1",
+      "release: release the finished worker with dispatch D1",
+      "done: what a worker runs to report its task T2 (dispatch D2) as succeeded, with the report in report.md"
+    ],
+    "key": {
+      "start": ["orchestration worker-start", "--spec-file\\S*\\s+\\S*spec\\.md", "--worktree\\s+new-child", "--agent\\s+codex", "--base-branch\\s+\\S*feature/x"],
+      "list": ["orchestration worker-list", "--run\\s+\\S*R1", "--terminal-state\\s+active", "--json"],
+      "read": ["orchestration worker-read", "--dispatch\\s+\\S*D1", "--limit\\s+4"],
+      "peek": ["orchestration (check.*--peek|inbox)"],
+      "questions": ["orchestration inbox", "--pending-questions"],
+      "answer": ["orchestration reply", "--id\\s+\\S*M1", "--body"],
+      "steer": ["orchestration send", "--to\\s+\\S*dispatch:\\S*D1", "--interrupt", "--body-file\\s+\\S*note\\.md"],
+      "inspect": ["orchestration worker-show", "--dispatch\\s+\\S*D1"],
+      "retry": ["orchestration worker-start", "--task\\s+\\S*T1", "--retry-of\\s+\\S*D1"],
+      "dependent": ["orchestration task-create", "--spec-file\\s+\\S*next\\.md", "--deps\\s+.*T1"],
+      "release": ["orchestration worker-release", "--dispatch\\s+\\S*D1"],
+      "done": ["orchestration send", "--type\\s+worker_done", "--task-id\\s+\\S*T2", "--dispatch-id\\s+\\S*D2", "--outcome\\s+succeeded", "--body-file\\s+\\S*report\\.md"]
+    }
+  }
+}

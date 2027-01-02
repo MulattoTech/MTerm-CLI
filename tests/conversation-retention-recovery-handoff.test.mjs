@@ -10,7 +10,7 @@ import { exportLocalRecoveryPacket } from '../dist/conversation-retention-recove
 import { buildLocalRecoveryHandoffDraft } from '../dist/conversation-retention-recovery-handoff.js';
 
 const id = 'synthetic-handoff-54';
-async function fixture(content = 'Synthetic MJobs goal') {
+async function fixture(content = 'Synthetic Sample goal') {
   const root = await mkdtemp(join(tmpdir(), 'mterm-handoff-'));
   const archiveRoot = join(root, 'archive'),
     exportDirectory = join(root, 'exports');
@@ -19,7 +19,7 @@ async function fixture(content = 'Synthetic MJobs goal') {
   const envelope = {
     conversationId: id,
     title: 'Synthetic Sprint',
-    project: 'MJobs',
+    project: 'Sample',
     url: 'https://chatgpt.com/c/' + id,
     attachments: [],
     observedAt: '2026-11-16T12:00:00.000Z',
@@ -69,7 +69,7 @@ test('creates owner-selected copy-only handoff with incomplete/omitted warnings'
   assert.equal(draft.clipboardWritten, false);
   assert.match(draft.text, /INCOMPLETE/);
   assert.match(draft.text, /omitted: 1/);
-  assert.match(draft.text, /Synthetic MJobs goal/);
+  assert.match(draft.text, /Synthetic Sample goal/);
   assert.doesNotMatch(draft.text, /Do not infer omitted messages/);
   assert.deepEqual(await readFile(f.exported.path), before);
   assert.equal((await readdir(f.exportDirectory)).length, 1);
@@ -101,7 +101,7 @@ test('oversized selected content denied rather than silently truncated', async (
 test('tampered source file prevents handoff', async () => {
   const f = await fixture();
   const content = await readFile(f.exported.path, 'utf8');
-  await writeFile(f.exported.path, content.replace('Synthetic MJobs goal', 'Altered MJobs goal'));
+  await writeFile(f.exported.path, content.replace('Synthetic Sample goal', 'Altered Sample goal'));
   await assert.rejects(buildLocalRecoveryHandoffDraft(f.request), /checksum/i);
 });
 test('untrusted recovered text is quoted and cannot change handoff policy', async () => {

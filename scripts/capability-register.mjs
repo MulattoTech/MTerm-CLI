@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { validateDeliveryIdentity } from './capability-delivery-evidence.mjs';
+import { toolSurfaceReferences, validateToolSurfaceEvidence } from './capability-surface-evidence.mjs';
 
 const HASH = /^[a-f0-9]{64}$/;
 const SHA = /^[a-f0-9]{40}$/;
@@ -426,6 +427,8 @@ export function validateCapabilityRegister(register, context) {
       .filter((item) => item.kind === 'QUALIFIED_PARTIAL_COMPONENTS')
       .map((item) => item.evidencePath),
   ]);
+  const surfaceRefs = toolSurfaceReferences(register);
+  for (const observation of surfaceRefs) inputPaths.add(observation.evidencePath);
   for (const release of register.savedPluginReleaseObservations ?? []) {
     ensure(
       evidencePath(release.evidencePath) && typeof context.evidenceTexts?.[release.evidencePath] === 'string',
@@ -484,6 +487,11 @@ export function validateCapabilityRegister(register, context) {
       input,
     );
   }
+  const toolSurfaceComparisons = surfaceRefs.map((ref) => {
+    const text = context.evidenceTexts[ref.evidencePath];
+    ensure(Buffer.byteLength(text, 'utf8') <= 65536, 'TOOL_SURFACE', 'Observation exceeds bound');
+    return validateToolSurfaceEvidence(JSON.parse(text), ref);
+  });
   const rows = register.requirements;
   const ids = unique(
     rows.map((r) => r.id),
@@ -850,6 +858,7 @@ export function validateCapabilityRegister(register, context) {
       (item) => item.kind === 'QUALIFIED_PARTIAL_COMPONENTS',
     ).length,
     verifiedSavedPluginPackages: (register.savedPluginReleaseObservations ?? []).length,
+    toolSurfaceComparisons,
     qualifiedDeliveriesByRepository: Object.fromEntries(
       [...new Set([...observations.values()].map((item) => item.repository))]
         .sort()
@@ -925,6 +934,15 @@ export function renderCapabilityReport(register, metrics) {
         )
       : ['No saved plugin-package release has a validated readback receipt.']),
     '',
+    '## Historical tool-surface observations',
+    '',
+    'Literal-name overlap is not behavioral parity. Advertisement counts are reported from an owner-private receipt, not verified invocation or deployment evidence.',
+    '',
+    ...metrics.toolSurfaceComparisons.map(
+      (item) =>
+        `- ${cell(item.id)} (${cell(item.observedAt)}): standalone literal registrations ${item.standaloneLiteralCount}; managed engineering literal registrations ${item.managedEngineeringLiteralCount}; shared literal names ${item.sharedLiteralNameCount}; reported host advertisements ${item.reportedHostAdvertisedCount} (standalone literal overlap ${item.reportedStandaloneAdvertisedOverlap}, managed engineering literal overlap ${item.reportedManagedAdvertisedOverlap}). Contract parity not compared; invocation/deployment not verified; no acceptance credit. [Observation](${cell(item.evidencePath.replace('docs/', '../'))}).`,
+    ),
+    '',
     '## Product requirements',
     '',
     '| Requirement | Category | Acceptance owner | Current scope | Qualified components | Whole acceptance |',
@@ -951,6 +969,9 @@ export async function loadCapabilityRegister(root) {
   for (const [, , filename] of BASELINES) catalogTexts[filename] = await readText(root, filename);
   const register = JSON.parse(await readText(root, 'docs/capabilities/register.json'));
   const evidenceTexts = { [UPSTREAM_INPUT]: await readText(root, UPSTREAM_INPUT) };
+  for (const ref of toolSurfaceReferences(register)) {
+    evidenceTexts[ref.evidencePath] = await readText(root, ref.evidencePath);
+  }
   for (const item of register.deliveryObservations ?? []) {
     if (item.kind !== 'QUALIFIED_PARTIAL_COMPONENTS') continue;
     ensure(evidencePath(item.evidencePath), 'SOURCE_BINDING', 'Unsafe delivery receipt path');

@@ -1,0 +1,60 @@
+{
+  "change_id": "2026-12-11-context-budget-total-provenance",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT review-only arithmetic reporting and synthetic tests.",
+  "updated_at": "2026-12-11T23:26:07.2406815Z",
+  "base_sha": "76ef53a38e1f4e7c049e82b7ee8c1bf3031b6c08",
+  "issues": [
+    273
+  ],
+  "requirements": [
+    "CLI-107",
+    "CLI-240"
+  ],
+  "files": [
+    "src/continuity/context-budget.ts",
+    "tests/context-budget.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-context-budget-total-provenance.json"
+  ],
+  "decisions": [
+    "Add totalBasis to identify the supplied provenance of the historical input-plus-reserve total independently of the reported window. Unknown totals stay unknown; any estimated component makes the known total estimated; otherwise it is measured.",
+    "Preserve existing basis as the provenance of available remaining capacity, existing status and freshness semantics, exact scope validation, bounded counts and manualReviewRequired. No provider truth, quota, billing, permission, routing or dispatch decision is inferred.",
+    "Use a dependency-free isolated TypeScript fixture with the existing pinned Node and TypeScript tooling; transfer only exact repository-formatted tested files."
+  ],
+  "tests": [
+    {
+      "command": "Strict focused TypeScript compile and updated context-budget tests against original source",
+      "result": "RED 9/14; four new provenance tests and updated exact result-key contract fail as expected",
+      "sha256": "11DC045563D047183C1E602398A114D1B57931E218A4C34F4B9080E2E328C896"
+    },
+    {
+      "command": "Strict focused TypeScript compile and context-budget tests with corrected source",
+      "result": "PASS 14/14; four new tests, no failures/skips; no dependencies installed",
+      "sha256": "BAE83CAF57B92CB9DC606D1C6A899B5D6482E4569E6F3809329791825D843232"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-107",
+      "stage_change": false,
+      "reason": "Historical provenance accuracy only; no actual quota acquisition or provider qualification."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Scoped source/test delivery record; no broader runtime acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Additive totalBasis field is based exclusively on caller-supplied labels; no independent token measurement, tokenizer integration or provider limit acquisition. A stale historical total is not a current capacity estimate.",
+    "Existing remaining-capacity basis and decisions are unchanged. No runtime integration, production deployment, authorization, dependency-policy or model API changes. Author review only; full hosted CI and external consumer qualification remain separate."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify normal exact-head hosted checks before ordinary owner-authorized merge."
+}

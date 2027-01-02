@@ -12,8 +12,8 @@ const root = () => mkdtemp(join(tmpdir(), 'mterm-recovery-packet-'));
 const id = 'conversation-synthetic-51';
 const envelope = () => ({
   conversationId: id,
-  title: 'MJobs Synthetic Sprint',
-  project: 'MJobs',
+  title: 'Sample Synthetic Sprint',
+  project: 'Sample',
   url: 'https://chatgpt.com/c/' + id,
   attachments: [{ id: 'file-1', name: 'evidence.zip', kind: 'reference' }],
   observedAt: '2026-11-16T12:00:00.000Z',
@@ -48,8 +48,8 @@ test('synthetic observation to journal to recovery packet preserves final revisi
   assert.equal(packet.schemaVersion, 1);
   assert.equal(packet.captureComplete, false);
   assert.equal(packet.integrity, 'local-journal-replayed');
-  assert.equal(packet.conversation.title, 'MJobs Synthetic Sprint');
-  assert.equal(packet.conversation.project, 'MJobs');
+  assert.equal(packet.conversation.title, 'Sample Synthetic Sprint');
+  assert.equal(packet.conversation.project, 'Sample');
   assert.deepEqual(
     packet.messages.map((message) => [message.messageId, message.content]),
     [

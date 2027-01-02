@@ -13,7 +13,7 @@ const preview = (sha = digest('a')) => ({
   captureComplete: false,
   conversationId: 'synthetic-55',
   title: 'Synthetic',
-  project: 'MJobs',
+  project: 'Sample',
   messageCount: 3,
   userMessages: 2,
   assistantMessages: 1,

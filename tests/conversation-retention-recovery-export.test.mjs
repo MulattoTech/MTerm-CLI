@@ -21,7 +21,7 @@ async function fixture() {
     {
       conversationId: id,
       title: 'Synthetic',
-      project: 'MJobs',
+      project: 'Sample',
       url: 'https://chatgpt.com/c/' + id,
       attachments: [],
       observedAt: '2026-11-16T12:00:00.000Z',
@@ -91,7 +91,7 @@ test('oversize synthetic recovery cannot publish output', async () => {
       {
         conversationId: id,
         title: 'Synthetic',
-        project: 'MJobs',
+        project: 'Sample',
         url: 'https://chatgpt.com/c/' + id,
         attachments: [],
         observedAt: '2026-11-16T12:00:00.000Z',

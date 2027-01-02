@@ -1,0 +1,85 @@
+{
+  "change_id": "2026-12-10-ngm-f01-workspace-metadata",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; independently implemented MIT code; no reference code reused.",
+  "updated_at": "2026-12-10T19:35:50.4714939Z",
+  "base_sha": "f85a320815109d8d1f48f5e1d7087c084f01cd39",
+  "issues": [
+    87,
+    130,
+    267
+  ],
+  "requirements": [
+    "CLI-266",
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/workspace-record.ts",
+    "tests/workspace-record.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f01-workspace-metadata.json"
+  ],
+  "decisions": [
+    "RootPolicy.create admits explicit absolute canonical roots; lexical/resolve reject escapes and sensitive paths; guards are per-request. No change made to root policy.",
+    "compat-config.ts bounds allowedDirectories by immutable startup ceiling and installs path guard; not a persistent project workspace registry.",
+    "config.ts and remote/profiles.ts own existing configuration/environment state; avoid mixing metadata with permissions or production profiles.",
+    "FleetSupervisor checkpoint remains in-memory; Access durable jobs retain separate authenticated admission state.",
+    "New component contains only opaque correlation IDs, pinned Git SHA, observedAt, and bounded canonical JSON/digest. No filesystem path, secret, command, grant, model or dispatch.",
+    "Metadata table uses compound owner/project/client/workspace key, immutable first observation and conflict refusal. Existing host must admit the SQLite handle and authenticate caller. No new runtime hook."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/workspace-record.test.mjs before implementation",
+      "result": "RED: module missing (new API absence); not a behavioral regression",
+      "sha256": "3DE2FBDDB64854E113A76F94E579EDBA0C30E79270CEA33E33D42C3E2B3C5C9E"
+    },
+    {
+      "command": "node --test tests/workspace-record.test.mjs tests/checkpoint-format.test.mjs",
+      "result": "PASS 16/16 (10 new, 6 previous) on Node 27 alpha and verified project-pinned Windows Node 24.21.0",
+      "node27_sha256": "7751D011CB684A020F44B0F4A17E0133DE7965900E110E914EE4BBEC55E9A314",
+      "node24_sha256": "E8C80EC4165F686BAD25B1B8BBE9B4B8F505A15A838BF43FC4F90FEA0D933C89"
+    },
+    {
+      "command": "Focused strict TypeScript 7.0.2 compilation of both modules; import-only test fixture adaptation to compiled JS",
+      "result": "PASS 16/16 on pinned Node 24.21.0; exact fixture output receipt",
+      "sha256": "E758C7C6777701978C69252B51A5AB755882165D41DF8605ACEE1D8A8FD49106"
+    },
+    {
+      "command": "Prettier 3.9.9 and focused typecheck",
+      "result": "PASS on new files; exact pinned tools used read-only"
+    },
+    {
+      "command": "Full reproducible install",
+      "result": "Previously EALLOWREMOTE; policy unchanged; not retried via older npm to avoid bypass. Older checkout lock differs."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-266",
+      "stage_change": false,
+      "reason": "Opaque workspace metadata and fixture partition only; no trusted-root enforcement or authorization changes."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Partial record and persistence foundation; no full campaign/task record runtime acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Reopening verified in synthetic metadata fixture, no authorized operation restoration."
+    }
+  ],
+  "limitations": [
+    "No real authorization integration, path identity or lifecycle migration, DB admission, listing or MCP exposure.",
+    "No independent reviewer; no full install, package, cross-platform or deployment acceptance.",
+    "Existing previous checkout lock differs; do not reuse the full dependency tree or relax package admission."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Obtain independent source review and normal approved package admission; design evidence-only operation receipts and reconcile remaining exact issue scopes."
+}

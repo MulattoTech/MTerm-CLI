@@ -1,0 +1,77 @@
+{
+  "change_id": "2026-12-10-ngm-f40-tool-surface-evidence",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT validator and fixtures, no external code copied.",
+  "updated_at": "2026-12-10T20:28:21.1185383Z",
+  "base_sha": "aaf3b0130535bc9ee58afd1f0c1d35b1fd12e020",
+  "issues": [
+    268,
+    83,
+    94,
+    255,
+    260
+  ],
+  "requirements": [
+    "CLI-265",
+    "CLI-240"
+  ],
+  "files": [
+    "scripts/capability-surface-evidence.mjs",
+    "scripts/capability-register.mjs",
+    "tests/capability-surface-evidence.test.mjs",
+    "docs/capabilities/register.json",
+    "docs/capabilities/summary.json",
+    "docs/capabilities/REPORT.md",
+    "docs/capabilities/README.md",
+    "docs/engineering-runs/evidence/ngm-f40-tool-surfaces-20261210.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f40-tool-surface-evidence.json"
+  ],
+  "decisions": [
+    "Extend existing development-only capability register with a bounded historical observation kind, exact source layer/repository/revision/blob/working-tree hash and literal names. Validate through existing inputEvidenceHashes and render derived counts separately from delivery/acceptance.",
+    "Historical private receipt rechecked by SHA256, both original source blobs and working-copy bytes match the retained receipt and current checkouts; fresh lexical extraction matches both source sets (49 CLI and 28 managed engineering names).",
+    "Publish only public source literal names, count-only host advertisement observation and private receipt hash. Do not publish private active-chat list, private identifiers, configuration or tool payloads.",
+    "Literal overlap is not schema, permission, invocation or behavioral parity. Source lists have no contract fingerprints and therefore contract parity is NOT_COMPARED; host counts are reported, not public independent membership evidence.",
+    "No production state script, tool invocation, host discovery, deployment or authorization change."
+  ],
+  "tests": [
+    {
+      "command": "Pinned Node24 baseline before new evidence validator",
+      "result": "RED: missing module; capability gap",
+      "sha256": "105E31D17513C82B8A9FE0955F2F0E2258DAC8657AAD87B98A8AD1D927A5D36A"
+    },
+    {
+      "command": "node --test tests/capability-surface-evidence.test.mjs tests/capability-register.test.mjs tests/capability-delivery.test.mjs",
+      "result": "PASS 52/52 (6 new tests) on verified Windows Node24.21.0, no failures or skips",
+      "sha256": "16E0492A09FFE329B1137B305D551646171F595E0F12935941933DB45AF55E3B"
+    },
+    {
+      "command": "100 warmup + 1000 pure offline validator iterations",
+      "result": "11.7859 ms total, 0.0117859 ms mean in one measured run, excluding file I/O and host discovery",
+      "sha256": "2DF7C72AFD2024241DAB2B78C78D0A4422D7569FDE2E3146A41CBA58D8E46A0D"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Development-only historical inventory observation, not complete runtime discovery."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Scoped evidence register extension; no whole change record runtime acceptance."
+    }
+  ],
+  "limitations": [
+    "Literal extraction is not full source/runtime registration. Exact source bytes and name sets were checked locally, but register validator establishes internal evidence coherence only.",
+    "Host advertisement counts and overlaps refer to a private receipt. No raw list exported or live membership rechecked; no permission, contract, invocation, canonical-only or deployment claim.",
+    "Full package install remains EALLOWREMOTE; independent review and full platform/package qualification pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Review exact runtime inventories using authorized isolated environments when available, record contract fingerprints separately, reconcile remaining issue scopes and qualify full package without bypassing admission."
+}

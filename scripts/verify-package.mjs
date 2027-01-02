@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2026-11-20-compat-preflight-cancellation; require all 27 real-handle and SDK installed cases.
+// Modified: 2026-11-13-exact-state-identity; qualify exact lock and profile identities in the installed package.
 // Modified: 2026-11-12-public-endpoint-inspector; qualify installed endpoint policy, bounded discovery and actual owned TLS.
 // Modified: 2026-11-09-managed-process-budgets; bind installed managed-registration and existing resource cases.
 // Modified: 2026-11-09-state-lock-init; qualify installed mutation-lock initialization ownership/recovery.
@@ -852,6 +854,97 @@ const report = await withPackageWorkspace(
       log: cancellationLog,
       logSha256: createHash('sha256').update(cancellationOutput).digest('hex'),
     };
+    const compatPreflightBindings = [...packBindings];
+    for (const name of ['desktop-commander-files.js', 'compat-config.js', 'config.js']) {
+      const source = await fs.readFile(path.join(root, 'dist', name));
+      const bytes = await fs.readFile(path.resolve(path.dirname(installed), '../dist', name));
+      assert.deepEqual(bytes, source, 'Installed preflight module differs from compiled source');
+      compatPreflightBindings.push({
+        path: 'dist/' + name,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+      });
+    }
+    const compatPreflightInputs = await Promise.all(
+      [
+        'tests/compat-read-cancellation.test.mjs',
+        'tests/compat-read-cancellation-mcp.test.mjs',
+        'tests/compat-read-cancellation-fixture.mjs',
+      ].map(async (file) => ({
+        path: file,
+        sha256: createHash('sha256')
+          .update(await fs.readFile(path.join(root, file)))
+          .digest('hex'),
+      })),
+    );
+    const compatPreflightAcceptance = await exec(
+      process.execPath,
+      [
+        '--test',
+        '--test-reporter=tap',
+        '--test-concurrency=1',
+        ...compatPreflightInputs.slice(0, 2).map((file) => path.join(root, file.path)),
+      ],
+      {
+        cwd: home,
+        env: { ...env, MTERM_VERIFY_BIN: installed },
+        timeout: 90000,
+        maxBuffer: 1048576,
+        windowsHide: true,
+      },
+    ).then(
+      (result) => ({ ...result, exit: 0 }),
+      (error) => ({ stdout: error.stdout ?? '', stderr: error.stderr ?? '', exit: error.code ?? 'unknown' }),
+    );
+    const compatPreflightOutput = compatPreflightAcceptance.stdout + compatPreflightAcceptance.stderr;
+    const compatPreflightLog = path.join(output, 'compat-preflight-cancellation-tests.tap');
+    await fs.writeFile(compatPreflightLog, compatPreflightOutput);
+    assert.equal(
+      compatPreflightAcceptance.exit,
+      0,
+      'Installed compatibility preflight tests failed; see retained log',
+    );
+    const compatPreflightTests = Number(compatPreflightAcceptance.stdout.match(/^# tests (\d+)$/m)?.[1]);
+    assert.equal(compatPreflightTests, 27, 'All 24 direct and three SDK preflight cases are required');
+    for (const field of ['fail', 'skipped', 'cancelled', 'todo'])
+      assert.match(compatPreflightAcceptance.stdout, new RegExp('^# ' + field + ' 0$', 'm'));
+    for (const binding of compatPreflightBindings) {
+      for (const selected of [path.join(root, binding.path), path.join(installedPackageRoot, binding.path)])
+        assert.equal(
+          createHash('sha256')
+            .update(await fs.readFile(selected))
+            .digest('hex'),
+          binding.sha256,
+          'Preflight runtime changed during installed qualification',
+        );
+    }
+    for (const binding of compatPreflightInputs)
+      assert.equal(
+        createHash('sha256')
+          .update(await fs.readFile(path.join(root, binding.path)))
+          .digest('hex'),
+        binding.sha256,
+        'Preflight fixture changed during installed qualification',
+      );
+    const installedCompatPreflightCancellation = {
+      ok: true,
+      tests: compatPreflightTests,
+      directCases: 24,
+      sdkCases: 3,
+      failed: 0,
+      skipped: 0,
+      cancelled: 0,
+      todo: 0,
+      moduleBindings: compatPreflightBindings,
+      fixtures: compatPreflightInputs,
+      actualServerAbortBeforeGateRelease: true,
+      realFilesystemHandles: true,
+      pendingOsIoInterruptionGuaranteed: false,
+      deployedGatewayQualified: false,
+      fromOutsideCheckout: standaloneIsolation.outsideCheckout,
+      modelCalls: 0,
+      log: compatPreflightLog,
+      logSha256: createHash('sha256').update(compatPreflightOutput).digest('hex'),
+    };
     const moveCancellationBindings = [...packBindings];
     for (const name of ['desktop-commander-files.js', 'compat-config.js', 'config.js']) {
       const source = await fs.readFile(path.join(root, 'dist', name));
@@ -964,6 +1057,8 @@ const report = await withPackageWorkspace(
     const runLockBindings = [];
     for (const name of [
       'remote/state.js',
+      'remote/profiles.js',
+      'config.js',
       'remote/adapter.js',
       'remote/agent.js',
       'remote/protocol.js',
@@ -1142,6 +1237,95 @@ const report = await withPackageWorkspace(
       modelCalls: 0,
       log: stateLockLog,
       logSha256: createHash('sha256').update(stateLockOutput).digest('hex'),
+    };
+    const stateIdentityFixture = 'tests/remote-state-identity.test.mjs';
+    const stateIdentityFixtureSha256 = createHash('sha256')
+      .update(await fs.readFile(path.join(root, stateIdentityFixture)))
+      .digest('hex');
+    const stateIdentityCwd = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-state-identity-qualification-'));
+    const stateIdentityLog = path.join(output, 'remote-state-identity-tests.tap');
+    let stateIdentityAcceptance;
+    try {
+      const relative = path.relative(await fs.realpath(root), await fs.realpath(stateIdentityCwd));
+      assert.ok(
+        relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative),
+        'State-identity fixture working directory must be outside the checkout',
+      );
+      stateIdentityAcceptance = await exec(
+        process.execPath,
+        ['--test', '--test-reporter=tap', '--test-concurrency=1', path.join(root, stateIdentityFixture)],
+        {
+          cwd: stateIdentityCwd,
+          env: { ...env, MTERM_VERIFY_BIN: installed },
+          timeout: 60000,
+          maxBuffer: 1048576,
+          windowsHide: true,
+        },
+      ).then(
+        (result) => ({ ...result, exit: 0 }),
+        (error) => ({
+          stdout: error.stdout ?? '',
+          stderr: error.stderr ?? '',
+          exit: error.code ?? 'unknown',
+        }),
+      );
+      await fs.writeFile(stateIdentityLog, stateIdentityAcceptance.stdout + stateIdentityAcceptance.stderr);
+    } finally {
+      await fs.rm(stateIdentityCwd, { recursive: true, force: true, maxRetries: 3 });
+    }
+    const stateIdentityOutput = stateIdentityAcceptance.stdout + stateIdentityAcceptance.stderr;
+    assert.equal(
+      stateIdentityAcceptance.exit,
+      0,
+      'Installed state-identity recovery failed; see retained log',
+    );
+    const stateIdentityTests = Number(stateIdentityAcceptance.stdout.match(/^# tests (\d+)$/m)?.[1]);
+    assert.ok(stateIdentityTests >= 13, 'Installed state-identity recovery fixtures did not run');
+    for (const field of ['fail', 'skipped', 'cancelled', 'todo'])
+      assert.match(stateIdentityAcceptance.stdout, new RegExp('^# ' + field + ' 0$', 'm'));
+    for (const binding of runLockBindings) {
+      for (const base of [root, path.resolve(path.dirname(installed), '..')])
+        assert.equal(
+          createHash('sha256')
+            .update(await fs.readFile(path.join(base, binding.path)))
+            .digest('hex'),
+          binding.sha256,
+          'State-identity runtime bytes changed during installed qualification',
+        );
+    }
+    assert.equal(
+      createHash('sha256')
+        .update(await fs.readFile(path.join(root, stateIdentityFixture)))
+        .digest('hex'),
+      stateIdentityFixtureSha256,
+      'State-identity fixture changed during installed qualification',
+    );
+    const installedStateIdentity = {
+      ok: true,
+      tests: stateIdentityTests,
+      failed: 0,
+      skipped: 0,
+      cancelled: 0,
+      moduleBindings: runLockBindings,
+      fixtureSha256: stateIdentityFixtureSha256,
+      realTemporaryFiles: true,
+      deterministicFilesystemFaults: true,
+      exactIntegerIdentity: true,
+      collisionNegativeCases: 10,
+      unchangedIdentityControls: 3,
+      boundProfileAdmission: true,
+      initializationFailureOnly: true,
+      explicitRetryAfterConfirmedCleanup: true,
+      preexistingAndUncertainLocksRetained: true,
+      staleLockStealing: false,
+      credentialProtectionExercisedByFixture: false,
+      fullPairingRecoveryQualified: false,
+      hostileFilesystemRaceProtectionGuaranteed: false,
+      crashDurabilityQualified: false,
+      fromOutsideCheckout: standaloneIsolation.outsideCheckout,
+      modelCalls: 0,
+      log: stateIdentityLog,
+      logSha256: createHash('sha256').update(stateIdentityOutput).digest('hex'),
     };
     const admissionBindings = [];
     for (const name of ['remote/agent.js', 'remote/protocol.js', 'errors.js']) {
@@ -1482,9 +1666,11 @@ const report = await withPackageWorkspace(
       installedProcessStopRecovery,
       installedGitBoundaries,
       installedFileCancellation,
+      installedCompatPreflightCancellation,
       installedMoveCancellation,
       installedRunLockRecovery,
       installedStateLockRecovery,
+      installedStateIdentity,
       installedRemoteAdmission,
       installedIsolation,
       installedProvenance,

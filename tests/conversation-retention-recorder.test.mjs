@@ -12,8 +12,8 @@ import {
 
 const data = (overrides = {}) => ({
   conversationId: 'conversation-metadata-1',
-  title: 'MJobs 60 Task Sprint',
-  project: 'MJobs',
+  title: 'Sample 60 Task Sprint',
+  project: 'Sample',
   url: 'https://chatgpt.com/c/conversation-metadata-1',
   attachments: [{ id: 'file-01', name: 'report.zip', kind: 'reference' }],
   observedAt: '2026-11-16T12:00:00.000Z',
@@ -41,8 +41,8 @@ test('recorder writes local metadata and message without network access', async 
   const files = await readdir(join(saved.path, '..'));
   assert.deepEqual(files.sort(), ['events.v1.jsonl', 'metadata.v1.json']);
   const metadata = JSON.parse(await readFile(join(saved.path, '..', 'metadata.v1.json'), 'utf8'));
-  assert.equal(metadata.project, 'MJobs');
-  assert.equal(metadata.title, 'MJobs 60 Task Sprint');
+  assert.equal(metadata.project, 'Sample');
+  assert.equal(metadata.title, 'Sample 60 Task Sprint');
 });
 test('duplicate metadata and message are idempotent', async () => {
   const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
@@ -86,7 +86,7 @@ test('title and project updates append historical metadata revisions in one stab
   const first = await recordLocalConversationObservation(root, data(), obs());
   const next = await recordLocalConversationObservation(
     root,
-    data({ title: 'MJobs Sprint Updated', project: 'Engineering' }),
+    data({ title: 'Sample Sprint Updated', project: 'Engineering' }),
     obs(),
   );
   assert.equal(next.path, first.path);
@@ -95,8 +95,8 @@ test('title and project updates append historical metadata revisions in one stab
   assert.deepEqual(
     history.revisions.map((r) => [r.revision, r.title, r.project]),
     [
-      [1, 'MJobs 60 Task Sprint', 'MJobs'],
-      [2, 'MJobs Sprint Updated', 'Engineering'],
+      [1, 'Sample 60 Task Sprint', 'Sample'],
+      [2, 'Sample Sprint Updated', 'Engineering'],
     ],
   );
 });
@@ -134,7 +134,7 @@ test('incomplete final metadata frame is discarded before a subsequent revision'
   const history = await replayConversationMetadata(root, data().conversationId);
   assert.deepEqual(
     history.revisions.map((r) => r.title),
-    ['MJobs 60 Task Sprint', 'Second name', 'Third name'],
+    ['Sample 60 Task Sprint', 'Second name', 'Third name'],
   );
   assert.equal((await readFile(journal, 'utf8')).trimEnd().split('\n').length, 2);
 });

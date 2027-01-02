@@ -16,7 +16,9 @@ function fake(allow, calls = [], answer) {
     ask: async (q) => {
       calls.push(q);
       if (q.op === 'list') return { ok: true, result: { windows } };
-      return answer ?? { ok: true, result: { image: 'AAAA', width: 10, height: 10 } };
+      return (
+        answer ?? { ok: true, result: { image: 'AAAA', width: 10, height: 10, client: { w: 40, h: 40 } } }
+      );
     },
   });
   return createComputer({ windows: allow, host, platform: 'win32' });
@@ -46,6 +48,7 @@ test('actions are checked and bounded before anything runs', async () => {
     [{ type: 'run' }],
     [{ type: 'key', key: 'win+r' }],
     [{ type: 'key', key: 'alt+tab' }],
+    [{ type: 'key', key: 'alt+f4' }],
     [
       { type: 'down', key: 'alt' },
       { type: 'key', key: 'tab' },
@@ -89,5 +92,5 @@ test('a picture of another size is reported to the helper, which refuses', async
   const computer = fake(['*'], calls);
   await computer.look({ window: 'My Game' });
   await computer.act({ window: 'My Game', actions: [{ type: 'wait', ms: 10 }] });
-  assert.deepEqual(calls.at(-1).seen, { width: 10, height: 10 });
+  assert.deepEqual(calls.at(-1).seen, { w: 40, h: 40, maxWidth: 1280 });
 });

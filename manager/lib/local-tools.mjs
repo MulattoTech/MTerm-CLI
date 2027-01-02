@@ -31,7 +31,7 @@ const computerTools = [
       enemies: { type: 'array', maxItems: 40, items: { type: 'object' } }, hits: amount, damage: amount, armour: amount,
       pierce: amount, variance: amount, critChance: amount, critDamage: amount, health: amount, game: { type: 'string', enum: ['tacticus'] },
       type: { type: 'string', maxLength: 20 },
-      ...Object.fromEntries(['highGround', 'trench', 'razorWire', 'tallGrass', 'targetVehicle', 'gravis', 'heavyWeapon']
+      ...Object.fromEntries(['highGround', 'trench', 'razorWire', 'tallGrass', 'targetVehicle', 'gravis', 'heavyWeapon', 'melee', 'bigTarget']
         .map(flag => [flag, { type: 'boolean' }])) }, ['op']), true),
   listed('mterm_computer_look',
     'No window: list the windows you may control. With window: a picture of it, to read positions from.',
@@ -53,7 +53,8 @@ export const localInstructions = config => config?.workspace?.enabled === true
   ? 'Start a task with mterm_workspace to pick up earlier work, save decisions with mterm_remember, and call mterm_handoff before you stop.'
   : undefined;
 
-let computer;
+// One controller per list of windows, so a narrower configuration never borrows a wider one.
+const computers = new Map();
 export async function executeLocalTool(config, name, args = {}) {
   try {
     const tool = localTools(config).find(item => item.name === name);
@@ -64,7 +65,9 @@ export async function executeLocalTool(config, name, args = {}) {
     }
     if (name === 'mterm_tactics') return { content: [{ type: 'text', text: JSON.stringify(tactics(args)) }] };
     if (name.startsWith('mterm_computer_')) {
-      computer ??= createComputer({ windows: config.computer.windows });
+      const grant = JSON.stringify(config.computer.windows);
+      if (!computers.has(grant)) computers.set(grant, createComputer({ windows: config.computer.windows }));
+      const computer = computers.get(grant);
       return computerContent(await (name.endsWith('_look') ? computer.look(args) : computer.act(args)));
     }
     // Writing here means the memory folder, and new project folders inside the named roots.

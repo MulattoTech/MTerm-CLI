@@ -94,3 +94,12 @@ test('links in the memory folder are refused and only a hash is read from Git', 
   await assert.rejects(store.workspace({ name: 'linked', path: 'p' }), { code: 'LINK_REFUSED' });
   assert.deepEqual(await fs.readdir(outside), []);
 });
+
+test('a project path may not go through a link', async () => {
+  const { root, store } = await fixture();
+  const outside = await temp();
+  await fs.symlink(outside, path.join(root, 'way'), 'junction');
+  await assert.rejects(store.workspace({ name: 'j', path: 'way' }), { code: 'LINK_REFUSED' });
+  await assert.rejects(store.workspace({ name: 'j', path: 'way/new' }), { code: 'LINK_REFUSED' });
+  assert.deepEqual(await fs.readdir(outside), []);
+});

@@ -130,5 +130,11 @@ Workshop.
 ## What the window check cannot do
 
 A window is chosen by its title, so another program with the same title would match. Input and
-pictures are refused when another window covers the target, but a click-through overlay is not
-detected and would appear in a picture.
+pictures are refused when another program's window lies over the target, but a click-through overlay
+is not detected and would appear in a picture. The checks run just before each step, so something
+appearing in that instant could still be hit. A helper that is force-killed cannot release keys;
+press and release any stuck key.
+
+Memory checks links when it opens a file. Another program running as you could swap a file for a
+link in between; it could also read and write those files itself. Git details are shown only when
+the checkout's Git folder lies inside an allowed root.

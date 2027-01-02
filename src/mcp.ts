@@ -615,6 +615,8 @@ export async function runMcp(options: HostOptions): Promise<void> {
             type: z.string().max(20).optional(),
             highGround: z.boolean().optional(),
             trench: z.boolean().optional(),
+            melee: z.boolean().optional(),
+            bigTarget: z.boolean().optional(),
             razorWire: z.boolean().optional(),
             tallGrass: z.boolean().optional(),
             targetVehicle: z.boolean().optional(),

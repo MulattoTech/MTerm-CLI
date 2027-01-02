@@ -33,19 +33,25 @@ const inside = (root, target) => {
 };
 
 /** The branch and commit of a checkout, read from its files so that no git program runs. */
-async function gitState(folder) {
-  const read = (file) => fs.readFile(file, 'utf8').then((s) => s.slice(0, 200000)).catch(() => null);
+async function gitState(folder, allowed) {
+  // Every file is checked where it really lies before it is opened: inside a root, never on a network share.
+  const read = async (file) => {
+    if (/^[\\/]{2}/.test(file) || !allowed.some((root) => inside(root, file))) return null;
+    const real = await fs.realpath(file).catch(() => null);
+    if (!real || !allowed.some((root) => inside(root, real))) return null;
+    const stat = await fs.stat(real).catch(() => null);
+    return stat?.isFile() && stat.size <= 1_000_000 ? fs.readFile(real, 'utf8').catch(() => null) : null;
+  };
   let dir = path.join(folder, '.git');
   const pointer = await read(dir);
   if (pointer?.startsWith('gitdir:')) dir = path.resolve(folder, pointer.slice(7).trim());
-  if (/^[\\/]{2}/.test(dir)) return null;
   const head = (await read(path.join(dir, 'HEAD')))?.trim();
   if (!head) return null;
-  // Only a commit hash is ever shown, so a redirected file cannot be read out through these.
+  // Only a commit hash and a plain branch name are ever shown.
   const hash = (value) => (/^[0-9a-f]{40,64}$/.test(value ?? '') ? value.slice(0, 12) : null);
   if (!head.startsWith('ref: ')) return hash(head) && { branch: null, commit: hash(head) };
   const ref = head.slice(5);
-  if (!/^refs\/[A-Za-z0-9._\/-]+$/.test(ref) || ref.includes('..')) return null;
+  if (!/^refs\/heads\/[A-Za-z0-9._\/-]{1,200}$/.test(ref) || ref.includes('..')) return null;
   const shared = (await read(path.join(dir, 'commondir')))?.trim();
   const common = shared ? path.resolve(dir, shared) : dir;
   const commit =
@@ -54,7 +60,7 @@ async function gitState(folder) {
       ?.split('\n')
       .find((line) => line.endsWith(' ' + ref))
       ?.split(' ')[0];
-  return { branch: ref.replace('refs/heads/', ''), commit: hash(commit) };
+  return { branch: ref.slice('refs/heads/'.length), commit: hash(commit) };
 }
 
 export async function createWorkspaces({ dir, roots, allowWrite = false, now = () => new Date() }) {
@@ -63,6 +69,19 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
   const home = await fs.realpath(dir);
   const allowed = await Promise.all(roots.map((root) => fs.realpath(root)));
 
+  /** Walks down from a root one name at a time, so a link is seen before anything follows it. */
+  async function noLinks(target) {
+    const root = allowed.find((r) => inside(r, target));
+    if (!root) refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
+    let at = root;
+    for (const part of path.relative(root, target).split(path.sep).filter(Boolean)) {
+      at = path.join(at, part);
+      const stat = await fs.lstat(at).catch(() => null);
+      if (!stat) break;
+      if (stat.isSymbolicLink()) refuse('LINK_REFUSED', 'A project path may not go through a link.');
+    }
+    return target;
+  }
   const folderOf = (name) => {
     if (typeof name !== 'string' || !NAME.test(name))
       refuse('INVALID_ARGUMENT', 'A workspace name is 1 to 48 lowercase letters, digits or dashes.');
@@ -83,6 +102,7 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
     const saved = JSON.parse(raw);
     if (typeof saved.path !== 'string' || !allowed.some((root) => inside(root, path.resolve(saved.path))))
       refuse('OUTSIDE_ROOT', 'That workspace is outside the allowed folders.');
+    await noLinks(path.resolve(saved.path));
     return saved;
   }
   async function entries(name, file) {
@@ -108,24 +128,19 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
 
   /** The project folder, which must already lie inside a root; it is made when writing is allowed. */
   async function projectFolder(input) {
-    const target = path.resolve(allowed[0], input);
+    let target = path.resolve(allowed[0], input);
+    // A root may itself be reached by another name, such as a short or linked one.
+    const named = roots.map((r) => path.resolve(r)).findIndex((r) => inside(r, target));
+    if (named >= 0) target = path.join(allowed[named], path.relative(path.resolve(roots[named]), target));
     // Checked on the name first, so no outside or network location is ever touched.
-    if (/^[\\/]{2}/.test(target) || ![...allowed, ...roots].some((root) => inside(path.resolve(root), target)))
-      refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
-    let existing = target;
-    while (!(await fs.stat(existing).catch(() => null))) {
-      if (path.dirname(existing) === existing) refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
-      existing = path.dirname(existing);
-    }
-    const real = path.join(await fs.realpath(existing), path.relative(existing, target));
-    if (!allowed.some((root) => inside(root, real)))
-      refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
-    if (existing !== target) {
+    if (/^[\\/]{2}/.test(target)) refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
+    await noLinks(target);
+    if (!(await fs.stat(target).catch(() => null))) {
       if (!allowWrite) refuse('WRITE_DISABLED', 'That folder does not exist, and writing is off.');
-      await fs.mkdir(real, { recursive: true });
+      await fs.mkdir(target, { recursive: true });
     }
-    if (!(await fs.stat(real)).isDirectory()) refuse('INVALID_ARGUMENT', 'A workspace path must be a folder.');
-    return real;
+    if (!(await fs.stat(target)).isDirectory()) refuse('INVALID_ARGUMENT', 'A workspace path must be a folder.');
+    return target;
   }
 
   async function briefing(name) {
@@ -138,7 +153,7 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
     const line = (n) => `- ${n.text.replace(/\s+/g, ' ').slice(0, 240)}`;
     const section = (title, list) => (list.length ? `\n## ${title}\n${list.map(line).join('\n')}` : '');
     const last = handoffs.at(-1);
-    const git = await gitState(workspace.path).catch(() => null);
+    const git = await gitState(workspace.path, allowed).catch(() => null);
     let out = `# ${name}\nFolder: ${workspace.path}`;
     if (git) out += `\nGit: ${git.branch ?? 'detached'} at ${git.commit ?? 'no commit'}`;
     if (last)
@@ -198,7 +213,7 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
     },
     async handoff({ workspace, done, next, blockers } = {}) {
       const saved = await record(workspace);
-      const git = await gitState(saved.path).catch(() => null);
+      const git = await gitState(saved.path, allowed).catch(() => null);
       await append(workspace, 'handoffs.jsonl', {
         at: now().toISOString(),
         done: text(done, 'done', 2000),

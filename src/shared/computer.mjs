@@ -67,7 +67,8 @@ export function planActions(actions, board) {
   const held = new Set();
   const noEscape = (codes) => {
     const all = new Set([...held, ...codes]);
-    if ((all.has(KEYS.alt) && (all.has(KEYS.tab) || all.has(KEYS.esc))) || (all.has(KEYS.ctrl) && all.has(KEYS.esc)))
+    const alt = all.has(KEYS.alt) && (all.has(KEYS.tab) || all.has(KEYS.esc) || all.has(KEYS.f4) || all.has(KEYS.space));
+    if (alt || (all.has(KEYS.ctrl) && all.has(KEYS.esc)))
       refuse('INVALID_ARGUMENT', 'Keys that switch away from the window are not allowed.');
     return codes;
   };
@@ -164,6 +165,26 @@ public static class Mt {
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
   [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int index);
+  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out int value, int size);
+  // Whether a window of another program lies over any part of the area. Hidden, cloaked and click-through ones do not count.
+  public static bool Covered(IntPtr h, int x, int y, int w, int height) {
+    uint own; GetWindowThreadProcessId(h, out own);
+    for (IntPtr a = GetWindow(h, 3); a != IntPtr.Zero; a = GetWindow(a, 3)) {
+      if (!IsWindowVisible(a) || IsIconic(a)) continue;
+      int cloaked; if (DwmGetWindowAttribute(a, 14, out cloaked, 4) == 0 && cloaked != 0) continue;
+      if ((GetWindowLong(a, -20) & 0x20) != 0) continue;
+      uint pid; GetWindowThreadProcessId(a, out pid);
+      if (pid == own) continue;
+      RECT r; if (!GetWindowRect(a, out r)) continue;
+      if (r.R - r.L < 2 || r.B - r.T < 2) continue;
+      if (r.L < x + w && r.R > x && r.T < y + height && r.B > y) return true;
+    }
+    return false;
+  }
   public static bool OnTop(IntPtr h, int x, int y) {
     var p = new POINT { X = x, Y = y };
     return GetAncestor(WindowFromPoint(p), 2) == h;
@@ -246,9 +267,13 @@ function Assert-Uncovered($h, $x, $y) {
   if (-not [Mt]::OnTop($h, $x, $y)) { throw 'COVERED: another window is over that part' }
 }
 function Assert-Visible($h, $area) {
-  foreach ($i in 1..5) { foreach ($j in 1..5) {
-    Assert-Uncovered $h ($area.x + [int](($area.w - 1) * ($i - 0.5) / 5)) ($area.y + [int](($area.h - 1) * ($j - 0.5) / 5))
-  } }
+  if ([Mt]::Covered($h, $area.x, $area.y, $area.w, $area.h)) { throw 'COVERED: another window is over the target' }
+}
+# Keys the person at the keyboard is holding would combine with ours into shortcuts that leave the window.
+function Assert-Hands($held) {
+  foreach ($k in 18, 17, 91, 92) {
+    if (-not $held.Contains($k) -and ([Mt]::GetAsyncKeyState($k) -band 0x8000)) { throw 'STOPPED: Alt, Ctrl or the Windows key is being held' }
+  }
 }
 # Scroll and camera turns act where the pointer is, so it must be over the window first.
 function Set-Pointer($h, $area) {
@@ -315,6 +340,8 @@ function Invoke-Steps($h, $area, $scale, $steps) {
         'click' {
           [void][Mt]::SetCursorPos($px, $py)
           for ($n = 0; $n -lt $s.count; $n++) {
+            Assert-Safe $h; Assert-Uncovered $h $px $py
+            [void][Mt]::SetCursorPos($px, $py)
             $pressed = $s.button; [Mt]::Mouse($down[$s.button], 0, 0, 0); Start-Sleep -Milliseconds $s.ms
             [Mt]::Mouse($up[$s.button], 0, 0, 0); $pressed = $null; Start-Sleep -Milliseconds 30
           }
@@ -326,7 +353,9 @@ function Invoke-Steps($h, $area, $scale, $steps) {
           [void][Mt]::SetCursorPos($px, $py); $pressed = $s.button; [Mt]::Mouse($down[$s.button], 0, 0, 0)
           for ($n = 1; $n -le 10; $n++) {
             Start-Sleep -Milliseconds ([int]($s.ms / 10))
-            [void][Mt]::SetCursorPos($px + ($tx - $px) * $n / 10, $py + ($ty - $py) * $n / 10)
+            $mx = [int]($px + ($tx - $px) * $n / 10); $my = [int]($py + ($ty - $py) * $n / 10)
+            Assert-Safe $h; Assert-Uncovered $h $mx $my
+            [void][Mt]::SetCursorPos($mx, $my)
             [Mt]::Mouse(1, 0, 0, 0)
           }
           [Mt]::Mouse($up[$s.button], 0, 0, 0); $pressed = $null
@@ -336,6 +365,8 @@ function Invoke-Steps($h, $area, $scale, $steps) {
           Set-Pointer $h $area
           $sx = 0; $sy = 0
           for ($n = 1; $n -le 10; $n++) {
+            Assert-Safe $h
+            $c = New-Object Mt+POINT; [void][Mt]::GetCursorPos([ref]$c); Assert-Uncovered $h $c.X $c.Y
             $nx = [int]($s.dx * $n / 10); $ny = [int]($s.dy * $n / 10)
             [Mt]::Mouse(1, $nx - $sx, $ny - $sy, 0); $sx = $nx; $sy = $ny
             Start-Sleep -Milliseconds ([int]($s.ms / 10))
@@ -343,23 +374,29 @@ function Invoke-Steps($h, $area, $scale, $steps) {
         }
         'scroll' { Set-Pointer $h $area; [Mt]::Mouse(2048, 0, 0, 120 * $s.amount) }
         'key' {
+          Assert-Hands $held
           foreach ($k in $s.keys) { $held.Add($k); [Mt]::Key($k, $false) }
           $left = $s.ms
           while ($left -gt 0) { Start-Sleep -Milliseconds ([Math]::Min(100, $left)); $left -= 100; Assert-Safe $h }
           foreach ($k in $s.keys) { [Mt]::Key($k, $true); [void]$held.Remove($k) }
         }
-        'down' { foreach ($k in $s.keys) { $held.Add($k); [Mt]::Key($k, $false) } }
+        'down' { Assert-Hands $held; foreach ($k in $s.keys) { $held.Add($k); [Mt]::Key($k, $false) } }
         'up' { foreach ($k in $s.keys) { [Mt]::Key($k, $true); [void]$held.Remove($k) } }
-        'text' { foreach ($c in $s.text.ToCharArray()) { Assert-Safe $h; [Mt]::Char($c); Start-Sleep -Milliseconds 5 } }
+        'text' { Assert-Hands $held; foreach ($c in $s.text.ToCharArray()) { Assert-Safe $h; [Mt]::Char($c); Start-Sleep -Milliseconds 5 } }
         'wait' { Start-Sleep -Milliseconds $s.ms }
         'change' {
           # The watched square stays inside the window.
           $side = [Math]::Min($s.size, [Math]::Min($area.w, $area.h))
           $px = [Math]::Max($area.x + [int]($side / 2), [Math]::Min($px, $area.x + $area.w - [int]($side / 2) - 1))
           $py = [Math]::Max($area.y + [int]($side / 2), [Math]::Min($py, $area.y + $area.h - [int]($side / 2) - 1))
+          Assert-Visible $h $area
           $first = Get-Patch $px $py $side
           $watch = [Diagnostics.Stopwatch]::StartNew()
-          while ($watch.ElapsedMilliseconds -lt $s.ms -and (Get-Patch $px $py $side) -eq $first) { Start-Sleep -Milliseconds 20 }
+          while ($watch.ElapsedMilliseconds -lt $s.ms) {
+            Start-Sleep -Milliseconds 20
+            Assert-Visible $h $area
+            if ((Get-Patch $px $py $side) -ne $first) { break }
+          }
         }
       }
       $done++
@@ -380,20 +417,19 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       $h = [IntPtr][long]$q.id
       # A handle can be reused by Windows, so it must still belong to the same program.
       $owner = [uint32]0; [void][Mt]::GetWindowThreadProcessId($h, [ref]$owner)
-      if ($owner -ne $q.pid) { throw 'CHANGED: that window is gone; look again' }
+      $name = New-Object System.Text.StringBuilder 300; [void][Mt]::GetWindowText($h, $name, 300)
+      $matches = @($q.titles | Where-Object { $_ -eq '*' -or $name.ToString().IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+      if ($owner -ne $q.pid -or -not $matches.Count) { throw 'CHANGED: that window is no longer the one you allowed; look again' }
       Set-Front $h
       $area = Get-Area $h
       $scale = [double]$area.w / [Math]::Min($area.w, $q.maxWidth)
       $r = @{}
       # Positions from an old picture are wrong once the window is resized or turned.
-      if ($q.seen) {
-        $size = Get-Size $area $q.maxWidth
-        if ($size.width -ne $q.seen.width -or $size.height -ne $q.seen.height) {
-          throw 'CHANGED: the window changed size since the last picture; look again'
-        }
+      if ($q.seen -and ($area.w -ne $q.seen.w -or $area.h -ne $q.seen.h -or $q.maxWidth -ne $q.seen.maxWidth)) {
+        throw 'CHANGED: the window changed size since the last picture; look again'
       }
       if ($q.op -eq 'act') { $r.performed = Invoke-Steps $h $area $scale $q.steps; Start-Sleep -Milliseconds 120 }
-      if ($q.look) { $after = Get-Area $h; Assert-Visible $h $after; $r += Get-Shot $after $q.maxWidth $q.labels }
+      if ($q.look) { $after = Get-Area $h; Assert-Visible $h $after; $r += Get-Shot $after $q.maxWidth $q.labels; $r.client = @{ w = $after.w; h = $after.h } }
     }
     $out = @{ ok = $true; result = $r }
   } catch { $out = @{ ok = $false; error = $_.Exception.Message } }
@@ -480,8 +516,10 @@ export function createComputer({ windows, host = startHost, platform = process.p
   let queue = Promise.resolve();
   const pictured = new Map(); // The size of the last picture of each window.
 
+  let closing = false;
   const ask = (request) => {
     const next = queue.then(async () => {
+      if (closing) refuse('STOPPED', 'Screen control is shutting down.');
       if (platform !== 'win32') refuse('UNSUPPORTED_PLATFORM', 'Screen control needs Windows.');
       if (!running || running.child?.exitCode !== null || running.child?.signalCode || running.child?.killed) running = host();
       const answer = await running.ask(request);
@@ -513,31 +551,36 @@ export function createComputer({ windows, host = startHost, platform = process.p
       for (let c = 0; c < grid.cols; c++) found.push({ ...centre(grid, [c, r]), text: c + ',' + r });
     return found.slice(0, 400);
   };
-  const picture = (id, { image, ...rest }) => {
-    if (image) pictured.set(id, { width: rest.width, height: rest.height });
+  const picture = (id, maxWidth, { image, client, ...rest }) => {
+    if (image) pictured.set(id, { ...client, maxWidth });
     return { ...rest, ...(image ? { image, mimeType: 'image/jpeg' } : {}) };
   };
-
   return {
     /** No window: the windows that may be controlled. A window: a picture of it. */
     async look({ window, maxWidth, board } = {}) {
       if (window === undefined) return list();
       const w = await target(window);
-      const seen = await ask({ op: 'look', id: w.id, pid: w.pid, look: true, maxWidth: width(maxWidth), labels: labels(board) });
-      return picture(w.id, { window: w.title, ...seen });
+      const size = width(maxWidth);
+      const seen = await ask({
+        op: 'look', id: w.id, pid: w.pid, titles: windows, look: true, maxWidth: size, labels: labels(board),
+      });
+      return picture(w.id, size, { window: w.title, ...seen });
     },
     /** Positions are pixels of the picture look returned with the same maxWidth. */
     async act({ window, actions, maxWidth, look = true, board } = {}) {
       const steps = planActions(actions, board);
       const drawn = labels(board);
       const w = await target(window);
+      const size = width(maxWidth);
       const result = await ask({
-        op: 'act', id: w.id, pid: w.pid, steps, look: look !== false, maxWidth: width(maxWidth), seen: pictured.get(w.id), labels: drawn,
+        op: 'act', id: w.id, pid: w.pid, titles: windows, steps, look: look !== false, maxWidth: size,
+        seen: pictured.get(w.id), labels: drawn,
       });
-      return picture(w.id, { window: w.title, ...result });
+      return picture(w.id, size, { window: w.title, ...result });
     },
     /** Lets a run finish, so its keys are released, before the helper is ended. */
     async close() {
+      closing = true;
       const late = new Promise((resolve) => setTimeout(resolve, MAX_MS + 5000).unref?.());
       await Promise.race([queue, late]);
       running?.child?.stdin?.end?.();

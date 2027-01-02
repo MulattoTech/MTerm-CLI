@@ -3,7 +3,7 @@
   "provider": "Anthropic",
   "model": "claude-sonnet-5-6",
   "provenance": "Self-reported.",
-  "updated_at": "2027-01-02T08:31:59Z",
+  "updated_at": "2027-01-02T08:34:11Z",
   "base_sha": "23dd8937163f2d7c24f92ad60de6e85b223e76c5",
   "issues": [],
   "requirements": [
@@ -50,7 +50,8 @@
     "Grid-game arithmetic is a pure module; game rules stay inputs.",
     "Fixed second-model review findings: covered windows, window-switching chords, links in the memory folder, Git reads limited to hashes, orderly shutdown.",
     "Tacticus defaults are a dated, original summary of community-documented mechanics; character data is looked up at play time, not copied.",
-    "A lineup chooser and stated priorities for events, arena, campaigns and codes."
+    "A lineup chooser and stated priorities for events, arena, campaigns and codes.",
+    "Second review fixes: per-step ownership and cover checks, link-free project paths, Git metadata only inside roots, per-grant controllers, corrected cover modifiers."
   ],
   "tests": [
     {
@@ -98,7 +99,10 @@
     "Secret refusal is a pattern check, not a full scan.",
     "Window identity is its title and owning process; a same-titled window would match.",
     "Click-through overlays are not detected.",
-    "Tacticus blocks, most traits and abilities are not calculated."
+    "Tacticus blocks, most traits and abilities are not calculated.",
+    "Check-then-use races against another process of the same user are not closed.",
+    "A force-killed helper cannot release held keys.",
+    "Movement options consider range, not line of sight."
   ],
   "next_unverified_action": "Hosted checks and review."
 }

@@ -74,6 +74,8 @@ test('the Tacticus profile applies its damage types and terrain', () => {
   assert.equal(deals({ type: 'power', highGround: true }), 240);
   assert.equal(deals({ type: 'power', trench: true, highGround: true }), 80);
   assert.equal(deals({ type: 'power', tallGrass: true }), 80);
+  assert.equal(deals({ type: 'power', tallGrass: true, melee: true }), 160);
+  assert.equal(deals({ type: 'power', trench: true, targetVehicle: true }), 160);
   assert.throws(() => tactics({ ...shot, type: 'cheese' }), { code: 'INVALID_ARGUMENT' });
   assert.match(tactics({ op: 'guide', game: 'tacticus' }).rules, /accounts can be banned/);
   assert.equal(tactics({ op: 'guide' }).rules, undefined);

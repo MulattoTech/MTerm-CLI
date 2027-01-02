@@ -125,7 +125,7 @@ export function moves({ board: raw, from, move, range = 1, blocked = [], enemies
     (a, b) =>
       b.canStrike.length - a.canStrike.length || a.threatenedBy.length - b.threatenedBy.length || a.steps - b.steps,
   );
-  return { options: options.slice(0, 60), total: options.length };
+  return { options: options.slice(0, 60), total: options.length, note: 'By range only; check line of sight on screen.' };
 }
 
 /**
@@ -150,10 +150,13 @@ export function odds(input = {}) {
     if (type === 'direct') armour = 0;
     if (type === 'las' && input.heavyWeapon) pierce = Math.min(1, pierce * 1.5);
     if (type === 'melta' && input.targetVehicle) multiplier *= 1.5;
-    if (input.highGround && !input.trench) multiplier *= 1.5;
-    if (input.trench) multiplier *= 0.5;
+    // Vehicles and big targets get no cover, and grass only hides from ranged attacks.
+    const exposed = input.targetVehicle || input.bigTarget;
+    const trench = input.trench && !exposed;
+    if (input.highGround && !trench) multiplier *= 1.5;
+    if (trench) multiplier *= 0.5;
     if (input.razorWire) multiplier *= 1.5;
-    if (input.tallGrass) hits = Math.max(1, hits - 2);
+    if (input.tallGrass && !input.melee && !exposed) hits = Math.max(1, hits - 2);
   }
   let seed = 20270102;
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647; // Same inputs, same answer.
@@ -179,7 +182,8 @@ export function odds(input = {}) {
     average: Math.round(totals.reduce((a, b) => a + b, 0) / runs),
     low: at(0.05),
     high: at(0.95),
-    killChance: Math.round((totals.filter((t) => t >= health).length / runs) * 100) / 100,
+    // Rounded down, so 1 only when every sample killed.
+    killChance: Math.floor((totals.filter((t) => t >= health).length / runs) * 100) / 100,
   };
 }
 

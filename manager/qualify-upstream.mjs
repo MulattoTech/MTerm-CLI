@@ -22,7 +22,7 @@ import {
 
 const exec = promisify(execFile);
 const managerRoot = path.dirname(fileURLToPath(import.meta.url));
-const sourceRoot = path.resolve(managerRoot, '../..');
+const sourceRoot = path.resolve(managerRoot, '..');
 const resultText = result => (result.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n');
 const searchObservation = result => {
   const input = result?.structuredContent ?? {}, output = { isError: result?.isError === true, structured: !!result?.structuredContent };

@@ -12,7 +12,7 @@ This is not the six-tool staging gateway in `gateway/`.
 - **Provider / model:** Anthropic Claude / unknown (self-reported)
 - **Base:** MTerm-CLI `5f1998d`; source MTechLabs-Access `integrations/mcp-manager` on `main`, brought over with its history
 - **Decision:** the owner asked for everything about the MTerm-CLI tool to live in this repository
-- **Changed after the copy:** the paths the updater uses for itself and for its record, the runbook's location note, one
+- **Changed after the copy:** the repository root that upstream qualification uses, the paths the updater uses for itself and for its record, the runbook's location note, one
   test for those paths, and `.github/workflows/manager.yml`
 - **Tests:** `npm test` in `manager/` on Windows: 487 passed, 2 skipped. The root roadmap, parity and capability checks
   pass; the root build and tests were left to CI

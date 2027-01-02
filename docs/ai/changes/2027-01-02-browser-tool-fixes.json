@@ -1,0 +1,51 @@
+{
+  "change_id": "2027-01-02-browser-tool-fixes",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T08:36:44Z",
+  "base_sha": "c82227a1cdb0438e965ac88514dd9d4ff0a893ac",
+  "issues": [],
+  "requirements": [
+    "CLI-264",
+    "CLI-265"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-browser-tool-fixes.json",
+    "docs/roadmap/review.json",
+    "src/tools/browser.ts",
+    "tests/tools-browser.test.mjs"
+  ],
+  "decisions": [
+    "Browser actions take turns so stopping one cannot close the page under another.",
+    "The time limit covers browser start.",
+    "Screenshot destination is checked again before writing.",
+    "Snapshot reports dropped children and depth as truncated."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/tools-browser.test.mjs tests/tools-unwired.test.mjs",
+      "result": "Pass on Windows with an installed browser."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Findings came from a static review by another session."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

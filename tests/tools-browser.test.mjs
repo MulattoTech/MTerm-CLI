@@ -99,3 +99,19 @@ test('drives a real page, keeps files inside the root and times out', async (t) 
     code: 'BROWSER_TIMEOUT',
   });
 });
+
+test('the time limit covers starting the browser, and actions take turns', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-browser-'));
+  let started = 0;
+  const slow = new BrowserController(await RootPolicy.create([root]), false, () => {
+    started++;
+    return new Promise(() => {});
+  });
+  const stop = new AbortController();
+  const first = slow.click({ selector: 'a' }, stop.signal);
+  const second = slow.click({ selector: 'a' }, AbortSignal.abort());
+  setTimeout(() => stop.abort(), 50);
+  await assert.rejects(first, { code: 'CANCELLED' });
+  await assert.rejects(second, { code: 'CANCELLED' });
+  assert.equal(started, 1, 'the second never started a browser of its own');
+});

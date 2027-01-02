@@ -5,7 +5,7 @@ const REQUIRED_PATHS = [
   'nodePath', 'serverPath', 'serverPackageJsonPath', 'stateDirectory',
   'policyPath', 'tokenPath', 'inventoryPath',
 ];
-const ALLOWED_KEYS = new Set(['schemaVersion', ...REQUIRED_PATHS, 'minimumFreeMemoryMiB', 'minimumFreeDiskMiB', 'instance', 'shortToolTexts', 'packs']);
+const ALLOWED_KEYS = new Set(['schemaVersion', ...REQUIRED_PATHS, 'minimumFreeMemoryMiB', 'minimumFreeDiskMiB', 'instance', 'shortToolTexts', 'packs', 'workspace', 'computer']);
 
 export function normalizePortNumber(value, fallback = 19740) {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1024 || value > 65535) return fallback;
@@ -87,6 +87,8 @@ export function validateConfig(input) {
   }
   if (Object.hasOwn(input, 'shortToolTexts') && typeof input.shortToolTexts !== 'boolean') throw new Error('invalid_config');
   if (Object.hasOwn(input, 'packs')) validatePacks(input.packs);
+  if (Object.hasOwn(input, 'workspace')) validateWorkspace(input.workspace);
+  if (Object.hasOwn(input, 'computer')) validateComputer(input.computer);
   const instance = managerInstance(input);
   return Object.freeze({ ...input, minimumFreeMemoryMiB, minimumFreeDiskMiB, ...(instance ? { instance } : {}) });
 }
@@ -147,4 +149,23 @@ export function dedupeStrings(values, maxItems = 64) {
 
 export function isNonNegativeSafeInt(value) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** Workspace memory: off unless enabled, with its folder and the project folders named. */
+function validateWorkspace(value) {
+  const full = (item) => typeof item === 'string' && path.isAbsolute(item) && !item.includes('\0');
+  if (!value || typeof value !== 'object' || Object.keys(value).some(key => !['enabled', 'dir', 'roots'].includes(key)) ||
+      typeof value.enabled !== 'boolean' || !full(value.dir) ||
+      !Array.isArray(value.roots) || !value.roots.length || value.roots.length > 16 || !value.roots.every(full)) {
+    throw new Error('invalid_config');
+  }
+}
+
+/** Screen and input control: off unless enabled, with the window titles it may touch. */
+function validateComputer(value) {
+  if (!value || typeof value !== 'object' || Object.keys(value).some(key => !['enabled', 'windows'].includes(key)) ||
+      typeof value.enabled !== 'boolean' || !Array.isArray(value.windows) || !value.windows.length ||
+      value.windows.length > 16 || !value.windows.every(item => typeof item === 'string' && item.trim() && item.length <= 200)) {
+    throw new Error('invalid_config');
+  }
 }

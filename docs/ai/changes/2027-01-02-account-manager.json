@@ -1,0 +1,68 @@
+{
+  "change_id": "2027-01-02-account-manager",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported; earlier work imported where the decisions say so.",
+  "updated_at": "2027-01-02T07:57:25Z",
+  "base_sha": "c1b0730",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "account-manager/.gitignore",
+    "account-manager/DC-Manager-GUI.ps1",
+    "account-manager/Install-Dependencies.ps1",
+    "account-manager/Launch-Manager.cmd",
+    "account-manager/Launch-Manager.vbs",
+    "account-manager/Manage-DC.ps1",
+    "account-manager/Pair-DC.ps1",
+    "account-manager/README.md",
+    "account-manager/Test-Manager.ps1",
+    "account-manager/Test-UsageMeter.ps1",
+    "account-manager/UI-Theme.xaml",
+    "account-manager/Update-UsageSnapshot.ps1",
+    "account-manager/Usage-Dialog.ps1",
+    "account-manager/Usage-Meter.ps1",
+    "account-manager/Usage-Snapshot.ps1",
+    "account-manager/pair-isolated.mjs",
+    "account-manager/runtime-manifest/package-lock.json",
+    "account-manager/runtime-manifest/package.json",
+    "account-manager/unpair-functions.ps1",
+    "docs/ai/changes/2027-01-02-account-manager.json",
+    "docs/roadmap/review.json",
+    "tests/account-manager.test.mjs"
+  ],
+  "decisions": [
+    "Imported the account manager from the separate RDC GUI repository into account-manager/, with paths relative to the folder and the machine name removed.",
+    "Status, audit and plan notes about the original machine accounts are not carried over; the README describes the program only."
+  ],
+  "tests": [
+    {
+      "command": "node --test (the tests added or affected)",
+      "result": "2 pass on Windows with Node 24.21.0; the path test failed before the change."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Not run against real accounts; its own full smoke check needs the isolated runtime installed in that folder."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "None."
+}

@@ -1,0 +1,162 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MTerm-CLI RDC GUI Load Balancer" Width="1160" Height="780"
+        MinWidth="875" MinHeight="575" WindowStartupLocation="CenterScreen"
+        Background="#0D1320" FontFamily="Segoe UI" Foreground="#F0F5FF">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#27374D"/>
+      <Setter Property="Foreground" Value="#F4F8FF"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="14,10"/>
+      <Setter Property="Margin" Value="0,0,9,8"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="Button">
+          <Border x:Name="ButtonBody" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBody" Property="Opacity" Value="0.84"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBody" Property="Opacity" Value="0.42"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#1B2A40"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="#52667C"/>
+      <Setter Property="Padding" Value="8"/>
+    </Style>
+    <Style TargetType="ScrollViewer">
+      <Setter Property="PanningMode" Value="VerticalOnly"/>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="25,21,25,17">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Grid Grid.Row="0" Margin="0,0,0,13">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Text="MTERM-CLI  /  RDC" Foreground="#66D2DB" FontWeight="Bold" FontSize="12"/>
+        <TextBlock Text="GUI Load Balancer" FontWeight="Bold" FontSize="30" Margin="0,1,0,0"/>
+        <TextBlock Text="Multi-account remote device control" Foreground="#9FB1CA" FontSize="13" Margin="0,2,0,0"/>
+      </StackPanel>
+      <Border Grid.Column="1" Background="#163A3D" BorderBrush="#236D68" BorderThickness="1" Padding="13,8" CornerRadius="8" VerticalAlignment="Center">
+        <StackPanel>
+          <TextBlock Text="DESKTOP COMMANDER" FontSize="10" FontWeight="Bold" Foreground="#9BE5D5"/>
+          <TextBlock Name="VersionLabel" Text="Runtime 0.3.9 · isolated" FontSize="12" Foreground="#E5FAF8" Margin="0,3,0,0"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <StackPanel Grid.Row="1" Margin="0,0,0,11">
+      <Border Background="#16243A" BorderBrush="#30445E" BorderThickness="1" CornerRadius="8" Padding="12,9">
+        <StackPanel>
+          <TextBlock Text="SAFE MODE  ·  Independent account profiles" Foreground="#8BC7F5" FontSize="12" FontWeight="SemiBold"/>
+          <TextBlock Name="SafetyNote" Text="Existing standalone connections stay untouched. Local process status is not the same as provider-online status; automatic ChatGPT routing and quota pooling are not enabled."
+                     Foreground="#B6C5DA" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+      </Border>
+      <WrapPanel Margin="0,12,0,0">
+        <Button Name="RefreshButton" Content="↻  Refresh"/>
+        <Button Name="AddButton" Content="+  Add account" Background="#146AA1"/>
+        <Button Name="PairButton" Content="Pair in private Edge"/>
+        <Button Name="StartButton" Content="▶  Start selected" Background="#1D6A55"/>
+        <Button Name="StopButton" Content="■  Stop selected"/>
+        <Button Name="UnpairButton" Content="Unpair / reset" Background="#854A47"/>
+      </WrapPanel>
+    </StackPanel>
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.65*" MinWidth="380"/>
+        <ColumnDefinition Width="1*" MinWidth="280"/>
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="#182338" BorderBrush="#32405A" BorderThickness="1" CornerRadius="11" Margin="0,0,11,0" Padding="14">
+        <DockPanel LastChildFill="True">
+          <Grid DockPanel.Dock="Top" Margin="6,0,4,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="MANAGED ACCOUNTS" Foreground="#CFDAEF" FontWeight="Bold" FontSize="13"/>
+            <TextBlock Grid.Column="1" Text="Scroll to view all" Foreground="#8095AD" FontSize="11"/>
+          </Grid>
+          <ListBox Name="AccountsList" Background="Transparent" BorderThickness="0" Foreground="White"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ScrollViewer.CanContentScroll="True" VirtualizingStackPanel.IsVirtualizing="True"
+                   VirtualizingStackPanel.ScrollUnit="Pixel" Margin="0">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Border Background="#25344D" BorderBrush="#354864" BorderThickness="1" CornerRadius="8" Margin="3,4" Padding="13">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Email}" Foreground="#F5F8FF" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Detail}" Foreground="#A8BDD6" FontSize="12" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="1" Background="#182338" BorderBrush="#32405A" BorderThickness="1" CornerRadius="11" Padding="0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+          <StackPanel Margin="19,16,16,18">
+            <TextBlock Text="ACCOUNT DETAILS" FontSize="13" FontWeight="Bold" Foreground="#CFDAEF"/>
+            <TextBlock Name="SelectedEmail" Text="Select an account" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,0" TextWrapping="Wrap"/>
+            <Border Background="#202F47" CornerRadius="7" Padding="10,12" Margin="0,13,0,0">
+              <TextBlock Name="SelectedStatus" Text="—" Foreground="#B4C7DE" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+            <TextBlock Text="MONTHLY REMOTE CALLS" Foreground="#8BC7F5" FontWeight="Bold" FontSize="12" Margin="0,19,0,8"/>
+            <TextBlock Text="Provider snapshots · approximate counts assume 10,000 calls per account. No automatic provider polling." Foreground="#A8BDD6" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <ItemsControl Name="UsageMeters">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="#202F47" CornerRadius="8" Margin="0,0,0,7" Padding="10">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Email}" FontWeight="SemiBold" Foreground="#F5F8FF" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                      <ProgressBar Value="{Binding Percent}" Maximum="100" Height="8" Margin="0,8,0,6" Foreground="{Binding Color}" Background="#101A2A">
+                        <ProgressBar.Template>
+                          <ControlTemplate TargetType="ProgressBar">
+                            <Grid>
+                              <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4"/>
+                              <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="4">
+                                <Border.Effect><DropShadowEffect Color="#54CFE3" BlurRadius="8" ShadowDepth="0" Opacity="0.45"/></Border.Effect>
+                              </Border>
+                            </Grid>
+                          </ControlTemplate>
+                        </ProgressBar.Template>
+                      </ProgressBar>
+                      <TextBlock Text="{Binding Label}" Foreground="{Binding Color}" FontSize="12" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Observed}" Foreground="#A8BDD6" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="USAGE &amp; HEALTH" Foreground="#8BC7F5" FontWeight="Bold" FontSize="12" Margin="0,20,0,8"/>
+            <TextBlock Name="SelectedUsage" Text="No authenticated usage snapshot loaded." Foreground="#B6C7DC" FontSize="12" TextWrapping="Wrap"/>
+            <Button Name="LoadUsageButton" Content="Refresh displayed snapshot" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+            <Button Name="RecordUsageButton" Content="Record provider snapshot" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+            <TextBlock Text="ACCOUNT PAIRING" Foreground="#8BC7F5" FontWeight="Bold" FontSize="12" Margin="0,21,0,8"/>
+            <TextBlock Text="Pair uses a dedicated Edge InPrivate profile. Confirm the provider email before approving, then close the pairing terminal before starting the managed process." Foreground="#B6C7DC" FontSize="12" TextWrapping="Wrap"/>
+            <TextBlock Text="ACCOUNT SELECTION" Foreground="#8BC7F5" FontWeight="Bold" FontSize="12" Margin="0,20,0,8"/>
+            <TextBlock Text="Selection suggestions are local only. ChatGPT connector calls are not automatically rerouted." Foreground="#B6C7DC" FontSize="12" TextWrapping="Wrap"/>
+            <Button Name="RecommendButton" Content="Suggest account" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+            <Button Name="ManageDevicesButton" Content="Manage remote devices" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+            <Button Name="OpenFolderButton" Content="Open installation folder" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Border Grid.Row="3" Background="#142239" BorderBrush="#2D3D57" BorderThickness="1" CornerRadius="7" Padding="10" Margin="0,13,0,0">
+      <StackPanel>
+        <TextBlock Name="Feedback" Text="Ready." Foreground="#A8D8F4" FontSize="12" TextWrapping="Wrap"/>
+        <TextBlock Text="Worker concurrency: planned · Remote quotas: not automatically polled · Existing MTerm-CLI gateway preserved" Foreground="#8298B3" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

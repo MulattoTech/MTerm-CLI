@@ -1,0 +1,64 @@
+{
+  "change_id": "2027-01-02-android-preview-into-main",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Merge of archive/android-20261212 (authors in its own change record); conflict resolution self-reported.",
+  "updated_at": "2027-01-02T07:56:30Z",
+  "base_sha": "c1b0730",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "README.md",
+    "docs/ANDROID.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2027-01-02-android-preview-into-main.json",
+    "docs/ai/changes/2026-12-12-android-control.json",
+    "docs/examples/android-lab.json",
+    "docs/roadmap/review.json",
+    "src/android-ocr.ts",
+    "src/android-vision.ts",
+    "src/android.ts",
+    "src/cli.ts",
+    "src/mcp.ts",
+    "tests/android-journey.test.mjs",
+    "tests/android-ocr.test.mjs",
+    "tests/android-vision.test.mjs",
+    "tests/android.test.mjs"
+  ],
+  "decisions": [
+    "The opt-in Android preview comes into main unchanged in behaviour.",
+    "An Android host also refuses the fleet options added since.",
+    "The separate game study on archive/android-study-20261212 stays archived."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/android*.test.mjs tests/mcp*.test.mjs tests/cli*.test.mjs tests/pack-router*.test.mjs tests/fleet*.test.mjs",
+      "result": "Windows, Node 24.21.0: 57 pass."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Brings earlier work into main; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Brings earlier work into main; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Brings earlier work into main; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "No live device or emulator was used.",
+    "The companion dashboard integration is not part of this change."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "Check on a developer emulator with a private test build."
+}

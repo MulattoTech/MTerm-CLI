@@ -52,3 +52,21 @@ test('FileService exposes ai_review_diff tool', async () => {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('a zero daily budget refuses every review', async () => {
+  const router = new ModelRouter({ dailyTokenLimit: 0 });
+  assert.equal(router.getBudgetStatus().dailyTokenLimit, 0);
+  await assert.rejects(router.reviewDiff('+const a = 1;'), /budget limit reached/);
+});
+
+test('tokens from a refused over-budget report still count', async () => {
+  const router = new ModelRouter({ dailyTokenLimit: 10 });
+  router.registerProvider({
+    name: 'costly',
+    isConfigured: () => true,
+    reviewDiff: async () => ({ ok: true, issues: [], tokensUsed: 11 }),
+  });
+  await assert.rejects(router.reviewDiff('+a', { provider: 'costly' }), /exceeded/);
+  assert.equal(router.getBudgetStatus().dailyTokensUsed, 11);
+  await assert.rejects(router.reviewDiff('+a', { provider: 'costly' }), /budget limit reached/);
+});

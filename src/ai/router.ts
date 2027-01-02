@@ -16,7 +16,7 @@ export class ModelRouter {
   private dailyTokenLimit = 1000000; // 1M tokens default daily ceiling
 
   constructor(config: RouterConfig = {}) {
-    if (config.dailyTokenLimit) this.dailyTokenLimit = config.dailyTokenLimit;
+    if (config.dailyTokenLimit !== undefined) this.dailyTokenLimit = config.dailyTokenLimit;
     // Register default deterministic fallback
     this.registerProvider(new DeterministicReviewProvider());
   }
@@ -69,15 +69,12 @@ export class ModelRouter {
     const provider = this.getProvider(options.provider);
     const report = await provider.reviewDiff(diffText, { focus: options.focus });
 
-    if (
-      !Number.isSafeInteger(report.tokensUsed) ||
-      report.tokensUsed < 0 ||
-      this.dailyTokensUsed + report.tokensUsed > this.dailyTokenLimit
-    ) {
+    const valid = Number.isSafeInteger(report.tokensUsed) && report.tokensUsed >= 0;
+    // Tokens the provider reports were spent even when the report is then refused.
+    if (valid) this.dailyTokensUsed += report.tokensUsed;
+    if (!valid || this.dailyTokensUsed > this.dailyTokenLimit) {
       throw new Error('AI provider token usage was invalid or exceeded the configured daily budget.');
     }
-
-    this.dailyTokensUsed += report.tokensUsed;
     return report;
   }
 

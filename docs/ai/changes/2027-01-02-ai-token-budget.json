@@ -1,0 +1,49 @@
+{
+  "change_id": "2027-01-02-ai-token-budget",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported; earlier work imported where the decisions say so.",
+  "updated_at": "2027-01-02T08:36:06Z",
+  "base_sha": "c82227a",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ai/changes/2027-01-02-ai-token-budget.json",
+    "docs/roadmap/review.json",
+    "src/ai/router.ts",
+    "tests/ai-router.test.mjs"
+  ],
+  "decisions": [
+    "A configured daily token budget of zero is honored, and tokens reported by a refused over-budget review count toward the day. Found by a Codex read-only review."
+  ],
+  "tests": [
+    {
+      "command": "node --test (the tests added or affected)",
+      "result": "Both new tests failed first; tests/ai-router.test.mjs 5/5 pass after the fix."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The provider call still happens before its usage is known, so one call can exceed the budget."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "None."
+}

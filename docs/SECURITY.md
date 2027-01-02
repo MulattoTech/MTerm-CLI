@@ -774,13 +774,23 @@ MCP stdio hosts, not a remote multi-tenant telemetry service.
 
 See [Fleet Activity](FLEET_ACTIVITY.md) for detailed controls and limits.
 
-## Conversation retention: unwired, with open findings - 2027-01-02
+## Local tool modules: unwired - 2027-01-02
 
-The source is in the tree but no CLI command, MCP tool or package entry uses it.
-Do not connect it until these review findings are fixed and re-reviewed:
+`src/tools/` holds saved modules (code search, desktop input and clipboard, filesystem, git,
+sequential thinking, screen image) that no command or MCP tool list loads. Before any is registered:
 
-- Some record and append functions, and the coverage-gap flush, write without an owner consent check.
-- Disabling the recorder does not stop writes already in flight.
-- The tab lifecycle model keeps the full URL and conversation ID while disabled.
-- The event journal stores chat text unencrypted with default permissions and keeps unvalidated extra fields.
-- The owner status script uses a fixed local storage path.
+- Desktop, clipboard and screen capture each need their own explicit opt-in, never reachable remotely.
+- The screenshot output path is not confined to the configured roots.
+- The git module has not been given main's protection against hooks and repository configuration.
+
+- The browser module is covered separately below.
+
+## Opt-in browser tools - 2027-01-02
+
+`--allow-browser` adds seven `mterm_browser_*` tools to a local stdio MCP session. It is off by
+default, refused with `--packs-only`, and not offered to the remote agent. Each session uses a fresh
+headless profile with no user cookies or downloads. Only http and https addresses are accepted.
+Pages and page JavaScript can reach anything this PC can reach, including localhost and the local
+network, and page text is untrusted data. Saving a screenshot needs `--allow-write`, stays inside
+the configured roots and never overwrites. The tools need the optional `playwright` package, which
+is a development dependency only; an installed Chromium, Edge or Chrome is used.

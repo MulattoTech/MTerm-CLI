@@ -1,0 +1,165 @@
+{
+  "change_id": "2027-01-02-unmerged-work",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported. Merges unmerged branches, which keep their own records and authorship, and adds one credential-filter commit found only locally.",
+  "updated_at": "2027-01-02T05:14:23Z",
+  "base_sha": "77978d8a74fe510347f8e8c9cd9c3363a4b53e13",
+  "issues": [],
+  "requirements": [
+    "CLI-044",
+    "CLI-064",
+    "CLI-197",
+    "CLI-200",
+    "CLI-240",
+    "CLI-243",
+    "CLI-259",
+    "CLI-265",
+    "CLI-268",
+    "CLI-273",
+    "CLI-274",
+    "CLI-276",
+    "CLI-285",
+    "CLI-287",
+    "CLI-288",
+    "CLI-293",
+    "CLI-296"
+  ],
+  "files": [
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-25-compact-repo-context.json",
+    "docs/ai/changes/2026-11-25-local-parity.json",
+    "docs/ai/changes/2026-12-11-taskbook-freshness-reasons.json",
+    "docs/ai/changes/2026-12-17-orca-observe-roadmap.json",
+    "docs/ai/changes/2026-12-30-orca-family-topic-gate.json",
+    "docs/ai/changes/2026-12-30-orca-knowledge-preflight.json",
+    "docs/ai/changes/2027-01-02-unmerged-work.json",
+    "docs/engineering-runs/2026-11-24-satelligence-cli-integration.md",
+    "docs/engineering-runs/2026-11-25-compact-repo-context.md",
+    "docs/parity/LOCAL_PARITY_2026-11-25.md",
+    "docs/parity/local-0.3.4.json",
+    "docs/roadmap/review.json",
+    "docs/validation/2026-12-17-orca-mcp-campaign.md",
+    "scripts/package-workspace.mjs",
+    "src/cli.ts",
+    "src/continuity/taskbook.ts",
+    "src/files.ts",
+    "src/intelligence/repomap.ts",
+    "src/mcp.ts",
+    "src/orca-knowledge-preflight.ts",
+    "src/orca-observe.ts",
+    "tests/compact-repo-context.test.mjs",
+    "tests/local-parity-audit.test.mjs",
+    "tests/local-parity-inventory.test.mjs",
+    "tests/orca-knowledge-preflight.test.mjs",
+    "tests/orca-observe.test.mjs",
+    "tests/package-workspace.test.mjs",
+    "tests/taskbook-comparison.test.mjs"
+  ],
+  "decisions": [
+    "The owner asked for all unmerged work worth merging to be merged.",
+    "Archives, access checks and evidence snapshots are left on their branches."
+  ],
+  "tests": [
+    {
+      "command": "node --test --test-name-pattern=credential-shaped tests/package-workspace.test.mjs",
+      "result": "Windows: 1 passed."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record; the build and full suite run in CI."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-044",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-064",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-197",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-259",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-268",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-273",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-274",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-285",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-288",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-293",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    },
+    {
+      "id": "CLI-296",
+      "stage_change": false,
+      "reason": "Bringing earlier work onto main; no acceptance uplift claimed."
+    }
+  ],
+  "limitations": [
+    "The build and full test suite were not run on this PC."
+  ],
+  "next_unverified_action": "Hosted checks and independent review, then merge."
+}

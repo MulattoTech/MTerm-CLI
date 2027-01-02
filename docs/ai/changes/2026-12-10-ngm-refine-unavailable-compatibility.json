@@ -1,0 +1,91 @@
+{
+  "change_id": "2026-12-10-ngm-refine-unavailable-compatibility",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original defensive correction and existing repository fixtures.",
+  "updated_at": "2026-12-10T23:15:24.8185250Z",
+  "base_sha": "157cc22edf29b160b71923155521ecdda0c366ba",
+  "issues": [
+    277,
+    102
+  ],
+  "requirements": [
+    "CLI-212",
+    "CLI-240",
+    "CLI-253"
+  ],
+  "files": [
+    "src/quality/refine-pipeline.ts",
+    "tests/refine-reporting.test.mjs",
+    "tests/quality-pipeline.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-refine-unavailable-compatibility.json"
+  ],
+  "decisions": [
+    "Preserve original refinement selected-check admission and .ts suffix applicability. This interface never grants compiler process execution: report unavailable directly, without calling project/compiler discovery. Replace misleading typecheck-errors-0 with explicit unavailable stage and fixed permission explanation; no out-of-scope config path disclosure.",
+    "Keep nullable clean flags, explicit statuses and existing write refusal. Document serialized result semantics and compatibility limitations. No new permissions, execution paths, host tools, or dependency changes.",
+    "Read-only tracked consumer search found no additional matches in inspected CLI source/bin/scripts/tests and Access TS/JS/JSON/MD files. This is not complete installed or third-party client qualification.",
+    "Fresh disposable registry-only fixture admitted exact locked Acorn/Zod with normal offline npm ci under unchanged allow-remote=none and allow-git=none. Existing original SDK admission blocker retained; do not repeat or bypass denied full installation.",
+    "No independent technical reviewer available. GitHub branch-filtered readbacks showed zero PRs and workflow runs. Do not create a PR or dispatch jobs solely to claim qualification without an established review/CI path."
+  ],
+  "tests": [
+    {
+      "command": "Fresh exact registry-only Acorn+Zod fixture normal npm ci offline",
+      "result": "PASS; original locked entries and installed lock match.",
+      "sha256": "162C1D040916A06E620951BDED4DD03B6DBAA4417EE55BF3885AF1D8AA3814CF"
+    },
+    {
+      "command": "Actual compiled refine reporting baseline with two new regressions",
+      "result": "5/7 pass, 2 intended failures.",
+      "sha256": "34917C26A8501ECBB958C13CF5E01729A372CD0072DD7450CD2576E2A14A0BF1"
+    },
+    {
+      "command": "Actual compiled corrected refine reporting",
+      "result": "7/7 pass.",
+      "sha256": "D6664546CF7532D0E6FE86BF524DAF272EB167F6E8FB71CCE3278232CC492113"
+    },
+    {
+      "command": "Actual compiled FileService, continuity, root-policy, semantic and quality tests",
+      "result": "151/151 pass, including strengthened FileService serialized denial assertions.",
+      "sha256": "DEE0644B1A6BB1EAB62E67C1A03309C8B80A70DEA7BE40CD9EA54E1B2ABCB12C"
+    },
+    {
+      "command": "Capability and evidence regression suite",
+      "result": "90/90 pass; 241/241 focused total.",
+      "sha256": "50F342D951235443C1370594992B2A262917B0BAC56645D0C3B1999EEF53EF02"
+    },
+    {
+      "command": "Qualification receipt with 73 source/test byte pins and exact dependency entries",
+      "result": "PASS; candidate file bytes match fixture; no whole-package claim.",
+      "sha256": "63EEB425960829845B4958B775F21B2A89A04B97C6DFC5A02EA7353621619580"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused actual module tests, not full package CI."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Durable review evidence, no full delivery claim."
+    },
+    {
+      "id": "CLI-253",
+      "stage_change": false,
+      "reason": "Local scoped verification only; full package and hosted CI pending."
+    }
+  ],
+  "limitations": [
+    "Existing case-sensitive .ts applicability unchanged; other extensions report not_applicable. No actual compiler execution or full typecheck qualification.",
+    "Source search and JSON serialization cannot establish all installed/deployed client compatibility. Independent technical review and hosted qualification remain pending.",
+    "Original full SDK install still blocked by existing policy. No full build or deployed parity."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Obtain supported full-package admission, independently reviewed CI and installed client compatibility. Avoid repeated identical qualification probes unless prerequisites change."
+}

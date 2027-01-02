@@ -1,0 +1,58 @@
+{
+  "change_id": "2027-01-01-bench-deepseek-runners",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; original MIT source.",
+  "updated_at": "2027-01-02T03:43:09Z",
+  "base_sha": "5f1998d5dff9ba3115053c3b74f90606415a3433",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/TOOL_ROUTER.md",
+    "docs/ai/changes/2027-01-01-bench-deepseek-runners.json",
+    "docs/roadmap/review.json",
+    "packs/bench/runs/acp-series.mjs",
+    "packs/bench/runs/acp.mjs",
+    "packs/bench/runs/prepare-router.mjs",
+    "packs/bench/runs/router-jobs.json",
+    "packs/bench/runs/stand-in.mjs",
+    "packs/bench/runs/summary.mjs",
+    "tests/bench-runs.test.mjs"
+  ],
+  "decisions": [
+    "The scripts behind the published DeepSeek runs are kept as bench tools. No product source, default or pack changes.",
+    "Harness paths, checkouts and output folders are arguments; no personal path, sign-in, transcript or log is included. Job texts and answer keys concern the public repository M-TechLabs/MJobs.",
+    "The tool router document now says that the finder is not covered by a harness sandbox."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/bench-runs.test.mjs",
+      "result": "Windows, Node 24.21.0: 4 pass; the first run before the scripts existed failed. No paid model."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Bench tooling only; no product behavior change."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Bench tooling only; no product behavior change."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Bench tooling only; no product behavior change."
+    }
+  ],
+  "limitations": [
+    "The rewritten scripts have not run a paid model; the published numbers came from the local forms they replace."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "A paid run with these scripts."
+}

@@ -1,0 +1,74 @@
+{
+  "change_id": "2026-12-10-ngm-f22-taskbook",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation, no external code copied.",
+  "updated_at": "2026-12-10T20:22:23.8142002Z",
+  "base_sha": "4dae106187ad637f04b02e66a2b492e37812fa2f",
+  "issues": [
+    132,
+    138,
+    267
+  ],
+  "requirements": [
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/taskbook.ts",
+    "tests/taskbook.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f22-taskbook.json"
+  ],
+  "decisions": [
+    "Extend existing checkpoint and decision codecs with a compact review-only JSON taskbook; up to 32 task and 32 decision references, 32768 bytes, deterministic ordering.",
+    "Require scoped opaque identifiers, repository/revision, state digest, exact checksum, and caller-admitted source records. Flag revision/state mismatch as stale; reject owner/project/client/workspace/repository mismatch.",
+    "Reconstruct the taskbook from independently supplied metadata to detect rehashed altered summaries; matching digests alone are not authenticity, source completeness, redaction or permission proof.",
+    "No raw notes, conversation history, paths, commands, permission grants, agent dispatch or automatic restoration. Checkpoint codec binds workspace/task/revision only; surrounding tenant and archive checkpoint ID require caller admission.",
+    "No host integration, storage path access, MCP registration or provider calls."
+  ],
+  "tests": [
+    {
+      "command": "Compiled baseline taskbook fixture before new module",
+      "result": "RED: module absent, new capability gap",
+      "sha256": "75BF0C86ADF071432B813A327659C31EEFA14FE1E80263A0E860A35A03B8C0B7"
+    },
+    {
+      "command": "Pinned Node24.21.0 strict focused TypeScript compile and combined compiled JS fixtures",
+      "result": "PASS 69/69 initial, including 12 new taskbook cases",
+      "sha256": "3FA07D78EEED6A65A483050D4FA9369558C65D33BDB13326B132A545A729298C"
+    },
+    {
+      "command": "Expanded source cross-check tests before new export",
+      "result": "RED: named export absent; capability gap",
+      "sha256": "A9903C06B5042CA96322071FC6E189D471012FF20B32EB012C825EE432ACFFE5"
+    },
+    {
+      "command": "Final combined compiled JS fixtures with source reconstruction tests",
+      "result": "PASS 72/72, 15 new cases, no failures or skips",
+      "sha256": "51131ACCB78B1D7B18CD7FCD0039CE7321D69F630EE97CE662C92F9D4FB58866"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Review-only taskbook metadata; no integrated taskbook persistence or complete change record acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Explicit stale observation comparison; no runtime reconciliation or restoration."
+    }
+  ],
+  "limitations": [
+    "No actual source admission, tenant authentication, completeness or authenticity verification. Current pins must be independently observed and provided.",
+    "No file export, MCP exposure or automatic conversation rehydration. JSON is manually transferable metadata only.",
+    "Full package install remains blocked by EALLOWREMOTE, independent review and cross-platform/full package checks pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Implement or qualify scoped metadata evidence/registry components; reconcile remaining issue scopes, manual handoff integration and full package admission."
+}

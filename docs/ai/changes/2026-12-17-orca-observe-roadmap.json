@@ -1,0 +1,91 @@
+{
+  "change_id": "2026-12-17-orca-observe-roadmap",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "updated_at": "2026-12-18T03:46:00.5930167Z",
+  "base_sha": "7784ad5a098f6180cab579e1d10a0d1ecdf4d584",
+  "requirements": [
+    "CLI-064",
+    "CLI-197",
+    "CLI-259",
+    "CLI-265",
+    "CLI-276",
+    "CLI-285",
+    "CLI-287",
+    "CLI-288",
+    "CLI-293"
+  ],
+  "files": [
+    "src/orca-observe.ts",
+    "tests/orca-observe.test.mjs",
+    "docs/validation/2026-12-17-orca-mcp-campaign.md"
+  ],
+  "decisions": [
+    "Review existing candidate only; no runtime registration, permission grant, or maturity change."
+  ],
+  "tests": [
+    {
+      "command": "Node 24.21.0 --test tests/orca-observe.test.mjs",
+      "result": "PASS 2/2 static assertions only"
+    },
+    {
+      "command": "Prior checkpoint typecheck and build:code",
+      "result": "PASS; full build previously stale"
+    },
+    {
+      "command": "Supported roadmap review/render/check and npm run build under Node 24.21.0",
+      "result": "PASS exit 0; parity and capability checks and compilation passed; runtime parity remains unproved"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-064"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-197"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-259"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-265"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-276"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-285"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-287"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-288"
+    },
+    {
+      "stage_change": false,
+      "reason": "Candidate read-only adapter and static assertions only; behavioral, authorization, protocol and release evidence remain unverified.",
+      "id": "CLI-293"
+    }
+  ],
+  "limitations": [
+    "Author review only; no live Orca or MCP qualification."
+  ],
+  "next_unverified_action": "Behavioral and protocol qualification"
+}

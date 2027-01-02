@@ -1,0 +1,74 @@
+{
+  "change_id": "2026-12-10-ngm-f21-checkpoint-format",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported implementation metadata; original MIT code; no upstream code reused.",
+  "updated_at": "2026-12-10",
+  "base_sha": "ae13ea5bbf0a797e20a4ea9b17763306ef66468e",
+  "issues": [
+    130,
+    267
+  ],
+  "requirements": [
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/checkpoint-format.ts",
+    "tests/checkpoint-format.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f21-checkpoint-format.json"
+  ],
+  "decisions": [
+    "Strict versioned metadata-only contract; no execution or restore side effects.",
+    "Bound JSON byte size, validate exact canonical encoding and scope, reject unknown fields and duplicate evidence.",
+    "Require expected digest from independent trusted context; digest does not establish identity, authorization, or actual completion.",
+    "Use source-only focused tests because normal npm ci refused a remote dependency; use existing exact-pinned format and TypeScript tools read-only from an older checkout. No change to npm policy."
+  ],
+  "tests": [
+    {
+      "command": "node --test --test-reporter=tap tests/checkpoint-format.test.mjs (before source exists)",
+      "result": "RED: missing module, not behavioral regression proof",
+      "sha256": "4D72F7D8BF0234F25F300C3F6D81ACF659D2163B34132325F9C64F17FEA77CAD"
+    },
+    {
+      "command": "node --test --test-reporter=tap tests/checkpoint-format.test.mjs",
+      "result": "PASS 6/6 on Windows Node v27.0.0-alpha.0.0.0; no skips or failures",
+      "sha256": "193711CFE23970B4280805758DC04796F2030620926464B117DC97C6E1CBB380"
+    },
+    {
+      "command": "Focused TypeScript 7.0.2 --strict --noUncheckedIndexedAccess --noEmit with @types/node 26.6.4",
+      "result": "PASS exit 0; only the new module"
+    },
+    {
+      "command": "Prettier 3.9.9 on new module and tests",
+      "result": "PASS both unchanged"
+    },
+    {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund",
+      "result": "BLOCKED EALLOWREMOTE on pinned MCP server tarball; normal build/package/full test not qualified"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Metadata-only checkpoint slice; no complete durable storage/record contract."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Non-executing validator; no restoration, lifecycle or cross-session acceptance."
+    }
+  ],
+  "limitations": [
+    "No persistent storage, runtime wiring, MCP interface or actual task restoration.",
+    "Node 24.21.0 hosted parity, full regression, package checks and independent review not yet run.",
+    "Existing workflow and authorization untouched. No final issue closure or whole-feature acceptance."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Resolve dependency admission via supported pinned project environment; run full build and focused packaged tests, obtain independent review, then continue workspace schema and persistent state. Do not merge main."
+}

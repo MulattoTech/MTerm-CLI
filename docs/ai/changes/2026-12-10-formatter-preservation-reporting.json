@@ -1,0 +1,60 @@
+{
+  "change_id": "2026-12-10-formatter-preservation-reporting",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT reporting correction and deterministic local tests.",
+  "updated_at": "2026-12-11T03:10:16.2165597Z",
+  "base_sha": "5487ef058da511622742a774b1c5aecf19c094c6",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/files.ts",
+    "src/quality/refine-pipeline.ts",
+    "tests/formatter-preservation-reporting.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-formatter-preservation-reporting.json"
+  ],
+  "decisions": [
+    "FileService.formatFile reports formatted=false when the existing built-in formatter deliberately preserves content. Actual normalization (even if already normalized) and preview/write behavior remain unchanged.",
+    "RefineEngine records pass-3:format-preserved instead of claiming formatting occurred. No change to the formatter engine, supported languages, content transformations, selected-check admission, permissions or file-write guard.",
+    "Use the already approved exact Acorn/Zod registry-only test subset for focused compile and local tests. No dependency policy override. Normal hosted CI remains the full qualification route."
+  ],
+  "tests": [
+    {
+      "command": "Exact registry-only fixture offline npm ci under unchanged policy",
+      "result": "PASS; 2 original locked packages installed",
+      "sha256": "99106706126C7EA0BFE3042674FE637E1A2073D86D778667E64C489BD55BFBE3"
+    },
+    {
+      "command": "New formatter preservation tests against original compiled source",
+      "result": "RED 1/3; two expected reporting assertions failed; normalization control passed.",
+      "sha256": "005A25F0AE755A7564B0EC0708774B539382F339FD0C533E3C9485B784492A01"
+    },
+    {
+      "command": "Actual compiled FileService and refinement affected regression tests",
+      "result": "PASS 17/17; no failures, skips, cancellations or TODOs.",
+      "sha256": "DB913DBF688667C50083789EDB68A59091BC0FFEF3224B665722A4A573A090F6"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Correct local formatter reporting and verify affected regression cases; no broader quality or runtime acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "A reporting-only compatibility change; existing normalization, preservation and authorization behavior unchanged. Does not provide external formatter execution, whole-product acceptance, production rollout, or installed-client qualification.",
+    "Local focused compile is not the full package gate. New PR requires normal hosted checks. No independent reviewer obtained for this new scoped correction."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only; prior PR284 qualification is separate."
+  },
+  "next_unverified_action": "Verify exact-head normal CI and merge only passing source under owner authorization."
+}

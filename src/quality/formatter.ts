@@ -13,6 +13,17 @@ export interface FormatResult {
   engine: string;
 }
 
+/** Existing textual-normalization eligibility only; callers must also validate syntax. */
+export function supportsBuiltinNormalization(content: string, language: string): boolean {
+  // Preserve constructs and line separators outside the current normalizer contract.
+  return (
+    ['javascript', 'typescript', 'json'].includes(language) &&
+    !content.includes('`') &&
+    !/\\\r?\n/.test(content) &&
+    !/\r(?!\n)|[\u2028\u2029]/.test(content)
+  );
+}
+
 export class CodeFormatter {
   /**
    * Attempts to discover project formatting configuration in directory hierarchy.
@@ -63,9 +74,7 @@ export class CodeFormatter {
     // Python/YAML multiline values and Markdown hard breaks. Preserve those
     // inputs until a language-aware formatter is available.
     if (
-      !['javascript', 'typescript', 'json'].includes(language) ||
-      content.includes('`') ||
-      /\\\r?\n/.test(content) ||
+      !supportsBuiltinNormalization(content, language) ||
       !SyntaxValidator.validate(content, filePath).valid
     ) {
       return { formattedText: content, engine: 'builtin-preserve' };
@@ -75,7 +84,9 @@ export class CodeFormatter {
     // 1. Consistent line endings matching source
     // 2. Trailing newline at EOF
     // 3. Trim trailing whitespace from each line
-    const crlf = (content.match(/\r\n/g) || []).length > (content.match(/[^\r]\n/g) || []).length;
+    const crlfCount = (content.match(/\r\n/g) || []).length;
+    const lfCount = (content.match(/\n/g) || []).length - crlfCount;
+    const crlf = crlfCount > lfCount;
     const eol = crlf ? '\r\n' : '\n';
     const lines = content.split(/\r?\n/);
     const cleaned = lines.map((l) => l.trimEnd()).join(eol);

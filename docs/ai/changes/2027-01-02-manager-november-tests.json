@@ -1,0 +1,44 @@
+{
+  "change_id": "2027-01-02-manager-november-tests",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported. Three commits from local MTechLabs-Access checkouts keep their authorship; the liveness test was uncommitted there. Their original authoring provider is unknown.",
+  "updated_at": "2027-01-02T03:53:02Z",
+  "base_sha": "8f2797b9fd9673c6c6ac29b3ec6de21a4f436fc3",
+  "issues": [],
+  "requirements": [
+    "CLI-004",
+    "CLI-234"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-manager-november-tests.json",
+    "manager/"
+  ],
+  "decisions": [
+    "The owner asked for unpublished November work on the gateway to be saved here and prepared for merge.",
+    "The source-binding test now allows the one path line that changed in the move; everything else stays pinned."
+  ],
+  "tests": [
+    {
+      "command": "npm test in manager/",
+      "result": "Windows: 520 passed, 2 skipped."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-004",
+      "stage_change": false,
+      "reason": "Tests and timing traces only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-234",
+      "stage_change": false,
+      "reason": "Tests and timing traces only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The PDF timing traces add observation to the qualification script; they fix nothing.",
+    "Other November work on MTechLabs-Access branches is not included."
+  ],
+  "next_unverified_action": "Independent review, hosted checks, then merge."
+}

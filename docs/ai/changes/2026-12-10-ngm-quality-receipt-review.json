@@ -1,0 +1,107 @@
+{
+  "change_id": "2026-12-10-ngm-quality-receipt-review",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation; no external code reused.",
+  "updated_at": "2026-12-10T21:43:44.1031225Z",
+  "base_sha": "af04cae70d64876a0511e33cb2252cb1f8ce426f",
+  "issues": [
+    275,
+    277,
+    102,
+    106,
+    270
+  ],
+  "requirements": [
+    "CLI-222",
+    "CLI-240",
+    "CLI-245",
+    "CLI-253"
+  ],
+  "files": [
+    "scripts/quality-receipt.mjs",
+    "tests/quality-receipt.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-quality-receipt-review.json"
+  ],
+  "decisions": [
+    "Development-only, bounded consistency validator for explicitly admitted flat Node TAP v13 evidence. Verify exact byte digest, source/suite/environment identifiers, numbered result rows, summary totals and exit observation. No raw test names or diagnostics in the derived report.",
+    "Non-green, malformed, incomplete or conflicting evidence cannot be credited as passing. Even all_passed_observed requires manual review and accepted=false. Not a general TAP parser or authenticity attestation.",
+    "Keep repository-map cache disabled; no live refine engine changes, automatic test execution, task dispatch, tool access, provider calls or authorization changes.",
+    "Record actual baseline outcomes: initial red missing module; additional line-ending test passed immediately on existing validator, so no reproduced defect or source correction claimed."
+  ],
+  "tests": [
+    {
+      "command": "Initial focused baseline",
+      "result": "RED missing module; capability gap",
+      "sha256": "48539765741C4CEE2EC331A5497AD09029AEDE93CAB786AB314D3162C68B955A"
+    },
+    {
+      "command": "Initial quality receipt suite",
+      "result": "PASS 12/12",
+      "sha256": "209AFDF05FC7C7EC20708DEE5D274A5A67250BF57E3802B4187945D75280F547"
+    },
+    {
+      "command": "Additional strict-line-ending fixture",
+      "result": "PASS 13/13 against unchanged validator; filename says red but actual baseline passed",
+      "sha256": "1BE3BDA8B95CC668CBECC349D11E625B253B8DAA80EBFD473BFC054A2BE8E738"
+    },
+    {
+      "command": "Focused strict TypeScript compilation and compiled continuity fixtures, verified Windows Node24.21.0",
+      "result": "PASS 118/118",
+      "sha256": "6FC3AADF7BC7387AFBB7DD5A5ADC83934836FCED2A13C5A2DDCEDF5A921C3A8D"
+    },
+    {
+      "command": "Existing root-policy suite",
+      "result": "PASS 13/13",
+      "sha256": "E39B2B1FC7A431BCFDDEB26AFF94ADFCB375125D68FC67E6F5268BFF10FAB0C1"
+    },
+    {
+      "command": "Capability evidence and quality-receipt suite",
+      "result": "PASS 65/65; 52 earlier cases + 13 new cases",
+      "sha256": "4BE37F4DE4F460C9EAB700A352EA3384F10EE1438C87DADDE8F5D8FAA3B2783A"
+    },
+    {
+      "command": "Review retained V27 test receipts using exact historical pins",
+      "result": "183/183 internally consistent passing observations, not independent acceptance",
+      "sha256": "52749401FE3E35C9A31BB47C962404177D4613408832E63BE4AF6DA5BB07D97E"
+    },
+    {
+      "command": "Review V31 candidate test receipts",
+      "result": "196/196 internally consistent passing observations, not independent acceptance",
+      "sha256": "068B1EC387B3D3F4D7D0065AC83CB6D26C8C481B4791EEA6A8E4DD53D481D4C6"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-222",
+      "stage_change": false,
+      "reason": "Test evidence consistency only; no whole-requirement credit."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Development receipt review, not runtime integration."
+    },
+    {
+      "id": "CLI-245",
+      "stage_change": false,
+      "reason": "Candidate evidence only, no final integration PR."
+    },
+    {
+      "id": "CLI-253",
+      "stage_change": false,
+      "reason": "Focused test receipts, not complete final release evidence."
+    }
+  ],
+  "limitations": [
+    "Explicitly limited flat Node TAP v13 format, no suite nesting or generic TAP compatibility; trusted caller supplies exact source, expected suite selection and observed exit. Hashes and internal consistency do not establish authenticity or independent reviewer approval.",
+    "No live AI result schema integration or project-aware test selection, no fix to existing refine report omission defaults, no cache reactivation.",
+    "Full dependency install EALLOWREMOTE; npm allow-remote=none reconfirmed. Independent, host, full installed package, cross-platform and deployed parity checks remain outstanding."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Continue eligible defensive issue reconciliation and verify existing scope, host and package qualification through supported paths; no auto-dispatch or privilege expansion."
+}

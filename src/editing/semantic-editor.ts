@@ -237,28 +237,68 @@ export function applyHunks(originalText: string, hunks: DiffHunk[]): PatchResult
   };
 }
 
-/**
- * Computes a simple unified diff between two text versions for preview.
- */
+export interface DiffPreviewReport {
+  diffPreview: string;
+  diffPreviewStatus: 'available' | 'omitted_limit' | 'line_endings_only';
+}
+
+/** Existing text-only preview interface. */
 export function createDiffPreview(filePath: string, oldText: string, newText: string): string {
-  const lineEnding = detectLineEnding(oldText);
+  return createDiffPreviewReport(filePath, oldText, newText).diffPreview;
+}
+
+/**
+ * Computes a bounded display preview and its explicit status.
+ * This is display text, not a reusable patch.
+ */
+export function createDiffPreviewReport(
+  filePath: string,
+  oldText: string,
+  newText: string,
+): DiffPreviewReport {
+  const maxPreviewBytes = 64 * 1024;
+  const omitted: DiffPreviewReport = {
+    diffPreview: 'Diff preview omitted: exceeds the 65536-byte UTF-8 preview limit.',
+    diffPreviewStatus: 'omitted_limit',
+  };
   const oldLines = oldText.split(/\r?\n/);
   const newLines = newText.split(/\r?\n/);
+  if (
+    oldText !== newText &&
+    oldLines.length === newLines.length &&
+    oldLines.every((line, index) => line === newLines[index])
+  ) {
+    return {
+      diffPreview: 'Diff preview omitted: only LF/CRLF line endings changed.',
+      diffPreviewStatus: 'line_endings_only',
+    };
+  }
   const header = `--- a/${filePath}\n+++ b/${filePath}\n@@ -1,${oldLines.length} +1,${newLines.length} @@\n`;
 
+  let previewBytes = Buffer.byteLength(header, 'utf8');
+  if (previewBytes > maxPreviewBytes) return omitted;
+
   const diffLines: string[] = [];
+  const append = (prefix: string, line: string): boolean => {
+    const separatorBytes = diffLines.length === 0 ? 0 : 1;
+    const nextBytes = previewBytes + separatorBytes + 1 + Buffer.byteLength(line, 'utf8');
+    if (nextBytes > maxPreviewBytes) return false;
+    diffLines.push(prefix + line);
+    previewBytes = nextBytes;
+    return true;
+  };
   const maxLines = Math.max(oldLines.length, newLines.length);
 
   for (let i = 0; i < maxLines; i++) {
     const o = oldLines[i];
     const n = newLines[i];
     if (o === n) {
-      if (o !== undefined) diffLines.push(` ${o}`);
+      if (o !== undefined && !append(' ', o)) return omitted;
     } else {
-      if (o !== undefined) diffLines.push(`-${o}`);
-      if (n !== undefined) diffLines.push(`+${n}`);
+      if (o !== undefined && !append('-', o)) return omitted;
+      if (n !== undefined && !append('+', n)) return omitted;
     }
   }
 
-  return header + diffLines.join('\n');
+  return { diffPreview: header + diffLines.join('\n'), diffPreviewStatus: 'available' };
 }

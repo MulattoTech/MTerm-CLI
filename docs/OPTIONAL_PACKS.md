@@ -22,6 +22,8 @@ Both the registry and every manifest/payload must be inside the MCP host's expli
 
 Normal help, status, and default MCP startup do not load a registry or start a pack. Bad or unavailable packs produce bounded diagnostics in `mterm_capabilities.optionalPacks`; native tools remain usable. Discovery is a startup snapshot. Registration and pins are checked again before each call, so unregistration or replacement denies subsequent calls through an already advertised tool. Restart the host to refresh discovery. Unregistration does not interrupt a call already running; use request cancellation or close the host for owned-process cleanup.
 
+`mcp --stdio --packs-only` with the same pack flags lists only the allowed packs' tools, without the native ones, and answers in plain text. `mterm-cli packs call --registry ABS_REGISTRY_FILE --allow-exec PACK_ID TOOL key=value` runs one tool from a shell with the same pins. [Tool packs for coding agents](ORCA_TOOL_PACKS.md) uses both. [`--router`](TOOL_ROUTER.md) adds one tool that finds and runs the tools left out of that list.
+
 Managed `setup codex` currently refuses pack flags because its configuration format does not preserve them. Direct stdio configuration can pass the explicit arguments. No real Codex or ChatGPT consent/setup acceptance is claimed by the synthetic SDK fixtures.
 
 ## Manifest contract

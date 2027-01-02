@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-12-10-formatter-line-endings",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT normalization correctness fix and deterministic fixtures.",
+  "updated_at": "2026-12-11T03:35:30.1896339Z",
+  "base_sha": "6d582ea6ed7aef8c2e54c72a72cd2684aea446f6",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/quality/formatter.ts",
+    "tests/formatter-line-endings.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-formatter-line-endings.json"
+  ],
+  "decisions": [
+    "Count every LF and subtract the CRLF count to determine standalone LF count. This avoids overlapping-character regex undercounting of consecutive or initial newlines.",
+    "Retain the existing predominant-LF/CRLF normalization contract and LF preference for ties. No change to supported languages, syntax validation, preservation conditions, write admission or process execution.",
+    "Use the exact locked Acorn/Zod registry-only fixture under unchanged local package-admission policy. Existing hosted workflow provides full package verification."
+  ],
+  "tests": [
+    {
+      "command": "Exact registry-only fixture offline npm ci under unchanged policy",
+      "result": "PASS, two original locked packages",
+      "sha256": "162C1D040916A06E620951BDED4DD03B6DBAA4417EE55BF3885AF1D8AA3814CF"
+    },
+    {
+      "command": "New formatter line-ending fixtures against original compiled source",
+      "result": "RED 1/3; LF majority and equal-count cases failed, normalization control passed",
+      "sha256": "71093B850962222C4E0FD7EC0B87A19EF2878AF8087AD21E28152721FA6971EE"
+    },
+    {
+      "command": "Corrected compiled formatter/FileService/refinement affected regressions",
+      "result": "PASS 20/20; no failures, skips or cancellations",
+      "sha256": "ACE1E1DDDF581A7EE1E16DCA75706138A4746C1ED3133F16C5F9CCFC17EFD6C7"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused deterministic normalization regression, not full capability or release acceptance."
+    }
+  ],
+  "limitations": [
+    "The built-in formatter is still not a language-aware external formatter. Existing unsupported inputs are preserved. Only LF/CRLF selection changed.",
+    "Local subset compile and affected tests are not full package qualification; existing hosted CI required. Author review only, no new independent review or production rollout."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Obtain exact-head normal hosted results and merge passing source under owner authorization."
+}

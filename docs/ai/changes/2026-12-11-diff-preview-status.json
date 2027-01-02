@@ -1,0 +1,62 @@
+{
+  "change_id": "2026-12-11-diff-preview-status",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT display-report correction and synthetic tests.",
+  "updated_at": "2026-12-11T17:52:38.5597436Z",
+  "base_sha": "8fb8a67605bc9d37c253304a611ae9710bec3fde",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/editing/semantic-editor.ts",
+    "src/files.ts",
+    "src/quality/refine-pipeline.ts",
+    "tests/diff-preview-status.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-diff-preview-status.json"
+  ],
+  "decisions": [
+    "Add diffPreviewStatus alongside existing display text: available, omitted_limit, or line_endings_only. Recognize LF/CRLF-only changes using equal logical line arrays and differing input text. Retain the text-only helper and existing ordinary and size-omission text.",
+    "Propagate preview status to existing dry-run and refinement reports only when a preview is generated. Preserve the 65536-byte limit, existing parsing, patch application, file permissions and selected-check admission.",
+    "Synthetic tests and exact locked registry-only fixture dependencies; unchanged admission policy."
+  ],
+  "tests": [
+    {
+      "command": "Offline exact locked Acorn/Zod subset install",
+      "result": "PASS under unchanged package admission",
+      "sha256": "61340C5C9A6F9A4F89EE6D48CB351E88E8EF0F2B143B261F9AAC7D16672005D4"
+    },
+    {
+      "command": "Six preview-status tests against original compiled source",
+      "result": "RED 1/6, five expected assertions failed",
+      "sha256": "F8191705DF77B4FBF4C6A24B52B9AE225A66AB3B8521285091843605A8B5B5EF"
+    },
+    {
+      "command": "Corrected compiled preview, dry-run and refinement affected tests",
+      "result": "PASS 37/37, six new tests included; no failures or skips",
+      "sha256": "D9C25A6000F21191A9310DAC6C634E123AED237E08034CDE9CEAA5F14EFC0689"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused display-report correctness, not full release or feature acceptance."
+    }
+  ],
+  "limitations": [
+    "Additive report field; external consumer compatibility not independently reviewed. Detection is limited to LF/CRLF-only differences with equal logical lines, not arbitrary encoding or other line separator changes. Ordinary previews retain their existing display-only representation.",
+    "64 KiB bounds the preview string only, not entire serialized response, input memory or processing time. No change to authorization, dependency policy, production or model costs.",
+    "Author review only; normal hosted exact-head checks required."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify ordinary exact-head hosted checks before owner-authorized merge."
+}

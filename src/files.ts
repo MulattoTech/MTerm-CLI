@@ -12,14 +12,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { RootPolicy, ignored, privateName } from './policy.js';
 import { fail, cancelled, safeError, ToolError } from './errors.js';
-import { parseUnifiedDiff, applyHunks, createDiffPreview } from './editing/semantic-editor.js';
+import { parseUnifiedDiff, applyHunks, createDiffPreviewReport } from './editing/semantic-editor.js';
 import { SyntaxValidator } from './editing/syntax-validator.js';
 import { CodeFormatter } from './quality/formatter.js';
 import { CodeLinter } from './quality/linter.js';
 import { TypeChecker } from './quality/typecheck.js';
 import { RefineEngine } from './quality/refine-pipeline.js';
 import { ShadowJournal } from './journaling/shadow-journal.js';
-import { RepoMapGenerator } from './intelligence/repomap.js';
+import { RepoMapGenerator, compactRepoMap } from './intelligence/repomap.js';
 import { LspManager } from './lsp/manager.js';
 import type { SourceReaderOptions } from './intelligence/source-reader.js';
 import { ModelRouter } from './ai/router.js';
@@ -76,6 +76,9 @@ export const fileSchemas = {
     path: pathname.default('.'),
     maxLines: z.number().int().min(10).max(500).default(120),
     maxFiles: z.number().int().min(1).max(200).default(50),
+    compact: z
+      .strictObject({ maxOutputBytes: z.number().int().min(1024).max(32768).default(8192) })
+      .optional(),
   }),
   lspDefinition: z.strictObject({
     path: pathname,
@@ -707,7 +710,7 @@ export class FileService {
       fail('PATCH_CONFLICT', patchResult.error ?? 'Failed to apply diff hunks to current file content.');
     }
 
-    let syntaxValid = true;
+    let syntaxValid: boolean | null = null;
     if (a.validateSyntax) {
       const syntaxResult = SyntaxValidator.validate(patchResult.patchedText, a.path);
       syntaxValid = syntaxResult.valid;
@@ -726,7 +729,8 @@ export class FileService {
         hunksApplied: patchResult.hunksApplied,
         hunksTotal: patchResult.hunksTotal,
         syntaxValid,
-        diffPreview: createDiffPreview(a.path, current.text, patchResult.patchedText),
+        syntaxStatus: a.validateSyntax ? ('passed' as const) : ('not_requested' as const),
+        ...createDiffPreviewReport(current.path, current.text, patchResult.patchedText),
       };
     }
 
@@ -741,6 +745,7 @@ export class FileService {
       hunksApplied: patchResult.hunksApplied,
       hunksTotal: patchResult.hunksTotal,
       syntaxValid,
+      syntaxStatus: a.validateSyntax ? ('passed' as const) : ('not_requested' as const),
       bytes: writeResult.bytes,
       version: writeResult.version,
     };
@@ -779,7 +784,7 @@ export class FileService {
     }
     return {
       path: current.path,
-      formatted: true,
+      formatted: engine !== 'builtin-preserve',
       changed,
       originalBytes: current.bytes,
       formattedBytes: Buffer.byteLength(formattedText, 'utf8'),
@@ -792,7 +797,7 @@ export class FileService {
     const current = await this.read({ path: a.path }, signal);
     cancelled(signal);
     const full = await this.policy.resolve(a.path);
-    return CodeLinter.lintFile(full, current.text, { root: this.policy.root });
+    return CodeLinter.lintFile(full, current.text, { root: this.policy.root, displayPath: current.path });
   }
   async typeCheck(input: unknown, signal?: AbortSignal) {
     const a = fileSchemas.typeCheck.parse(input);
@@ -822,6 +827,7 @@ export class FileService {
     }
     const report = await RefineEngine.run({
       path: full,
+      displayPath: current.path,
       originalText: current.text,
       proposedPatch: a.patch,
       autoFormat: a.autoFormat,
@@ -878,7 +884,9 @@ export class FileService {
     cancelled(signal);
     const result = await RepoMapGenerator.generate(root, a, this.sourceReaderOptions(signal));
     cancelled(signal);
-    return result;
+    const response = a.compact ? compactRepoMap(result, a.maxLines, a.compact.maxOutputBytes) : result;
+    cancelled(signal);
+    return response;
   }
   async lspDefinition(input: unknown, signal?: AbortSignal) {
     cancelled(signal);

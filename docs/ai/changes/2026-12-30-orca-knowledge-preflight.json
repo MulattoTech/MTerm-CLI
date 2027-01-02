@@ -1,0 +1,58 @@
+{
+  "change_id": "2026-12-30-orca-knowledge-preflight",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Original MIT local CLI command and synthetic fixture tests; author review only.",
+  "updated_at": "2026-12-30",
+  "base_sha": "a5d32486dc1cb18cb077aa42622599332b2ff3cc",
+  "issues": [],
+  "requirements": [
+    "CLI-044",
+    "CLI-200"
+  ],
+  "files": [
+    "src/cli.ts",
+    "src/orca-knowledge-preflight.ts",
+    "tests/orca-knowledge-preflight.test.mjs",
+    "docs/ai/changes/2026-12-30-orca-knowledge-preflight.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Explicit knowledge preflight subcommand takes owner-selected absolute root, pinned manifest hash, exact version and known topic. No automatic launch, network, model calls, live settings or active session changes.",
+    "Return bounded procedure JSON matching the existing public knowledge provider. Invalid version/topic, content drift or oversized output fails closed."
+  ],
+  "tests": [
+    {
+      "command": "Node 24.21.0 TypeScript compile; scoped CLI and preflight tests",
+      "result": "PASS 11/11, including synthetic negative cases"
+    },
+    {
+      "command": "Native CLI vs public Python preflight, actual pinned corpus",
+      "result": "PASS exact output equality for 9/9 topics"
+    },
+    {
+      "command": "Parity, capability and asset checks",
+      "result": "Checks exited 0; existing parity gap status unchanged"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-044",
+      "stage_change": false,
+      "reason": "Additional opt-in CLI path, no whole requirement acceptance."
+    },
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "Bounded failure diagnostics scoped to added command; no broader acceptance."
+    }
+  ],
+  "limitations": [
+    "No live service rollout, no hosted CI result, no independent review. Native command produces a packet only; automatic Orca dispatch wiring remains a separate deployment decision.",
+    "Dependencies reused as copied from existing local checkout with identical lockfile after offline npm denied remote package fetch; no dependency-policy change."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED"
+  },
+  "next_unverified_action": "Hosted checks and explicit owner-controlled deployment qualification before merging."
+}

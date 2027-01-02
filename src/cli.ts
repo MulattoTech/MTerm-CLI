@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-pack-router; router options for the packs-only MCP host.
+// Modified: 2026-12-31-orca-tool-packs; packs-only MCP host option.
 // Modified: 2026-11-09-managed-process-budgets; preserve selected budgets through managed setup.
 // Modified: 2026-11-08-aug012-resource-budgets; explicit immutable startup budgets and no silent registration downgrade.
 // Modified: 2026-11-07-aug001-pack-boundary; explicit local pack registration and execution grants.
@@ -12,13 +14,17 @@ export const VERSION = '0.0.1-preview.1';
 export function parseHost(args: string[]) {
   const roots: string[] = [],
     allowedShells: string[] = [],
-    allowPacks: string[] = [];
+    allowPacks: string[] = [],
+    showPacks: string[] = [];
   let stdio = false,
     allowWrite = false,
     allowExec = false,
     allowIsolatedExec = false,
     compatDesktopCommander = false,
-    allowConfigWrite = false;
+    allowConfigWrite = false,
+    packsOnly = false,
+    router = false;
+  let upstream: string | undefined;
   let compatConfig: string | undefined;
   let packRegistry: string | undefined;
   let processBudget: ProcessBudget | undefined;
@@ -33,6 +39,8 @@ export function parseHost(args: string[]) {
       option === '--allow-shell' ||
       option === '--pack-registry' ||
       option === '--allow-pack' ||
+      option === '--show-pack' ||
+      option === '--upstream' ||
       option === '--process-budget' ||
       option === '--fleet-dir' ||
       option === '--client-label' ||
@@ -60,6 +68,12 @@ export function parseHost(args: string[]) {
         if (value.length > 24 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) || allowPacks.includes(value))
           fail('USAGE', '--allow-pack requires a distinct supported pack ID.');
         allowPacks.push(value);
+      } else if (option === '--show-pack') {
+        if (showPacks.includes(value)) fail('USAGE', '--show-pack requires a distinct pack ID.');
+        showPacks.push(value);
+      } else if (option === '--upstream') {
+        if (upstream || !path.isAbsolute(value)) fail('USAGE', '--upstream requires one absolute file path.');
+        upstream = path.resolve(value);
       } else if (option === '--isolation-policy') {
         if (isolationPolicy || Buffer.byteLength(value) > 2048)
           fail('USAGE', '--isolation-policy requires one JSON object of at most 2048 UTF-8 bytes.');
@@ -87,6 +101,8 @@ export function parseHost(args: string[]) {
     else if (option === '--allow-isolated-exec') allowIsolatedExec = true;
     else if (option === '--compat-desktop-commander') compatDesktopCommander = true;
     else if (option === '--allow-config-write') allowConfigWrite = true;
+    else if (option === '--packs-only') packsOnly = true;
+    else if (option === '--router') router = true;
     else fail('USAGE', 'Unsupported MCP option.');
   }
   if (roots.length < 1 || roots.length > 16)
@@ -97,6 +113,15 @@ export function parseHost(args: string[]) {
   if (allowedShells.length > 16) fail('USAGE', 'At most sixteen owner-selected shells are supported.');
   if (allowPacks.length > 16 || (allowPacks.length && !packRegistry))
     fail('USAGE', 'At most sixteen --allow-pack grants require an explicit --pack-registry.');
+  if (packsOnly && (!allowPacks.length || !allowExec))
+    fail('USAGE', '--packs-only requires --pack-registry, --allow-exec and at least one --allow-pack.');
+  if (packsOnly && (compatDesktopCommander || allowWrite || allowIsolatedExec))
+    fail('USAGE', '--packs-only advertises pack tools alone; drop the other tool options.');
+  if (router && !packsOnly) fail('USAGE', '--router works with --packs-only.');
+  if (!router && (upstream || showPacks.length))
+    fail('USAGE', '--upstream and --show-pack require --router.');
+  if (showPacks.some((id) => !allowPacks.includes(id)))
+    fail('USAGE', '--show-pack takes packs that --allow-pack also names.');
   if (allowIsolatedExec && !isolationPolicy)
     fail('USAGE', '--allow-isolated-exec requires an explicit --isolation-policy.');
   if (clientLabel && !fleetDir) fail('USAGE', '--client-label requires --fleet-dir.');
@@ -113,6 +138,10 @@ export function parseHost(args: string[]) {
     allowedShells,
     packRegistry,
     allowPacks,
+    packsOnly,
+    router,
+    showPacks,
+    upstream,
     processBudget,
     fleetDir,
     clientLabel,
@@ -120,7 +149,7 @@ export function parseHost(args: string[]) {
 }
 
 function help() {
-  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli mcp --stdio --root PATH --fleet-dir ABS_PATH [--client-label LABEL]\n  mterm-cli fleet dashboard --state-dir ABS_PATH [--port 18735]\n  mterm-cli fleet status --state-dir ABS_PATH --json\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack).\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
+  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli mcp --stdio --root PATH --fleet-dir ABS_PATH [--client-label LABEL]\n  mterm-cli fleet dashboard --state-dir ABS_PATH [--port 18735]\n  mterm-cli fleet status --state-dir ABS_PATH --json\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli knowledge preflight --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC\n  mterm-cli knowledge gate --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC --family FAMILY --enabled on --session new --fast off --mode canary\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack) [--packs-only [--router [--show-pack ID] [--upstream ABS_FILE]]].\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
 }
 async function doctor(args: string[]) {
   const { settings } = await import('./config.js');
@@ -239,6 +268,8 @@ export async function main(args: string[]): Promise<number> {
       process.once('SIGTERM', () => dashboard.server.close(() => resolve(0)));
     });
   }
+  if (args[0] === 'knowledge')
+    return (await import('./orca-knowledge-preflight.js')).knowledgeMain(args.slice(1));
   if (args[0] === 'remote') return (await import('./remote/cli.js')).remoteMain(args.slice(1));
   if (args[0] === 'packs') return (await import('./tool-packs.js')).packsMain(args.slice(1));
   if (args[0] === 'provenance') return (await import('./provenance.js')).provenanceMain(args.slice(1));

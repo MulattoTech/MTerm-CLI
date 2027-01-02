@@ -2,6 +2,7 @@
 // Screen and input control for windows the owner names: a model looks at a picture and sends mouse and keys.
 // Windows only. One PowerShell helper stays running, so actions are not slowed by a new process each time.
 // Shared by the CLI and the gateway (packs/sync-gateway.mjs copies it), so it uses Node alone.
+import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { centre, readBoard } from './tactics.mjs';
 
@@ -515,7 +516,8 @@ export function createComputer({ windows, host = startHost, platform = process.p
     !BLOCKED.test(w.process) && windows.some((p) => p === '*' || w.title.toLowerCase().includes(p.toLowerCase()));
   let running;
   let queue = Promise.resolve();
-  const pictured = new Map(); // The size of the last picture of each window.
+  const pictured = new Map(); // The last picture of each window.
+  const named = new Map(); // Recent pictures by name, each tied to its window.
 
   let closing = false;
   const ask = (request) => {
@@ -553,10 +555,14 @@ export function createComputer({ windows, host = startHost, platform = process.p
     return found.slice(0, 400);
   };
   const picture = (id, maxWidth, { image, client, ...rest }) => {
-    if (image) pictured.set(id, { ...client, maxWidth });
+    if (!image) return rest;
     // Named on each picture, so one chat's positions are never checked against another chat's picture.
-    const name = image && client ? { picture: `${client.w}x${client.h}@${maxWidth}` } : {};
-    return { ...rest, ...name, ...(image ? { image, mimeType: 'image/jpeg' } : {}) };
+    const name = randomUUID().slice(0, 12);
+    const taken = { ...client, maxWidth };
+    pictured.set(id, taken);
+    named.set(name, { id, taken });
+    if (named.size > 200) named.delete(named.keys().next().value);
+    return { ...rest, picture: name, image, mimeType: 'image/jpeg' };
   };
   return {
     /** No window: the windows that may be controlled. A window: a picture of it. */
@@ -571,16 +577,16 @@ export function createComputer({ windows, host = startHost, platform = process.p
     },
     /** Positions are pixels of the picture look returned with the same maxWidth. */
     async act({ window, actions, maxWidth, look = true, board, picture: from } = {}) {
-      const named = from === undefined ? undefined : /^(\d{1,5})x(\d{1,5})@(\d{3,4})$/.exec(String(from));
-      if (named === null) refuse('INVALID_ARGUMENT', 'picture is the name a look or act returned.');
-      const seen = named && { w: Number(named[1]), h: Number(named[2]), maxWidth: Number(named[3]) };
       const steps = planActions(actions, board);
       const drawn = labels(board);
       const w = await target(window);
       const size = width(maxWidth);
+      const given = from === undefined ? undefined : named.get(String(from));
+      if (from !== undefined && given?.id !== w.id)
+        refuse('CHANGED', 'That picture is not a recent one of this window; look again.');
       const result = await ask({
         op: 'act', id: w.id, pid: w.pid, titles: windows, steps, look: look !== false, maxWidth: size,
-        seen: seen ?? pictured.get(w.id), labels: drawn,
+        seen: given?.taken ?? pictured.get(w.id), labels: drawn,
       });
       return picture(w.id, size, { window: w.title, ...result });
     },

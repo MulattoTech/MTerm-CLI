@@ -96,14 +96,17 @@ test('a picture of another size is reported to the helper, which refuses', async
   assert.deepEqual(calls.at(-1).seen, { w: 40, h: 40, maxWidth: 1280 });
 });
 
-test('positions are checked against the picture the caller names', async () => {
+test('positions are checked against the picture the caller names, of that window only', async () => {
   const calls = [];
   const computer = fake(['*'], calls);
-  const seen = await computer.look({ window: 'My Game' });
-  assert.equal(seen.picture, '40x40@1280');
-  await computer.act({ window: 'My Game', picture: '30x30@640', actions: [{ type: 'wait', ms: 10 }] });
-  assert.deepEqual(calls.at(-1).seen, { w: 30, h: 30, maxWidth: 640 });
-  await assert.rejects(computer.act({ window: 'My Game', picture: 'x', actions: [] }), {
-    code: 'INVALID_ARGUMENT',
-  });
+  const first = await computer.look({ window: 'My Game', maxWidth: 640 });
+  await computer.look({ window: 'My Game' });
+  const wait = [{ type: 'wait', ms: 10 }];
+  await computer.act({ window: 'My Game', picture: first.picture, actions: wait });
+  assert.deepEqual(calls.at(-1).seen, { w: 40, h: 40, maxWidth: 640 });
+  for (const [window, picture] of [
+    ['Bank', first.picture],
+    ['My Game', 'unknown'],
+  ])
+    await assert.rejects(computer.act({ window, picture, actions: wait }), { code: 'CHANGED' });
 });

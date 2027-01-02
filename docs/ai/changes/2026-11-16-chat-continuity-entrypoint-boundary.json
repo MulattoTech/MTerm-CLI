@@ -1,0 +1,43 @@
+{
+  "change_id": "2026-11-16-chat-continuity-entrypoint-boundary",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "bef2403eaac81042c151e74c2bd43506687a82a9",
+  "issues": [],
+  "requirements": ["CLI-012", "CLI-242"],
+  "files": [
+    "tests/conversation-retention-entrypoint-boundary.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-entrypoint-boundary.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-entrypoint-boundary.json"
+  ],
+  "decisions": [
+    "Verify actual native-host and synthetic browser adapter entrypoint boundaries without enabling recording.",
+    "Treat HMAC pairing as secret knowledge and not browser or OS caller attestation.",
+    "Keep source-only implementation isolated, absent extension/registry integration explicitly unverified."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-entrypoint-boundary.test.mjs",
+      "result": "2 passed, 0 failed"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic browser observer has no actual extension registration, DOM permission or origin attestation."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only native host has no installed executable caller attestation or authorized live bridge."
+    }
+  ],
+  "limitations": [
+    "Static source inventory is scoped to inspected components and expected manifest paths, not a full installed Windows system audit.",
+    "No real browser observation, native-host registration, ACL application, or paid inference."
+  ],
+  "next_unverified_action": "Implement a separately reviewed OS/browser-backed attestation adapter and synthetic negative tests before any host registration."
+}

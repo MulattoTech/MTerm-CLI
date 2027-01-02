@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-recovery-preview",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "69d84f285ab4ea8965ff4e4ac5d93655d0a52ed4",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recovery-preview.ts",
+    "tests/conversation-retention-recovery-preview.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-recovery-preview.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-recovery-preview.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "A read-only, explicitly requested preview requires the export's trusted whole-file checksum.",
+    "Strict schema, identity, metadata, message revision and digest validation before returning counts and flags, no message content.",
+    "Reject links and junctions and files above 256KiB; no live record, browser injection or import."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recovery-preview.test.mjs",
+      "result": "6 PASS, 1 SKIP (file symlink creation denied by Windows host); junction denial passed."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Read-only synthetic import preview does not restore live ChatGPT conversation."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Preview does not activate browser capture or establish authenticated caller."
+    }
+  ],
+  "limitations": [
+    "Trusted SHA-256 must be supplied independently; attacker-controlled checksum has no provenance.",
+    "Path checks are not handle-pinned against concurrent substitution.",
+    "No automatic import, user-facing interface or production activation."
+  ]
+}

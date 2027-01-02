@@ -1,0 +1,64 @@
+{
+  "change_id": "2026-11-16-chat-continuity-contract",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T11:09:48.560Z",
+  "base_sha": "15dd5de8387507774f6471e4b34d108a492393dc",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention.ts",
+    "tests/conversation-retention.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-contract.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-contract.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Isolate new source and synthetic tests on a clean worktree from remote main; leave dirty owner worktree intact.",
+    "Require real source message IDs; refuse unstable content-hash fallback IDs.",
+    "Keep this slice a pure reducer and safe folder-name contract, with no persistent listener or private data ingestion."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND as expected."
+    },
+    {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund --prefer-offline (Node 24.21.0)",
+      "result": "PASS: 20 packages installed without scripts."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS: TypeScript and runtime asset compilation."
+    },
+    {
+      "command": "npm run typecheck",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention.test.mjs",
+      "result": "PASS: 9/9 synthetic tests, 0 failed/skipped/cancelled."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Pure conversation message schema does not verify actual outstanding process recovery or state replay."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "A bounded versioned record contract is a foundation only; no durable recovered checkpoint/vertical-slice acceptance yet."
+    }
+  ],
+  "limitations": [
+    "No browser extension, continuous recorder, disk journal, MCP endpoint, installed skill or dashboard in this slice.",
+    "No independent actual-platform, full CI or installed-package qualification yet.",
+    "Original 300-item seed is unchanged; unrelated existing issue acceptance remains unchanged."
+  ]
+}

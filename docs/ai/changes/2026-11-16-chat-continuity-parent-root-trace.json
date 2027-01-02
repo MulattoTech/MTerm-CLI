@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-parent-root-trace",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "76ff721ab3886b9cb4f99283885bd7519e9a14ff",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-parent-root-trace.ts",
+    "tests/conversation-retention-parent-root-trace.test.mjs",
+    "tests/conversation-retention-nt-relative-open.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-parent-root-trace.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-parent-root-trace.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Add real disposable denial cases for missing, file and relative parent paths.",
+    "Model the unpinned parent interval to distinguish relative child binding from trusted root identity.",
+    "Keep pure model and native probe non-authorizing and outside production."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-parent-root-trace.test.mjs tests/conversation-retention-nt-relative-open.test.mjs",
+      "result": "PASS 8/8."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Denial and race-model evidence only."
+    }
+  ],
+  "limitations": [
+    "Parent swap is synthetic, not live exploit reproduction.",
+    "No trusted root handle chain or independent native audit.",
+    "No production capture or ACL changes."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-handle-relative-gate",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "da824e7d2fb67843f0405846281a0cb2c3a64915",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-handle-relative-gate.ts",
+    "tests/conversation-retention-handle-relative-gate.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-handle-relative-gate.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-handle-relative-gate.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Official Microsoft documentation confirms RootDirectory-relative NtCreateFile names but not a ready-made secure product boundary.",
+    "A strict seven-claim pure gate returns only no-go or requires-independent-review; all outputs deny mutation.",
+    "No native relative traversal, ACL apply, or browser recording integrated."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-handle-relative-gate.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Research/checklist only, no capture."
+    }
+  ],
+  "limitations": [
+    "Untrusted caller assertions cannot substitute for independent audit.",
+    "No production handle-relative resolution.",
+    "No permission or recorder activation."
+  ]
+}

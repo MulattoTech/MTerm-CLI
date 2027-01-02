@@ -1,0 +1,54 @@
+{
+  "change_id": "2026-11-16-chat-continuity-gap-store",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T19:00:00.000Z",
+  "base_sha": "40606236f72a3bcf3c274c4d414b47ce83979740",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-gap-store.ts",
+    "tests/conversation-retention-gap-store.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-gap-store.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-gap-store.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use local append-only gaps.v1.jsonl under a bounded coverage-gaps directory and existing exclusive journal lock.",
+    "Strictly accept tabId, conversationId, reason and canonical UTC timestamp only; no transcript text, URLs, cookies or additional fields.",
+    "Hash-chain sequence and previous digest detect complete-frame tampering; incomplete final frame is truncated only after complete frames validate.",
+    "Limit journal to 2 MiB/10000 events and fsync writes; no automatic network or real browser integration."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-gap-store.test.mjs initial attempt",
+      "result": "RED: TS2345 literal type mismatch; no runtime tests executed."
+    },
+    {
+      "command": "node --test tests/conversation-retention-gap-store.test.mjs after correction",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No real capture or recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Sanitized gap journal not deployed."
+    }
+  ],
+  "limitations": [
+    "Journal operations are synthetic and not yet wired to lifecycle controller.",
+    "Same-user filesystem adversarial races and junctioned ancestor paths require deployment hardening.",
+    "Existing exclusive lock can remain after abnormal crash; no auto-steal.",
+    "No live conversation capture or encrypted backup."
+  ]
+}

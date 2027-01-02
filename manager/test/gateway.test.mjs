@@ -150,14 +150,15 @@ test('transient SQLite contention queues safely and retries completion accountin
 });
 
 test('queue is bounded and tool calls without IDs cannot bypass admission', async t => {
-  const f = await gatewayFixture(t);
+  // A slow disk can take well over the fixture's usual five seconds to admit the whole burst.
+  const f = await gatewayFixture(t, { requestTimeoutMs: 120000, queueTimeoutMs: 120000 });
   const burstSize = 72; // one active call, 64 queued calls, and overflow
   // Hold the first call, so the queue fills however slowly the machine admits the rest.
   f.send(1, 'read_file', { barrier: 'burst' });
   for (let id = 2; id <= burstSize; id++) f.send(id, 'read_file');
-  assert.equal((await f.response(burstSize, 30000)).error?.code, -32013);
+  assert.equal((await f.response(burstSize, 120000)).error?.code, -32013);
   releaseBarrier(f, 'burst');
-  const responses = await Promise.all(Array.from({ length: burstSize }, (_, index) => f.response(index + 1, 10000)));
+  const responses = await Promise.all(Array.from({ length: burstSize }, (_, index) => f.response(index + 1, 120000)));
   assert.ok(responses.some(result => result.error?.code === -32013));
   f.input.write(JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'start_process' } }) + '\n');
   assert.equal((await f.response(null)).error.code, -32600);

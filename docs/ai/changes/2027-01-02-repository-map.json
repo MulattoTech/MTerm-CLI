@@ -1,0 +1,42 @@
+{
+  "change_id": "2027-01-02-repository-map",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported; earlier work imported where the decisions say so.",
+  "updated_at": "2027-01-02T10:00:00Z",
+  "base_sha": "fca5bc1",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": ["README.md", "docs/ai/changes/2027-01-02-repository-map.json", "docs/roadmap/review.json"],
+  "decisions": [
+    "The README lists where each part of the project lives, including the newly added tray monitor, Android preview and Orca website copy."
+  ],
+  "tests": [
+    {
+      "command": "node --test (the tests added or affected)",
+      "result": "Every path named in the table exists; roadmap, parity and capability checks pass."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    }
+  ],
+  "limitations": ["Documentation only."],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "None."
+}

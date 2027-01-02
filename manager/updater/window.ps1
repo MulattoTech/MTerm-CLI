@@ -198,7 +198,7 @@ $timer.Add_Tick({
         $script:Line = $null
         if ($script:Stage -eq 'code') {
           # git ran to its end: take the newest main if it has the updater, then start it.
-          & git cat-file -e 'origin/main:integrations/mcp-manager/updater/update.mjs' 2>$null
+          & git cat-file -e 'origin/main:manager/updater/update.mjs' 2>$null
           if ($LASTEXITCODE -eq 0) { & git checkout -q -B main origin/main 2>$null }
           Start-Updater
         }

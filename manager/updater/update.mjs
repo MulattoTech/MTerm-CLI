@@ -19,7 +19,7 @@ import { copyAt, download, entryIn, listProcesses, managerIn, npmDocument, opera
 import { TEXTS } from '../lib/short-descriptions.mjs';
 
 const LIVE = 'H:\\MTechLabs\\MCP';
-const RECORD = 'integrations/mcp-manager/updater/installed.json';
+const RECORD = 'manager/updater/installed.json';
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 function options(argv) {
@@ -200,7 +200,7 @@ async function main() {
         changes, shortTexts: { total: Object.keys(TEXTS).length, outdated }, tools: toolNames.sort(),
       };
       try {
-        const link = await recordOnGitHub({ repo: path.resolve(here, '../../..'), recordPath: RECORD, record, work: files, title: `Desktop Commander ${wanted} is installed`,
+        const link = await recordOnGitHub({ repo: path.resolve(here, '../..'), recordPath: RECORD, record, work: files, title: `Desktop Commander ${wanted} is installed`,
           body: `Before: the record said ${moveManaged ? current.version : wanted} for MTerm-CLI${remoteNow ? ` and ${remoteNow.version} for Remote Desktop Commander` : ''}.\n\nAfter: MTerm-CLI runs ${wanted}${remoteNow ? ` and Remote Desktop Commander runs ${record.remoteDesktopCommander.version}` : ''}, with ${toolNames.length} tools. The record below lists them and what changed.\n\nHow: written by the updater after its checks passed. Release notes: https://github.com/wonderwhy-er/DesktopCommanderMCP/releases` });
         say(`Saved on GitHub as a draft: ${link}`);
       } catch { writeJson(path.join(files, 'installed.json'), record); say(`I could not save it on GitHub. The record is in ${files}`); }

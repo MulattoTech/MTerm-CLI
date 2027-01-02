@@ -191,6 +191,17 @@ test('the window is started without a terminal and answers only by a click', asy
   assert.doesNotMatch(window, /--answer/);
 });
 
+test('the updater looks for itself and saves its record where this repository keeps it', async () => {
+  const read = name => fs.readFileSync(new URL(`../updater/${name}`, import.meta.url), 'utf8');
+  const root = new URL('../../', import.meta.url);
+  for (const name of ['window.ps1', 'Update MTerm-CLI.cmd']) {
+    const named = /origin\/main:(\S+update\.mjs)/.exec(read(name))[1].replace(/'$/, '');
+    assert.ok(fs.existsSync(new URL(named, root)), `${name} names ${named}`);
+  }
+  assert.match(read('update.mjs'), /const RECORD = 'manager\/updater\/installed\.json';/);
+  assert.match(read('update.mjs'), /repo: path\.resolve\(here, '\.\.\/\.\.'\)/);
+});
+
 test('a shortcut made before the rename still starts the updater', async () => {
   const read = name => fs.readFileSync(new URL('../updater/' + name, import.meta.url), 'utf8').replace(/\r/g, '');
   assert.match(read('Update MRDC.cmd'), /^call "%~dp0Update MTerm-CLI\.cmd" %\*$/m);

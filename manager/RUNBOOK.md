@@ -226,8 +226,8 @@ private state directory. Never commit state, existing client configuration
 backups, credentials, or tool histories. The state/backups directories are
 restricted to the Windows owner and SYSTEM.
 
-Manager source is versioned in the MTechLabs-Access repository under
-`integrations/mcp-manager`; the upstream manifest/lockfile record the installed
+Manager source is versioned in the MTerm-CLI repository under
+`manager` (moved from MTechLabs-Access `integrations/mcp-manager`); the upstream manifest/lockfile record the installed
 dependency tree. Updates should be staged, tested, and explicitly deployed, not
 automatically fetched at each client launch.
 

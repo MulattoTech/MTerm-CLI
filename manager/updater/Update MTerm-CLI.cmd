@@ -10,7 +10,7 @@ if "%~1"=="" if exist window.ps1 (
 )
 (
   git fetch -q origin main 2>nul
-  git cat-file -e origin/main:integrations/mcp-manager/updater/update.mjs 2>nul && git checkout -q -B main origin/main 2>nul
+  git cat-file -e origin/main:manager/updater/update.mjs 2>nul && git checkout -q -B main origin/main 2>nul
   "C:\Program Files\nodejs\node.exe" update.mjs %*
   echo.
   pause

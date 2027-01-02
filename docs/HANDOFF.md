@@ -1,3 +1,9 @@
+# MCP token measurements published - January 1, 2027
+
+Results of the short tool text, waiting and past-chat measurements are in [MCP_TOKEN_MEASUREMENTS.md](MCP_TOKEN_MEASUREMENTS.md), with the scripts in `bench/mcp-tokens`. No product code changed. Raw chat logs and results stay on the owner PC.
+
+---
+
 # Code and GitHub packs rebuilt, Codex profile - January 1, 2027
 
 `packs/src/code` now has one `read` tool for files, ranges, definitions and text searches (`symbol` and `search` are gone), `packs/src/github` reads issues and PRs by number, and the build writes a client file for a separate Codex profile. Host source, the pack ABI and defaults are unchanged; nothing is installed or switched on. The code pack does not follow links or junctions out of the checkout and does not start a program named by the checkout's core.fsmonitor setting. Author review and a partial second-model read only. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2027-01-01-code-github-codex-packs.json.

@@ -1,0 +1,8 @@
+// Read-only timing. What starting a shell costs each command, with and without the PowerShell profile.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+const P = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe';
+const T = { 'pwsh login + profile': [P, ['-Login', '-Command', '1']], 'pwsh profile': [P, ['-Command', '1']], 'pwsh no profile': [P, ['-NoProfile', '-Command', '1']], 'windows powershell no profile': ['powershell.exe', ['-NoProfile', '-Command', '1']], 'cmd': ['cmd.exe', ['/d', '/c', 'ver']], 'git status (this size repo)': ['git', ['--version']], 'node start': [process.execPath, ['-e', '1']] };
+const R = {}; for (let i = 0; i < 7; i++) for (const [k, [c, a]] of Object.entries(T)) { const t = performance.now(); const r = spawnSync(c, a, { windowsHide: true, encoding: 'utf8' }); (R[k] ??= []).push(performance.now() - t); if (i === 0 && r.status !== 0) console.log(k, r.status, r.stderr?.slice(0, 200)); }
+for (const [k, l] of Object.entries(R)) console.log(k.padEnd(32), 'median ms', Math.round(l.sort((a, b) => a - b)[3]), 'min', Math.round(l[0]), 'max', Math.round(l[6]));
+for (const f of [process.env.USERPROFILE + '\\Documents\\PowerShell\\profile.ps1', process.env.USERPROFILE + '\\Documents\\PowerShell\\Microsoft.PowerShell_profile.ps1', process.env.USERPROFILE + '\\OneDrive\\Documents\\PowerShell\\Microsoft.PowerShell_profile.ps1', process.env.USERPROFILE + '\\OneDrive\\Documents\\PowerShell\\profile.ps1', 'C:\\Program Files\\PowerShell\\7\\profile.ps1', 'C:\\Program Files\\PowerShell\\7\\Microsoft.PowerShell_profile.ps1']) if (fs.existsSync(f)) console.log('\n== profile', f, fs.statSync(f).size, '\n' + fs.readFileSync(f, 'utf8').split('\n').slice(0, 60).join('\n'));

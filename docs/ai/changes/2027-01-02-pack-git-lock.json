@@ -1,0 +1,63 @@
+{
+  "change_id": "2027-01-02-pack-git-lock",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; original MIT source.",
+  "updated_at": "2027-01-02T06:15:08Z",
+  "base_sha": "fb75a1f",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/ai/changes/2027-01-02-pack-git-lock.json",
+    "docs/roadmap/review.json",
+    "manager/lib/packs.mjs",
+    "manager/lib/packs/code-worker.mjs",
+    "manager/lib/packs/git-lock.mjs",
+    "packs/build.mjs",
+    "packs/src/code/worker.mjs",
+    "packs/src/shared/git-lock.mjs",
+    "packs/sync-gateway.mjs",
+    "tests/pack-git-lock.test.mjs",
+    "tests/pack-one-source.test.mjs"
+  ],
+  "decisions": [
+    "The git lock-down moved from the gateway host into a shared pack file; the code worker applies it and the gateway imports the generated copy.",
+    "Folder and repository limits stay in the gateway."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/pack-git-lock.test.mjs",
+      "result": "Windows, Node 24.21.0: 4 failed before the change (a checkout filter ran), 4 pass after."
+    },
+    {
+      "command": "node --test manager/test/packs.test.mjs",
+      "result": "15 pass"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Hardens existing pack code; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Hardens existing pack code; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Hardens existing pack code; no broader acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "A command-line code pack may still be pointed at any local checkout.",
+    "No model run with the changed pack."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "Decide whether the command-line host needs an allowed-folder setting."
+}

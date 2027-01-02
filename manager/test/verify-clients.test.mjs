@@ -102,7 +102,8 @@ function fixtureEntry(mode) {
 function assertPrivate(result) {
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE|configured-argument|fixture argument|MTECH_VERIFY_FIXTURE/);
   assert.equal(result.childExited, true);
-  assert.equal(result.childExitCode, 0);
+  // The result is already redacted; print it so an unclean exit names its stage.
+  assert.equal(result.childExitCode, 0, JSON.stringify(result));
   assert.equal(typeof result.spawnedPid, 'number');
 }
 

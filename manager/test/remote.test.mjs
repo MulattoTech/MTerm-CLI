@@ -61,7 +61,8 @@ async function remoteFixture(t, { noResources = false, slowInitialize = false, p
     const connection = new Client({ name: 'integration-test', version: '1.0.0' }, { capabilities: {} });
     const transport = new StreamableHTTPClientTransport(new URL(url + '/mcp'), { fetch: testFetch, requestInit: { headers: HEADERS } });
     clients.push(connection);
-    await connection.connect(transport, { timeout: 5000 });
+    // Not a speed check: a busy Windows runner can need more than 5 s to start the fixture.
+    await connection.connect(transport, { timeout: 30000 });
     return connection;
   }
   return { ...base, server, url, getStatus, raw, client };

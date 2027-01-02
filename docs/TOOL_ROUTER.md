@@ -90,13 +90,14 @@ Two jobs that no tuning had seen, a failed CI run and a pull request to review. 
 - Little or no gain where a model already needs only four or five requests (GPT-6.2 Sol and Claude Opus on the failed run), and for Gemini in agy. agy reads a tool's description file before the first call and puts answers over about 10,000 characters in a file that it then opens, which costs two more steps.
 - Without the hint, listing the packs is weaker: 21% fewer tokens on a failed run and no gain on a review in Codex with GPT-6 Luna, one run each. The line has to reach the job.
 - Earlier jobs, on which the packs were then improved: GPT-6 Luna 47% and 27% fewer on two failed runs, 53% fewer on a review. One chat with Claude Haiku used 23% more, because it searched the whole project for the functions of the failing test. The pack now names the modules they come from.
-- Not measured: DeepSeek with the router, the router inside Orca, and the larger server behind the finder.
+- Not measured then: DeepSeek with the router and the finder (measured on 2 January, see [runs](ORCA_TOOL_PACKS.md)), the router inside Orca, and a full larger server behind the finder with an agent.
 
 To repeat: `packs/bench/route-eval.mjs` and `packs/bench/finder-eval.mjs`. Past job texts stay on the computer they came from.
 
 ## Limits
 
 - The larger server runs with the same rights as if the client had started it, and needs `--allow-exec`. The host adds no sandbox or approval of its own. Codex asks before a call, or refuses it, unless its approval setting lets it through.
+- A harness's own sandbox does not cover what the finder runs. With a shell or file tool in the upstream list, an agent can leave its sandbox through the finder. Leave such tools out with `--omit` unless you mean to allow that.
 - The upstream file holds a command and its arguments. Put no secrets in it.
 - If the larger server cannot start or stops during a call, the answer says so and the packs keep working. A stopped call may have run, so nothing is repeated.
 - Answers over 512 KiB are refused by the host.

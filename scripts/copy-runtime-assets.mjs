@@ -12,3 +12,8 @@ const destination = path.join(root, 'dist', 'native', 'job-supervisor.ps1');
 
 await fs.mkdir(path.dirname(destination), { recursive: true });
 await fs.copyFile(source, destination);
+
+// Plain modules the gateway shares, which the compiler does not copy.
+await fs.mkdir(path.join(root, 'dist', 'shared'), { recursive: true });
+for (const name of ['workspace.mjs', 'computer.mjs'])
+  await fs.copyFile(path.join(root, 'src', 'shared', name), path.join(root, 'dist', 'shared', name));

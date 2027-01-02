@@ -15,6 +15,8 @@ const SHARED = ['git-lock.mjs', 'github.mjs', 'logs.mjs', 'pack.mjs', 'parse.mjs
 /** Name in the gateway's one folder, and the source it comes from. */
 export function gatewayFiles() {
   const files = new Map(SHARED.map((f) => [f, path.join(src, 'shared', f)]));
+  // Modules the CLI and the gateway both run.
+  for (const f of ['workspace.mjs', 'computer.mjs']) files.set(f, path.join(src, '..', '..', 'src', 'shared', f));
   for (const pack of PACKS)
     for (const f of fs.readdirSync(path.join(src, pack))) {
       const name = f === 'pack.json' ? `${pack}-pack.json` : f === 'worker.mjs' ? `${pack}-worker.mjs` : f;

@@ -115,3 +115,17 @@ test('the time limit covers starting the browser, and actions take turns', async
   await assert.rejects(second, { code: 'CANCELLED' });
   assert.equal(started, 1, 'the second never started a browser of its own');
 });
+
+test('a slow browser start does not use up the action limit', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-browser-'));
+  const page = { isClosed: () => false, evaluate: async () => 7, url: () => 'about:blank' };
+  const browser = {
+    isConnected: () => true,
+    contexts: () => [{ newPage: async () => page }],
+    close: async () => {},
+  };
+  const launch = () => new Promise((resolve) => setTimeout(() => resolve(browser), 400));
+  const controller = new BrowserController(await RootPolicy.create([root]), false, async () => ({ launch }));
+  assert.equal((await controller.evaluate({ script: '7', timeoutMs: 100 })).value, 7);
+  await controller.close();
+});

@@ -1,0 +1,42 @@
+{
+  "change_id": "2027-01-02-browser-start-limit",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T11:14:28Z",
+  "base_sha": "7d8bff67434d60001f8d96475040ff16598d1913",
+  "issues": [],
+  "requirements": [
+    "CLI-264"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-browser-start-limit.json",
+    "docs/roadmap/review.json",
+    "src/tools/browser.ts",
+    "tests/tools-browser.test.mjs"
+  ],
+  "decisions": [
+    "Browser start has its own 60 s allowance; the action limit begins when the page exists."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/tools-browser.test.mjs",
+      "result": "Pass on Windows."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The intermittent Linux timeout was not reproduced locally."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

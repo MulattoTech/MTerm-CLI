@@ -262,3 +262,19 @@ test('receipt duration is bounded and has supported decimal precision', () => {
       'all_passed_observed',
     );
 });
+
+test('an unusually written skip or todo directive is refused, never counted as a pass', () => {
+  for (const name of [
+    'synthetic second #  SKIP',
+    'synthetic second #SKIP',
+    'synthetic second  #\tTODO',
+    'synthetic second # skipped later',
+    'synthetic second \\\\# SKIP done #SKIP',
+  ])
+    assert.throws(() => review(tap(['ok 1 - synthetic first', 'ok 2 - ' + name])), name);
+});
+test('a hash that the test runner escaped is part of the test name', () => {
+  const r = review(tap(['ok 1 - synthetic first', 'ok 2 - issue \\# SKIP wording']));
+  assert.equal(r.status, 'all_passed_observed');
+  assert.equal(r.passed, 2);
+});

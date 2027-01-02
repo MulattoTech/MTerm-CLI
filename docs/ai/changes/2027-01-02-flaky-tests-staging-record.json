@@ -1,0 +1,59 @@
+{
+  "change_id": "2027-01-02-flaky-tests-staging-record",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T06:41:56Z",
+  "base_sha": "6b95fffdb76ae11476c7ccfc41db1bf3d4493910",
+  "issues": [],
+  "requirements": [
+    "CLI-286",
+    "CLI-288"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-flaky-tests-staging-record.json",
+    "docs/capabilities/register.json",
+    "docs/deployment/MTERM_STAGING.md",
+    "docs/roadmap/review.json",
+    "docs/validation/2027-01-02-staging-deployment.md",
+    "manager/test/gateway.test.mjs",
+    "manager/test/updater.test.mjs",
+    "manager/test/job-authorization.test.mjs"
+  ],
+  "decisions": [
+    "Fix the causes: queue test holds a barrier; timeout test allows a healthy reply time; updater test identifies a process by start time.",
+    "Record the 2027-01-02 staging upload as the current code deployment.",
+    "The job test waits up to 60 s for a terminal state instead of 5 s."
+  ],
+  "tests": [
+    {
+      "command": "three changed tests, 8 rounds with every core busy",
+      "result": "Windows: 24 of 24 passed."
+    },
+    {
+      "command": "npm test (manager)",
+      "result": "Windows: 536 passed, 2 skipped, 0 failed."
+    },
+    {
+      "command": "live module hashes",
+      "result": "All six match the built source."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "reason": "Tests and deployment record only.",
+      "id": "CLI-286",
+      "stage_change": false
+    },
+    {
+      "reason": "Tests and deployment record only.",
+      "id": "CLI-288",
+      "stage_change": false
+    }
+  ],
+  "limitations": [
+    "Process-number reuse is inferred from the failure pattern; it was not reproduced.",
+    "No authenticated live tool call was made."
+  ],
+  "next_unverified_action": "Hosted checks, independent review, merge; owner sign-in for an authenticated check."
+}

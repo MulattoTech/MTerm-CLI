@@ -85,6 +85,7 @@ Then allow that window: `--computer-window Tacticus`, or `"windows": ["Tacticus"
   the window scaled to at most `maxWidth` (1280 unless you give one, up to 1920). Make the window
   large enough that the text is readable, and keep it fully on screen.
 - After a rotation or resize, the next action is refused with `CHANGED` until the model looks again.
+- [ANDROID.md](ANDROID.md) is a stricter alternative over ADB: only defined screens and actions of one app.
 - Keep scrcpy's default mouse mode. `--mouse=uhid` captures the pointer and positions stop working.
 - Use it for your own game or one that allows automation. Warhammer 40,000: Tacticus itself is an
   online game; check its terms, as accounts can be banned for automation.

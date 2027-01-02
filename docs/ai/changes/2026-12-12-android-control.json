@@ -1,0 +1,93 @@
+{
+  "change_id": "2026-12-12-android-control",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "provenance": "Self-reported. GPT-6 Luna High contributors for vision, OCR, integration, fixtures and local review.",
+  "updated_at": "2026-12-12T17:40:51.933Z",
+  "base_sha": "a5d32486dc1cb18cb077aa42622599332b2ff3cc",
+  "requirements": [
+    "CLI-264",
+    "CLI-265",
+    "CLI-287",
+    "CLI-288",
+    "CLI-293"
+  ],
+  "files": [
+    "src/android.ts",
+    "src/android-vision.ts",
+    "src/android-ocr.ts",
+    "src/cli.ts",
+    "src/mcp.ts",
+    "tests/android.test.mjs",
+    "tests/android-journey.test.mjs",
+    "tests/android-vision.test.mjs",
+    "tests/android-ocr.test.mjs",
+    "docs/ANDROID.md",
+    "docs/examples/android-lab.json",
+    "docs/HANDOFF.md",
+    "README.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-12-android-control.json"
+  ],
+  "decisions": [
+    "Isolate stdio capability discovery and startup. Use named gestures, local foreground and frame checks, a single-use observation, time and step budgets, and cancellation. No general Android shell or automatic setup.",
+    "Owner opts into preview and OCR separately. The manager imports this runtime only with explicit local startup paths. No deployed change.",
+    "Used the checked-in SDK tarball after verifying its SHA-512 against the lock. Dependencies staged outside source with scripts disabled."
+  ],
+  "tests": [
+    {
+      "command": "npm run build:code; node --test tests/android*.test.mjs tests/mcp.test.mjs",
+      "result": "Windows Node 24.24.0 PASS 23/23. Tests initially failed without runtime/calibration. Synthetic app frames and actual Windows OCR. No live Android."
+    },
+    {
+      "command": "MTechLabs-Access manager suite with MTERM_ANDROID_TEST_MODULE set",
+      "result": "446 passed, 2 skipped on Windows including real HTTP SDK and built module. No production endpoint."
+    },
+    {
+      "command": "node --test --test-concurrency=2 tests/*.test.mjs on default Node 27 alpha",
+      "result": "1820 passed and 63 pack-related failures. All 63 reproduced on the base. Pack host requires Node 24."
+    },
+    {
+      "command": "Node 24.24.0 with npm_execpath set to installed npm-cli.js, node --test --test-concurrency=2 tests/*.test.mjs",
+      "result": "PASS 1883/1883, zero skips. First runtime-only run failed npm discovery for five tests. Explicit npm location resolved discovery."
+    },
+    {
+      "command": "Roadmap review/render/check, parity and capabilities checks, typecheck and focused Prettier",
+      "result": "PASS"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Android preview evidence only. No broader capability or release certification."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Android preview evidence only. No broader capability or release certification."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Android preview evidence only. No broader capability or release certification."
+    },
+    {
+      "id": "CLI-288",
+      "stage_change": false,
+      "reason": "Android preview evidence only. No broader capability or release certification."
+    },
+    {
+      "id": "CLI-293",
+      "stage_change": false,
+      "reason": "Android preview evidence only. No broader capability or release certification."
+    }
+  ],
+  "limitations": [
+    "No real device, game, live client sign-in or release qualification. Profiles must be reviewed locally. Recognition is based on selected pixels, not semantic game knowledge."
+  ],
+  "independent_review": {
+    "result": "Local Luna review of integration only. Dashboard audit outage finding reproduced and fixed in companion branch. No platform approval."
+  },
+  "next_unverified_action": "Check emulator ABI and foreground app on an isolated test instance."
+}

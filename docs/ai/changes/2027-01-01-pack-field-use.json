@@ -1,0 +1,45 @@
+{
+  "change_id": "2027-01-01-pack-field-use",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; documentation only.",
+  "updated_at": "2027-01-02T03:31:47Z",
+  "base_sha": "5f1998d5dff9ba3115053c3b74f90606415a3433",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-287"],
+  "files": [
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/ai/changes/2027-01-01-pack-field-use.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Record totals only: no repository name, pull request, job text or chat content.",
+    "Report the three runs as observations, not as a controlled comparison, and claim no token saving."
+  ],
+  "tests": [
+    {
+      "command": "Read-only count over the workers' chat files",
+      "result": "See docs/ORCA_TOOL_PACKS.md; 57 jobs"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Field observation of the optional packs; no code or acceptance change."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Field observation of the optional packs; no code or acceptance change."
+    }
+  ],
+  "limitations": [
+    "Job texts, models and the test runner differ between the runs.",
+    "Calls are counted where the call is written in the tool input."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Compare the same jobs with and without the named call."
+}

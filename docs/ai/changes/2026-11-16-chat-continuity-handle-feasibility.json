@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-handle-feasibility",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "f6d5b3cba445f03572380a237ddd0b5d24f1bafc",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-handle-feasibility.ts",
+    "tests/conversation-retention-handle-feasibility.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-handle-feasibility.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-handle-feasibility.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Read-only Node FileHandle open and fstat is a limited feasibility observation, not a Win32 FileIdInfo guarantee.",
+    "Pre/post lstat compares transient pathname identity only; no mutation authorization is inferred.",
+    "Invalid, inaccessible, non-directory and unsupported targets fail closed with redacted output.",
+    "No provisioning, ACL mutation, browser capture or service configuration changes."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-handle-feasibility.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live conversation recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Read-only feasibility without native handle-pinned capture."
+    }
+  ],
+  "limitations": [
+    "No native FILE_ID_INFO interop or handle-relative mutations.",
+    "ABA pathname race remains unresolved.",
+    "No production capture or transcript persistence."
+  ]
+}

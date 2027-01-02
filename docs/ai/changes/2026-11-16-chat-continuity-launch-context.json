@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-launch-context",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "87afb2026b986bd384c7fae54edc63ee482e2877",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-launch-context.ts",
+    "tests/conversation-retention-launch-context.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-launch-context.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-launch-context.json"
+  ],
+  "decisions": [
+    "Introduce a strictly review-only two-probe async launch-context boundary with one-shot consumption.",
+    "Never treat injected callback matches as real browser/OS caller attestation.",
+    "Reject invalid, incomplete, extra, mismatched or unavailable evidence without activation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-launch-context.test.mjs",
+      "result": "3 passed, 0 failed"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No trusted installed browser origin API or consent integration yet."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No Windows process caller binding or installed native-host provenance yet."
+    }
+  ],
+  "limitations": [
+    "No live extension/native host registration or OS observation.",
+    "Injected probes can be fabricated; matching evidence remains review-only.",
+    "No ACL mutation or Codex inference."
+  ],
+  "next_unverified_action": "Create isolated real browser/OS API adapters with demonstrated provenance and tests before any recording path."
+}

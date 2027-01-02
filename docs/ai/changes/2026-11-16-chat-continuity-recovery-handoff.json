@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-recovery-handoff",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "36c1c68f87c7884b33720ee1fa8cefc0c0c6c469",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recovery-handoff.ts",
+    "tests/conversation-retention-recovery-handoff.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-recovery-handoff.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-recovery-handoff.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Require separate explicit message inclusion and selected message IDs to generate a copy-only draft.",
+    "Recheck validated export checksum and refuse oversized or absent selected content rather than silently truncating.",
+    "Mark incomplete/omitted data and untrusted quoted messages; no clipboard/browser/network side effects."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recovery-handoff.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Copy-only synthetic handoff does not resume live ChatGPT sessions."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Does not enable capture or authenticated owner controls."
+    }
+  ],
+  "limitations": [
+    "Selected plaintext could contain untrusted instructions and requires manual review.",
+    "Owner flags and checksum provenance not OS-attested.",
+    "No automatic clipboard, submission, import, browser capture, or production enablement."
+  ]
+}

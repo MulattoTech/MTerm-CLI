@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-native-process-observer",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "5dad2e702616852420ae557edb8bb0f2f9e3efc1",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-native-process-observer.ps1",
+    "tests/conversation-retention-native-process-observer.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-native-process-observer.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-native-process-observer.json"
+  ],
+  "decisions": [
+    "Use supported Win32 held-handle read-only process APIs under PROCESS_QUERY_LIMITED_INFORMATION.",
+    "Test only an intentionally spawned disposable process; do not inspect live browser sessions.",
+    "Always close handle and never connect observer output to recording authorization."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-process-observer.test.mjs",
+      "result": "3 passed, 0 failed on Windows 11 disposable child"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No browser extension origin/consent binding or content capture."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Observer queries explicit PID but cannot attest that browser launched native host or authenticate caller."
+    }
+  ],
+  "limitations": [
+    "Windows-only helper with no installed browser/native-host integration.",
+    "Process path/PID does not authenticate sender; independent origin and consent still required.",
+    "No Codex inference or ACL mutation."
+  ],
+  "next_unverified_action": "Verify browser native host launch lineage and parent process consistency in a sandbox before extending any integration."
+}

@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-held-child-attributes",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "84e5b32df032b368fec64230bddf77de6670a5e7",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-nt-relative-open.ps1",
+    "tests/conversation-retention-nt-relative-open.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-held-child-attributes.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-held-child-attributes.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Guard x64 P/Invoke layouts before native calls and fail closed on mismatch.",
+    "Inspect directory and reparse attributes from the held child handle with FileAttributeTagInfo, removing pathname leaf classification.",
+    "Retain read-only experimental boundary and explicit non-authorization."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-nt-relative-open.test.mjs",
+      "result": "PASS 4/4 after correcting PowerShell size-check dispatch."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Diagnostic improvement without capture integration."
+    }
+  ],
+  "limitations": [
+    "Parent ancestry still pathname-based and subject to TOCTOU.",
+    "Native ABI has not been independently audited.",
+    "No recording or permission change."
+  ]
+}

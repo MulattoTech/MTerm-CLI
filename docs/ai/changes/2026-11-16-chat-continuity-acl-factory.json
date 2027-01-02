@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-acl-factory",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:00.000Z",
+  "base_sha": "e22dccf4ec3931a333786f595d435b40056953f4",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-guarded-factory.ts",
+    "tests/conversation-retention-guarded-factory.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-acl-factory.json",
+    "docs/validation/2026-11-16-chat-continuity-acl-factory.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Separate production-intent factory requires read-only ACL admission of root, coverage-authority and coverage-gaps directories.",
+    "Missing directories, inherited/untrusted ACLs, malformed arguments or inspection errors refuse construction without fallback.",
+    "Existing guarded synthetic factory is preserved for tests and is not automatically exposed as production entry point.",
+    "No ACL changes, directory provisioning, consent grant, extension installation or capture activation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-guarded-factory.test.mjs",
+      "result": "PASS 8/8."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only production-intent admission."
+    }
+  ],
+  "limitations": [
+    "ACL checks and underlying journal operations are not one handle-anchored atomic transaction; hostile filesystem races remain.",
+    "No positive production ACL acceptance fixture on this host; inherited ACL negative paths verified only.",
+    "No production startup wiring, owner grant UI, or real browser capture."
+  ]
+}

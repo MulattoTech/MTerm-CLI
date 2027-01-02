@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-recovery-export",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "3f37ddc7309a6a2eb058a715f5c82b76bd124119",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recovery-export.ts",
+    "tests/conversation-retention-recovery-export.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-recovery-export.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-recovery-export.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Export only on explicit caller request to a pre-existing absolute ordinary directory, refusing link or junction redirects.",
+    "Publish a bounded, validated JSON v1 packet with synced exclusive temp and atomic no-clobber hard link; include checksum.",
+    "Keep capture disabled, no network or production activation; owner flag alone is not authenticated consent."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recovery-export.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic local export only; no live new-chat handoff or authenticated owner UI."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Export does not activate capture or claim browser provenance."
+    }
+  ],
+  "limitations": [
+    "Exported JSON contains plaintext locally observed material; restrict directory access.",
+    "Path-component validation is not race-free against hostile concurrent renames.",
+    "No automatic import, encrypted sync, live capture or OS-authenticated consent."
+  ]
+}

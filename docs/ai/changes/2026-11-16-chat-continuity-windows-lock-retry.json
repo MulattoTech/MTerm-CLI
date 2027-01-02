@@ -1,0 +1,46 @@
+{
+  "change_id": "2026-11-16-chat-continuity-windows-lock-retry",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "bcd75f91d3e53db9cb3c30ba713d283276373206",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-store.ts",
+    "docs/validation/2026-11-16-chat-continuity-windows-lock-retry.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-windows-lock-retry.json"
+  ],
+  "decisions": [
+    "Retry Windows-only EPERM at exclusive lock creation within unchanged bounded contention deadline.",
+    "Preserve exclusive creation, no lock theft, and fail-closed behavior for persistent errors."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-store.test.mjs (12 consecutive runs)",
+      "result": "All 12 passed, including eight-caller concurrency test"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Storage reliability mitigation is not browser consent/origin acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No native messaging caller or deployment attestation."
+    }
+  ],
+  "limitations": [
+    "Intermittent EPERM mechanism not conclusively reproduced or proven fixed.",
+    "Persistent Windows EPERM can defer failure up to 750 ms.",
+    "No live capture, registry, ACL or Codex inference."
+  ],
+  "next_unverified_action": "Reproduce Windows lock delete-pending EPERM with deterministic fault injection, and separately validate parent process handle/creation identity in disposable harness."
+}

@@ -1,0 +1,51 @@
+{
+  "change_id": "2026-11-16-chat-continuity-command-lease",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T15:20:00.000Z",
+  "base_sha": "d88956980204c8982f743442337e271481da2aa4",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-secret.ts",
+    "src/conversation-retention-paired-host.ts",
+    "tests/conversation-retention-paired-host.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-command-lease.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-command-lease.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use the existing exclusive pairing-secret mutation lock as the short-lived command lease: rotate/revoke and host receive/enableRecording cannot interleave.",
+    "Do not wait or silently steal a busy credential lock. Concurrent command or credential mutation fails closed with an explicit retry by the caller.",
+    "Suppress a completed response if a concurrent failure closed the session before output.",
+    "No real browser capture, host install, or production key."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-paired-host.test.mjs",
+      "result": "PASS: 7/7, including three barrier-controlled concurrency tests."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery qualification."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only credential lifecycle."
+    }
+  ],
+  "limitations": [
+    "Busy exclusive leases fail immediately; production UX requires retry/backoff policy without violating fail closed.",
+    "Lockfile is process-independent and no stale lock auto-steal; a crash can require owner-assisted recovery.",
+    "No native extension installation or live transcript capture.",
+    "Broad repo test gate remains uncertified."
+  ]
+}

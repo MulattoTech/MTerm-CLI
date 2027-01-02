@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-consent-command",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:45:00.000Z",
+  "base_sha": "fbcbc6f644a4d8764f14a1ca5ccdbd81d48a3d93",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-owner-command.ts",
+    "tests/conversation-retention-consent-command.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-consent-command.json",
+    "docs/validation/2026-11-16-chat-continuity-consent-command.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "New source-only runOwnerGapConsentStatus supports exactly one status argument and no mutating route.",
+    "Trusted localRoot and ownerSidFile are host-supplied; current Windows SID must match fixed pinned SID file.",
+    "Non-Windows and failed/mismatched identity deny with sanitized unauthorized output.",
+    "Read-only status reports enabled and exclusions count, never epoch, SID, raw paths or transcript contents.",
+    "No installed entry point, production owner grant or capture activation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-consent-command.test.mjs tests/conversation-retention-owner-command.test.mjs",
+      "result": "PASS expected; Windows symlink fixture may be unavailable with EPERM."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only read-only command."
+    }
+  ],
+  "limitations": [
+    "Windows SID equality does not authenticate an individual process running under the same account.",
+    "Symbolic-link test fixture cannot execute when Windows denies creating symlinks with EPERM; report as unverified subcase.",
+    "Owner grant/revoke/exclude commands are intentionally not exposed."
+  ]
+}

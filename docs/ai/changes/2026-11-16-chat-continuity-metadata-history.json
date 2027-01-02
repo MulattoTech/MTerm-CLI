@@ -1,0 +1,58 @@
+{
+  "change_id": "2026-11-16-chat-continuity-metadata-history",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T12:15:00.000Z",
+  "base_sha": "1d5a789eeb06fcf334248348c5caee4e57f86df2",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recorder.ts",
+    "src/conversation-retention-store.ts",
+    "tests/conversation-retention-recorder.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-metadata-history.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-metadata-history.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use ID-stable recorder folder names so changing title never forks an archive.",
+    "Keep immutable metadata.v1.json as revision one; append later revisions to metadata-revisions.v1.jsonl with monotonic number and SHA256 digest.",
+    "Serialize metadata replay and updates using same existing per-conversation lock as message journal; corrupted complete frames fail closed, torn last line truncated before new append.",
+    "No real browser integration or credential/configuration changes; explicit local intake only."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recorder.test.mjs prior to revision implementation",
+      "result": "RED: 3 new tests failed as expected (title folder split, immutable metadata conflict, corruption not inspected)."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 30/30 synthetic tests including torn metadata tail."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No real process recovery acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Metadata revisions not yet an active capture or verified execution checkpoint."
+    }
+  ],
+  "limitations": [
+    "No migration of earlier synthetic v1 title-based directories; production recorder has not run.",
+    "URL metadata is only from explicit trusted caller input; no authenticated browser sender boundary or background recorder.",
+    "No remote backups or actual private transcript ingestion."
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "change_id": "2026-11-16-chat-continuity-paired-host",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T15:00:00.000Z",
+  "base_sha": "331a18d52c73c236a9288e955837ce9c411e4082",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-paired-host.ts",
+    "src/conversation-retention-native-host.ts",
+    "src/conversation-retention-native-protocol.ts",
+    "src/conversation-retention-secret.ts",
+    "tests/conversation-retention-paired-host.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-paired-host.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-paired-host.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Bind each native host to the protected pairing credential generation; check credential state before each request and before enablement.",
+    "Close and clear verifier-owned secret memory when revoked, rotated, or session closed.",
+    "Clone the verifier secret so clearing the temporary unsealed key does not invalidate an active host.",
+    "Do not install a native messaging host or create a production credential."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-paired-host.test.mjs (before implementation)",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "node --test tests/conversation-retention-*.test.mjs (explicit 11-file focused set)",
+      "result": "PASS: 62/62."
+    },
+    {
+      "command": "npm run typecheck; npm run format:check; npm run build:code",
+      "result": "PASS."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live capture or recovery qualification."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Protected pairing lifecycle remains source-only."
+    }
+  ],
+  "limitations": [
+    "A credential may rotate between state verification and processing of a command; deployment must establish serialized lifecycle or short-lived command leases.",
+    "Windows CurrentUser DPAPI protects only against other user identities, not compromise of the running user.",
+    "No native executable, browser extension registration, plugin deployment, real capture, or cloud backup.",
+    "Full repo-wide check not yet certified."
+  ]
+}

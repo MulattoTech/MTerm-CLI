@@ -1,0 +1,46 @@
+{
+  "change_id": "2026-11-16-chat-continuity-lock-fault-injection",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "9b7c7c23b85546666bbdb51c01a930925835ca18",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-store.ts",
+    "tests/conversation-retention-store.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-lock-fault-injection.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-lock-fault-injection.json"
+  ],
+  "decisions": [
+    "Add optional exclusive-open injection seam for deterministic fault tests; production default remains native open.",
+    "Test transient EPERM, permanent EPERM deadline and unrelated EACCES refusal without changing lock ownership."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-store.test.mjs",
+      "result": "14 PASS, 0 FAIL on Windows; 3 new fault-injection cases"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Lock test coverage does not authenticate browser capture origin."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No native host caller identity or integration."
+    }
+  ],
+  "limitations": [
+    "Fault tests do not establish precise OS root cause of intermittent EPERM.",
+    "No live recording, install, registry/ACL mutation or Codex inference."
+  ],
+  "next_unverified_action": "Bind parent process identity by held OS HANDLE and creation FILETIME on disposable child; verify no PID-reuse assumptions."
+}

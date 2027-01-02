@@ -1,0 +1,59 @@
+{
+  "change_id": "2026-11-16-chat-continuity-ingest-gate",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T12:30:00.000Z",
+  "base_sha": "383dc50e40cdfaa11441d32969c7af7822e57483",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-gate.ts",
+    "tests/conversation-retention-gate.test.mjs",
+    "skills/conversation-retention/SKILL.md",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-ingest-gate.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-ingest-gate.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "In-process policy gate, disabled by default: no network listener, browser access or production deployment.",
+    "Host-owned clock, random 256-bit session, bounded expiry, strict ChatGPT origin, per-session one-time nonce budget, and per-conversation opt-out.",
+    "Consume nonces before persistence to fail closed on uncertain errors. Explicit disable revokes current session.",
+    "Save skill instructions as draft source in scoped repository only; do not install/publish plugin yet."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-gate.test.mjs prior to implementation",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-gate.test.mjs tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 34/34 focused tests."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No deployed/recovered process integration."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "In-process gate is not an independently verified production capture feature."
+    }
+  ],
+  "limitations": [
+    "No listener/IPC or browser extension; a future adapter must never trust client-supplied origin or clock and must enforce OS-local authentication.",
+    "The in-process enable state, opt-outs, nonce history and sessions do not survive process restart. Recording is disabled on restart.",
+    "Draft skill only in source; no installed plugin release or GitHub push.",
+    "Full repository test suite still unverified due earlier Windows EPERM/unfinished run."
+  ]
+}

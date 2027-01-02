@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-authority-path",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:55:00.000Z",
+  "base_sha": "ebd94fd4039088715ca42198f42832855cde20c3",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-authority.ts",
+    "tests/conversation-retention-authority-path.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-authority-path.json",
+    "docs/validation/2026-11-16-chat-continuity-authority-path.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Consent file must be a regular single-link file; hard-linked consent refuses reads and mutations.",
+    "Every existing ancestor of the authority root is checked for symlink/junction and directory type before and after root creation.",
+    "No changes to host ACLs, credentials, owner SID or production services.",
+    "Existing conservative interprocess lock and fail-closed missing/corrupt-state handling remain."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-authority-path.test.mjs tests/conversation-retention-authority.test.mjs tests/conversation-retention-guarded-factory.test.mjs",
+      "result": "PASS 16/16."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Path hardening, no capture."
+    }
+  ],
+  "limitations": [
+    "Path checks are not handle-anchored; concurrent hostile rename/reparse changes can race them.",
+    "Windows filesystem ACL owner/group controls not changed or certified.",
+    "No live browser capture, transcript archive or production integration."
+  ]
+}

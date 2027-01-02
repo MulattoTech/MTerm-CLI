@@ -1,0 +1,67 @@
+{
+  "change_id": "2026-11-16-local-fleet-dashboard",
+  "provider": "OpenAI",
+  "model": "GPT-6 Medium",
+  "identity_basis": "assistant self-reported, not cryptographically attested",
+  "base_sha": "15dd5de8387507774f6471e4b34d108a492393dc",
+  "reviewed_at_utc": "2026-11-17T00:02:07.866739+00:00",
+  "summary": "Opt-in local multi-client MTerm MCP telemetry and Herdr-like loopback-only dashboard, grounded real tool/job counts and category percentages.",
+  "requirements": [
+    "CLI-264",
+    "CLI-265",
+    "CLI-286",
+    "CLI-289",
+    "CLI-290",
+    "CLI-291",
+    "CLI-300"
+  ],
+  "decisions": [
+    "Use the existing model-agnostic stdio MCP server, not a new Codex-dependent tool protocol.",
+    "Require --fleet-dir ABS_PATH to opt in; only operator-selected instance labels and client-reported names are displayed.",
+    "Measure true MTerm-owned process sessions and tool invocations, not token usage, model quota or job completion percentages.",
+    "Separate a loopback-only read-only dashboard from normal MCP startup and remote Cloudflare transport.",
+    "Retain filesystem roots, independent write/exec flags, cancellation, process budgets and normal cleanup."
+  ],
+  "tests": [
+    {
+      "command": "node --test --test-force-exit tests/fleet-monitor.test.mjs tests/fleet-mcp-client.test.mjs",
+      "result": "Focused local real-client suite PASS, including two official MCP SDK clients, a scope denial and a running owned process. One Windows symlink privilege skip."
+    },
+    {
+      "command": "TypeScript 7.0.2 -p tsconfig.json",
+      "result": "PASS with isolated pinned dependency sandbox and reused existing compatible TS compiler."
+    },
+    {
+      "command": "Full normal build/check, installed package and Linux CI",
+      "result": "Pending; cannot claim until actually run."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "ids": "CLI-264/265/286/289/290/291/300",
+      "assessment": "Only additional local fleet activity capability evidenced. No stage/weight change because full target and platform acceptance remain unverified."
+    },
+    {
+      "ids": "CLI-229",
+      "assessment": "No stage change; this runtime activity dashboard is distinct from the offline searchable roadmap dashboard."
+    }
+  ],
+  "limitations": [
+    "Only opt-in MTerm hosts are counted; no public or multi-user authentication.",
+    "Client and model names are labels or MCP self-reports, not verified identities.",
+    "Token, quota, billing, provider consumption and GPU utilization are not measured.",
+    "Windows symlink-specific test skipped for local OS permissions; further platform gates pending."
+  ],
+  "files": [
+    "src/cli.ts",
+    "src/mcp.ts",
+    "src/fleet-telemetry.ts",
+    "src/fleet-dashboard.ts",
+    "tests/fleet-monitor.test.mjs",
+    "tests/fleet-mcp-client.test.mjs",
+    "README.md",
+    "docs/FLEET_ACTIVITY.md",
+    "docs/SECURITY.md",
+    "docs/HANDOFF.md"
+  ]
+}

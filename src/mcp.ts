@@ -10,6 +10,7 @@
 // Modified: 2026-10-05-codex-parity-foundation; opt-in bounded DesktopCommander file aliases.
 // AI-Change: 2026-10-04-local-mcp (OpenAI / GPT-6 Astra Pro; self-reported)
 import os from 'node:os';
+import { FleetTelemetry } from './fleet-telemetry.js';
 import { CompatibilityConfig, compatibilityConfigSchemas } from './compat-config.js';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
@@ -52,11 +53,16 @@ export interface HostOptions {
   showPacks?: readonly string[];
   upstream?: string;
   processBudget?: unknown;
+  fleetDir?: string;
+  clientLabel?: string;
   allowIsolatedExec?: boolean;
   isolationPolicy?: unknown;
 }
 export async function runMcp(options: HostOptions): Promise<void> {
   const roots = options.roots ?? [options.root];
+  const telemetry = options.fleetDir
+    ? await FleetTelemetry.open(options.fleetDir, options.clientLabel)
+    : undefined;
   const configuration = options.compatDesktopCommander
     ? await CompatibilityConfig.create({
         roots,
@@ -74,6 +80,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
     allowExec: options.allowExec,
     budgets: options.processBudget,
   });
+  telemetry?.setOwnedJobs(() => jobs.resourceStatus().usage.activeJobs);
   const git = await GitService.create(roots);
   const isolationModule = options.allowIsolatedExec ? await import('./isolation.js') : undefined;
   const isolation = isolationModule
@@ -146,7 +153,12 @@ export async function runMcp(options: HostOptions): Promise<void> {
       return (this.closing ??= Promise.resolve().then(async () => {
         await super.close();
         try {
-          const outcomes = await Promise.allSettled([jobs.close(), isolation?.close(), finder?.close()]);
+          const outcomes = await Promise.allSettled([
+            jobs.close(),
+            isolation?.close(),
+            finder?.close(),
+            telemetry?.close(),
+          ]);
           if (outcomes.some((r) => r.status === 'rejected'))
             fail('CLEANUP_UNCONFIRMED', 'Owned cleanup was not confirmed.');
         } catch {
@@ -199,8 +211,13 @@ export async function runMcp(options: HostOptions): Promise<void> {
             },
           },
           async (args, ctx) => {
+            // The peer's MCP initialize metadata is self-reported, not an
+            // authenticated model/provider identity. Never infer a model.
+            telemetry?.setClientReportedName(server.server.getClientVersion()?.name);
             const began = performance.now();
             let release: (() => void) | undefined;
+            const finishTelemetry = telemetry?.begin(name);
+            let telemetryOutcome = 'ok';
             try {
               release = admission.enter(cleanupTools.has(name));
               cancelled(ctx.mcpReq.signal);
@@ -214,6 +231,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
                   'RESPONSE_LIMIT',
                   'Response exceeds wire budget; request a smaller range or result count.',
                 );
+              if (rawText && (result as DesktopTextResult).isError) telemetryOutcome = 'TOOL_ERROR';
               audit.push({
                 at: new Date().toISOString(),
                 tool: name,
@@ -235,6 +253,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
               };
             } catch (error) {
               const result = { ok: false, error: safeError(error) };
+              telemetryOutcome = result.error.code;
               audit.push({
                 at: new Date().toISOString(),
                 tool: name,
@@ -248,6 +267,13 @@ export async function runMcp(options: HostOptions): Promise<void> {
               };
             } finally {
               release?.();
+              if (finishTelemetry) {
+                try {
+                  await finishTelemetry(telemetryOutcome, performance.now() - began);
+                } catch {
+                  process.stderr.write('MTerm fleet telemetry update unavailable.\n');
+                }
+              }
               while (audit.length > 256) audit.shift();
             }
           },
@@ -558,6 +584,14 @@ export async function runMcp(options: HostOptions): Promise<void> {
           },
           networkListener: false,
           remoteWebRelay: false,
+          fleetTelemetry: {
+            enabled: !!telemetry,
+            labelSource: 'operator',
+            clientIdentityVerified: false,
+            tokenUsageMeasured: false,
+            dashboardListenerStartedByMcp: false,
+            ownedProcessSessionsAvailable: !!telemetry,
+          },
           desktopCommanderCompatibility: {
             enabled: options.compatDesktopCommander === true,
             fullParity: false,
@@ -853,6 +887,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
     };
   });
   await transport.close();
+  await telemetry?.close();
   process.off('SIGINT', shutdown);
   process.off('SIGTERM', shutdown);
 }

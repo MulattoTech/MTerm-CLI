@@ -108,7 +108,7 @@ export async function withPackageWorkspace(
   // This affects future children only; it cannot undo hooks already loaded in this verifier.
   for (const key of Object.keys(env))
     if (
-      /token|secret|password/i.test(key) ||
+      /token|secret|password|credential|oauth|(?:api|private)[_-]?key/i.test(key) ||
       /^(?:node_(?:path|options)|npm_config_node[-_]options)$/i.test(key)
     )
       delete env[key];

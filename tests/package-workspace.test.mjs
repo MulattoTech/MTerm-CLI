@@ -494,14 +494,27 @@ for (const verifyFails of [true, false]) {
 }
 
 test('package verification children inherit no credential-shaped variables', async () => {
-  const names = ['A_TOKEN', 'A_SECRET', 'A_PASSWORD', 'AZURE_CREDENTIALS', 'GOOGLE_OAUTH_CLIENT', 'OPENAI_API_KEY', 'SIGNING_PRIVATE_KEY', 'APIKEY'];
+  const names = [
+    'A_TOKEN',
+    'A_SECRET',
+    'A_PASSWORD',
+    'AZURE_CREDENTIALS',
+    'GOOGLE_OAUTH_CLIENT',
+    'OPENAI_API_KEY',
+    'SIGNING_PRIVATE_KEY',
+    'APIKEY',
+  ];
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-cred-filter-'));
   try {
     const inheritedEnv = { ...Object.fromEntries(names.map((name) => [name, 'fixture'])), KEEP_ME: 'yes' };
-    await withPackageWorkspace(root, async ({ env }) => {
-      for (const name of names) assert.equal(env[name], undefined, name);
-      assert.equal(env.KEEP_ME, 'yes');
-    }, { inheritedEnv });
+    await withPackageWorkspace(
+      root,
+      async ({ env }) => {
+        for (const name of names) assert.equal(env[name], undefined, name);
+        assert.equal(env.KEEP_ME, 'yes');
+      },
+      { inheritedEnv },
+    );
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

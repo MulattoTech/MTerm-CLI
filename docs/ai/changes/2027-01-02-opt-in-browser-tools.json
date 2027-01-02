@@ -1,0 +1,58 @@
+{
+  "change_id": "2027-01-02-opt-in-browser-tools",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T07:41:42Z",
+  "base_sha": "c1b073076d925ffee6feeb826fc91e87760837c0",
+  "issues": [],
+  "requirements": [
+    "CLI-264",
+    "CLI-265"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-opt-in-browser-tools.json",
+    "docs/roadmap/review.json",
+    "docs/SECURITY.md",
+    "package.json",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "src/cli.ts",
+    "src/mcp.ts",
+    "src/tools/browser.ts",
+    "tests/tools-browser.test.mjs",
+    "tests/tools-unwired.test.mjs"
+  ],
+  "decisions": [
+    "Owner approved installing Playwright and adding the browser tools.",
+    "Off unless --allow-browser; refused with --packs-only; not offered to the remote agent.",
+    "Playwright 1.65.1 is a pinned development dependency loaded only when used, so the installed product does not grow."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/tools-*.test.mjs tests/gateway-artifact.test.mjs",
+      "result": "Windows local passed, including a real headless page."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "An installed package needs playwright added by the owner.",
+    "Pages and page scripts can reach the local network."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

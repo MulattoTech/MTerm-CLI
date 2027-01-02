@@ -5,14 +5,15 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { powerShellLiteral } from '../dist/tools/desktop.js';
 
-test('no program entry or tool imports the local tool modules', async () => {
+test('only the opt-in browser module is loaded by a program entry or tool', async () => {
   const root = new URL('../src/', import.meta.url);
   const offenders = [];
   for (const name of await readdir(root, { recursive: true })) {
     const file = name.replaceAll('\\', '/');
     if (!file.endsWith('.ts') || file.startsWith('tools/')) continue;
-    if (/from '\.\/tools\/|import\('\.\/tools\//.test(await readFile(new URL(file, root), 'utf8')))
-      offenders.push(file);
+    const loaded =
+      (await readFile(new URL(file, root), 'utf8')).match(/(?:from |import\()'\.\/tools\/[^']+'/g) ?? [];
+    for (const line of loaded) if (!line.endsWith("/browser.js'")) offenders.push(file + ' ' + line);
   }
   assert.deepEqual(offenders, []);
 });

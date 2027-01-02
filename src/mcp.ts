@@ -59,6 +59,7 @@ export interface HostOptions {
   fleetDir?: string;
   clientLabel?: string;
   allowIsolatedExec?: boolean;
+  allowBrowser?: boolean;
   isolationPolicy?: unknown;
 }
 export async function runMcp(options: HostOptions): Promise<void> {
@@ -151,6 +152,10 @@ export async function runMcp(options: HostOptions): Promise<void> {
     'mterm_stop_isolated',
     'mterm_isolation_status',
   ]);
+  const browserModule = options.allowBrowser ? await import('./tools/browser.js') : undefined;
+  const browser = browserModule
+    ? new browserModule.BrowserController(files.policy, files.allowWrite)
+    : undefined;
   const admission = new WorkAdmission();
   const audit: Array<{ at: string; tool: string; outcome: string; durationMs: number }> = [];
   class OwnedTransport extends StdioServerTransport {
@@ -165,6 +170,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
             isolation?.close(),
             finder?.close(),
             telemetry?.close(),
+            browser?.close(),
           ]);
           if (outcomes.some((r) => r.status === 'rejected'))
             fail('CLEANUP_UNCONFIRMED', 'Owned cleanup was not confirmed.');
@@ -565,6 +571,22 @@ export async function runMcp(options: HostOptions): Promise<void> {
         }
       }
       const empty = z.strictObject({});
+      if (browser && browserModule) {
+        const schemas = browserModule.browserSchemas;
+        const tools = [
+          ['navigate', 'Open an http or https page in a fresh headless browser.', false],
+          ['click', 'Click the first element matching a selector.', false],
+          ['type', 'Fill or type text into the first matching element.', false],
+          ['screenshot', 'PNG of the current page; saving to a new .png file needs --allow-write.', false],
+          ['snapshot', 'Bounded role and name tree of the current page.', true],
+          ['evaluate', 'Run JavaScript in the current page. Page code can reach the network.', false],
+          ['close', 'Close the headless browser.', false],
+        ] as const;
+        for (const [name, description, readOnly] of tools)
+          add('mterm_browser_' + name, description, schemas[name], readOnly, (args, signal) =>
+            browser[name](args, signal),
+          );
+      }
       if (isolation && isolationModule) {
         add(
           'mterm_run_isolated',
@@ -603,6 +625,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
           configWriteEnabled: configuration?.allowConfigWrite ?? false,
           writeEnabled: files.allowWrite,
           executionEnabled: jobs.allowExec,
+          browserEnabled: !!browser,
           executionMode: 'unsandboxed-os-user',
           isolation: isolation?.status() ?? {
             configured: !!options.isolationPolicy,

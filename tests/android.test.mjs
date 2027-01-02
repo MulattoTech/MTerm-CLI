@@ -229,3 +229,16 @@ test('local calibration reports only requested pixel anchors for the foreground 
   await assert.rejects(androidInspect([...base.slice(0, 2), 'org.wrong.package'], run));
   assert.equal(calls.filter((x) => x === 'exec-out screencap -p').length, 1);
 });
+
+test('an Android host takes none of the options that widen what a client can do', async () => {
+  const { parseHost } = await import('../dist/cli.js');
+  const base = ['--stdio', '--root', process.cwd(), '--android-profile', path.resolve('profile.json')];
+  assert.doesNotThrow(() => parseHost(base));
+  for (const extra of [
+    ['--allow-write'],
+    ['--allow-exec'],
+    ['--allow-browser'],
+    ['--fleet-dir', path.resolve('fleet')],
+  ])
+    assert.throws(() => parseHost([...base, ...extra]), /dedicated Android host/, extra[0]);
+});

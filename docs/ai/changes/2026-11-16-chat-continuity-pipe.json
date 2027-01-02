@@ -1,0 +1,58 @@
+{
+  "change_id": "2026-11-16-chat-continuity-pipe",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T13:00:00.000Z",
+  "base_sha": "1e529d6fc99e4b0dda1f09861654b33889a8b03d",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-pipe.ts",
+    "tests/conversation-retention-pipe.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-pipe.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-pipe.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use opt-in-only Windows named-pipe transport with random pipe name, no IP/TCP listener or browser installation.",
+    "Reject unauthenticated/replayed/oversized frames; defer to in-process gate for short-lived 256-bit sessions and opt-outs.",
+    "Persist opt-outs locally as versioned policy with temp-write/fsync/rename; gate rejects opted-out IDs even if policy write fails.",
+    "Treat client-supplied origin string as untrusted, not proof of the real browser origin; do not enable actual capture before trusted handoff and security review."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-pipe.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-pipe.test.mjs tests/conversation-retention-gate.test.mjs tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 38/38 synthetic tests."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No actual restart recovery acceptance through browser client."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Named-pipe protocol not installed or accepted in production."
+    }
+  ],
+  "limitations": [
+    "OS-local Windows named pipe still requires trusted token handoff and same-user access controls review; claimed origin field is spoofable.",
+    "Policy update write errors may retain a temporary file; fail-closed opt-out remains in memory until restart, but no running browser capture exists.",
+    "No extension, installed plugin, actual conversation, encrypted backup, GitHub publication or Cloudflare integration.",
+    "Full broad check has no qualifying PASS."
+  ]
+}

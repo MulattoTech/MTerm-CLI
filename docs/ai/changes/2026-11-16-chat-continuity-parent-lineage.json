@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-parent-lineage",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "157fbcf1910818c054571d8bc02fe1b1525eb072",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-native-process-observer.ps1",
+    "tests/conversation-retention-native-process-observer.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-parent-lineage.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-parent-lineage.json"
+  ],
+  "decisions": [
+    "Query Win32_Process ParentProcessId only for explicit already-opened target PID.",
+    "Recheck held process PID/creation time after CIM observation.",
+    "Mark parentage as unauthenticated due to PID reuse and exited parent risks."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-process-observer.test.mjs",
+      "result": "3 passed, 0 failed; child parent PID matches test runner"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No authenticated extension/tab-origin consent path."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Parent PID is snapshot-only; cannot attest browser-launched caller."
+    }
+  ],
+  "limitations": [
+    "No parent process HANDLE or creation time binding.",
+    "No live browser inspection, recording or registry changes.",
+    "No Codex inference."
+  ],
+  "next_unverified_action": "Bind parent process PID to held HANDLE/creation time and test parent PID reuse/exit under synthetic or disposable fixtures."
+}

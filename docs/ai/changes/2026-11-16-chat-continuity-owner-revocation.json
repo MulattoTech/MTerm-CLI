@@ -1,0 +1,45 @@
+{
+  "change_id": "2026-11-16-chat-continuity-owner-revocation",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "b13ae08fe37a9b715a5260edc304ace3537888b2",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "tests/conversation-retention-handshake-boundary.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-owner-revocation.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-owner-revocation.json"
+  ],
+  "decisions": [
+    "Verify native protocol cannot invoke owner-only enable.",
+    "Verify stop, disconnect, and session recreation revoke synthetic recording authority."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-handshake-boundary.test.mjs",
+      "result": "5 PASS, 0 FAIL including 3 new cases"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No owner gesture or browser provenance authenticated."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No installed native host or trusted caller binding."
+    }
+  ],
+  "limitations": [
+    "Direct host-only enable simulated in tests, not a secure production owner authorization adapter.",
+    "No live recording, ACL/registry mutation or Codex inference."
+  ],
+  "next_unverified_action": "Specify authoritative owner consent token and independent browser-origin attestation interface before any real integration."
+}

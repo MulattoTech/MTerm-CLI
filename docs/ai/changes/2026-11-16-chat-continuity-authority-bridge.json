@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-authority-bridge",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T22:00:00.000Z",
+  "base_sha": "3ce3e1ec3c5ece58b32e6d9d5c0d7eeab6b5ee10",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-gap-bridge.ts",
+    "tests/conversation-retention-gap-bridge.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-authority-bridge.json",
+    "docs/validation/2026-11-16-chat-continuity-authority-bridge.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "When durable authority is supplied, implicit enable throws and arm(epoch) must validate explicit prior grant.",
+    "Journal append is fully wrapped in cross-process withAuthorizedWrite; duplicate/retry also requires valid current consent.",
+    "Bridge disable and exclude serialize with in-flight flush and persist durable revoke or exclusion.",
+    "Legacy bridge without authority remains synthetic-only for existing fixtures; no production wiring.",
+    "Stale bridge instances and restarted bridges refuse revoked epochs."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-gap-bridge.test.mjs tests/conversation-retention-authority.test.mjs",
+      "result": "PASS 18/18."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only synthetic integration."
+    }
+  ],
+  "limitations": [
+    "Bridge can be constructed without durable authority for legacy synthetic tests; production must forbid that mode.",
+    "Owner grant remains an unauthenticated source API not exposed to production.",
+    "No real browser capture, transcript archive, or cloud synchronization."
+  ]
+}

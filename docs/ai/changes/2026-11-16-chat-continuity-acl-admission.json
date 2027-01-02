@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-acl-admission",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:58:00.000Z",
+  "base_sha": "9e389c3d2b66a732298f2cdf6f3da4aa0dc41778",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-acl-admission.ts",
+    "tests/conversation-retention-acl-admission.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-acl-admission.json",
+    "docs/validation/2026-11-16-chat-continuity-acl-admission.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Source-only ACL assessment admits only protected ACLs owned by the current SID with allow ACEs limited to owner, SYSTEM and Administrators.",
+    "Inherited ACLs, unknown principals, denial ACEs, owner mismatch and missing inspector evidence deny.",
+    "Read-only Windows Get-Acl probe uses a bounded subprocess and returns only admission/reason without raw ACL identities or paths.",
+    "No owner ACL changes or production recording activation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-acl-admission.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only ACL assessment."
+    }
+  ],
+  "limitations": [
+    "ACL assessment is not yet wired into durable authority or guarded factory; no production enforcement claimed.",
+    "Windows Get-Acl and path checks are not atomic handle-anchored authorization; same-account processes and races remain.",
+    "No ACL permissions were changed or certified for production."
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "change_id": "2026-11-16-chat-continuity-handshake-boundary",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "b33bd0e0adc6ad534ae3c20fd7432bd090ae8ec9",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "tests/conversation-retention-handshake-boundary.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-handshake-boundary.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-handshake-boundary.json"
+  ],
+  "decisions": [
+    "Test protocol pairing and candidate launch-review evidence together without enabling recording.",
+    "Require independent trusted OS/browser provenance and owner consent before any future live integration."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-handshake-boundary.test.mjs",
+      "result": "2 PASS, 0 FAIL, no files written"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic candidate origin does not establish browser source/owner consent."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No installed or authenticated native messaging caller."
+    }
+  ],
+  "limitations": [
+    "Integration tests only; no live browser or native host registered.",
+    "Host enableRecording is a trusted owner-only method and must never be remotely reachable from protocol."
+  ],
+  "next_unverified_action": "Design isolated trusted owner-command-to-native-host authorization binding with revocation; no live capture."
+}

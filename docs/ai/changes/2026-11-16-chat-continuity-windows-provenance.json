@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-windows-provenance",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "78857ec305cef35cb1d19034fac4260ff66e12cd",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-windows-provenance.ts",
+    "tests/conversation-retention-windows-provenance.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-windows-provenance.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-windows-provenance.json"
+  ],
+  "decisions": [
+    "Keep Native Messaging stdio distinct from owned Windows named pipe transport.",
+    "Treat Toolhelp parent PID and process image path as snapshot claims, not authentication.",
+    "Fail closed on inconsistent, malformed and unavailable process evidence."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-windows-provenance.test.mjs",
+      "result": "3 passed, 0 failed"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No browser extension/tab consent evidence or live capture integration."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No actual handle-bound native caller attestation; read-only review classifier only."
+    }
+  ],
+  "limitations": [
+    "No real Win32 API invocation or installed native host.",
+    "Process snapshots and image paths do not prevent PID reuse or forged claims.",
+    "No ACL change or paid inference."
+  ],
+  "next_unverified_action": "Qualify a native OS-backed process observer with process-start-time/PID-reuse defense and separately attest browser extension/consent."
+}

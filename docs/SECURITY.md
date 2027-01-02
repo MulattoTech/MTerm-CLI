@@ -748,6 +748,43 @@ do not make pathname checks followed by unlink atomic: hostile final-check races
 inode reuse and same-inode content changes remain outside the private-directory
 guarantee. No stale-lock stealing or automatic retry is added.
 
+## Opt-in local fleet telemetry and dashboard - 2026-11-16
+
+Fleet reporting is an opt-in local metadata channel for independently launched
+MCP stdio hosts, not a remote multi-tenant telemetry service.
+
+- The default MCP command remains stdio-only, read-only and without a new
+  network listener. `--fleet-dir ABS_PATH` enables an owner-selected
+  on-disk instance record with atomic updates. Operator labels and MCP client
+  names are **not** verified model or user identities.
+- Telemetry excludes tool arguments, files, terminal output, secrets,
+  prompts, token usage and free-text exception messages. It records bounded
+  tool names, response codes, durations and actual MTerm-owned job counts.
+- `fleet dashboard --state-dir ABS_PATH` is separate read-only HTTP bound
+  to 127.0.0.1, with strict Host/Origin checks, no permissive CORS or
+  write endpoints, no-store responses, a restrictive CSP and DOM textContent
+  display. Local OS users who can access the directory or loopback port can
+  see this metadata.
+- Readers ignore malformed, oversized or symlinked files, do not treat them
+  as execution instructions, mark stale processes as stale and cap listing
+  sizes. Old instance files are retained until the owner cleans them up.
+- No public Cloudflare endpoint, startup daemon, shared credential or
+  hosted telemetry service was enabled. This preview does NOT measure
+  external Codex/MJobs work, LLM token usage, GPU utilization or billing.
+
+See [Fleet Activity](FLEET_ACTIVITY.md) for detailed controls and limits.
+
+## Conversation retention: unwired, with open findings - 2027-01-02
+
+The source is in the tree but no CLI command, MCP tool or package entry uses it.
+Do not connect it until these review findings are fixed and re-reviewed:
+
+- Some record and append functions, and the coverage-gap flush, write without an owner consent check.
+- Disabling the recorder does not stop writes already in flight.
+- The tab lifecycle model keeps the full URL and conversation ID while disabled.
+- The event journal stores chat text unencrypted with default permissions and keeps unvalidated extra fields.
+- The owner status script uses a fixed local storage path.
+
 ## Local tool modules: unwired - 2027-01-02
 
 `src/tools/` holds saved modules (code search, desktop input and clipboard, filesystem, git,

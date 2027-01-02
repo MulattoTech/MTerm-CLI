@@ -1,0 +1,60 @@
+{
+  "change_id": "2026-11-16-chat-continuity-store",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T11:20:00.000Z",
+  "base_sha": "a83a0953cc7de943c791fcf08d81fc1cc2ee9ed5",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-store.ts",
+    "tests/conversation-retention-store.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-store.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-store.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Local-only, single-writer file journal with fsync on each append; browser capture and network exposure remain disabled.",
+    "Validate/reconstruct each complete JSONL frame; refuse corrupt complete frames; trim only incomplete terminal frame.",
+    "Bound journal size to 16 MiB, refuse symbolic link target, and preserve primary worktree."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-store.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND as expected."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "npm run typecheck",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 15/15 synthetic tests."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Journal primitive does not demonstrate actual process restart/recovery acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No live recorder or independently observed checkpoint recovery yet."
+    }
+  ],
+  "limitations": [
+    "No cross-process lock; one writer per conversation is required.",
+    "No actual ChatGPT page capture, attachments, search, browser extension, MCP, cloud sync or dashboard.",
+    "Slice 01 full npm run check terminated without completion summary; logs include unrelated Windows EPERM rename failure."
+  ]
+}

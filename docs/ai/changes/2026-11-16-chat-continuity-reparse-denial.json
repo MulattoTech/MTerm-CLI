@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-reparse-denial",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "d79b6a9c17f21f018f63fd624bf67283ea8d14e2",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-native-file-id-probe.ps1",
+    "tests/conversation-retention-win32-file-id.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-reparse-denial.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-reparse-denial.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Reproduce parent junction traversal acceptance in a disposable Windows test before changing code.",
+    "Reject any observed reparse ancestor or inaccessible component before native identity observation.",
+    "Keep the pre-open ancestry check explicitly non-atomic and mutation authorization permanently false."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-win32-file-id.test.mjs",
+      "result": "PASS 4/4 after red test."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Diagnostic hardening does not activate recording."
+    }
+  ],
+  "limitations": [
+    "Ancestor pathname observations remain TOCTOU-sensitive.",
+    "No trusted caller provenance or handle-relative ACL transaction.",
+    "No production integration or capture."
+  ]
+}

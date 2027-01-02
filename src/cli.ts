@@ -28,6 +28,8 @@ export function parseHost(args: string[]) {
   let compatConfig: string | undefined;
   let packRegistry: string | undefined;
   let processBudget: ProcessBudget | undefined;
+  let fleetDir: string | undefined;
+  let clientLabel: string | undefined;
   let isolationPolicy: IsolationPolicy | undefined;
   for (let i = 0; i < args.length; i++) {
     const option = args[i];
@@ -40,12 +42,21 @@ export function parseHost(args: string[]) {
       option === '--show-pack' ||
       option === '--upstream' ||
       option === '--process-budget' ||
+      option === '--fleet-dir' ||
+      option === '--client-label' ||
       option === '--isolation-policy'
     ) {
       const value = args[++i];
       if (!value || value.startsWith('--')) fail('USAGE', option + ' requires a value.');
       if (option === '--root') roots.push(path.resolve(value));
-      else if (option === '--compat-config') {
+      else if (option === '--fleet-dir') {
+        if (fleetDir || !path.isAbsolute(value)) fail('USAGE', '--fleet-dir requires one absolute path.');
+        fleetDir = path.resolve(value);
+      } else if (option === '--client-label') {
+        if (clientLabel || value.length > 56 || !/^[a-zA-Z0-9 _.-]+$/.test(value))
+          fail('USAGE', '--client-label requires one short operator-selected display label.');
+        clientLabel = value;
+      } else if (option === '--compat-config') {
         if (compatConfig || !path.isAbsolute(value))
           fail('USAGE', '--compat-config requires one absolute file path.');
         compatConfig = path.resolve(value);
@@ -113,6 +124,7 @@ export function parseHost(args: string[]) {
     fail('USAGE', '--show-pack takes packs that --allow-pack also names.');
   if (allowIsolatedExec && !isolationPolicy)
     fail('USAGE', '--allow-isolated-exec requires an explicit --isolation-policy.');
+  if (clientLabel && !fleetDir) fail('USAGE', '--client-label requires --fleet-dir.');
   return {
     root: roots[0]!,
     roots,
@@ -131,11 +143,13 @@ export function parseHost(args: string[]) {
     showPacks,
     upstream,
     processBudget,
+    fleetDir,
+    clientLabel,
   };
 }
 
 function help() {
-  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli knowledge preflight --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC\n  mterm-cli knowledge gate --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC --family FAMILY --enabled on --session new --fast off --mode canary\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack) [--packs-only [--router [--show-pack ID] [--upstream ABS_FILE]]].\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
+  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli mcp --stdio --root PATH --fleet-dir ABS_PATH [--client-label LABEL]\n  mterm-cli fleet dashboard --state-dir ABS_PATH [--port 18735]\n  mterm-cli fleet status --state-dir ABS_PATH --json\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli knowledge preflight --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC\n  mterm-cli knowledge gate --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC --family FAMILY --enabled on --session new --fast off --mode canary\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack) [--packs-only [--router [--show-pack ID] [--upstream ABS_FILE]]].\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
 }
 async function doctor(args: string[]) {
   const { settings } = await import('./config.js');
@@ -219,6 +233,40 @@ export async function main(args: string[]): Promise<number> {
     const options = parseHost(args.slice(1));
     await (await import('./mcp.js')).runMcp(options);
     return 0;
+  }
+  if (args[0] === 'fleet') {
+    const mode = args[1];
+    if (mode !== 'dashboard' && mode !== 'status') fail('USAGE', 'Use fleet dashboard|status.');
+    let directory: string | undefined;
+    let port = 18735;
+    for (let i = 2; i < args.length; i++) {
+      if (args[i] === '--state-dir' && !directory) {
+        const val = args[++i];
+        if (!val || !path.isAbsolute(val)) fail('USAGE', '--state-dir requires an absolute path.');
+        directory = path.resolve(val);
+      } else if (args[i] === '--port' && mode === 'dashboard') {
+        const val = args[++i];
+        if (!val || !/^[0-9]{1,5}$/.test(val)) fail('USAGE', '--port requires a decimal port.');
+        port = Number(val);
+        if (port < 1024 || port > 65535) fail('USAGE', 'Choose a port from 1024 to 65535.');
+      } else if (args[i] === '--json' && mode === 'status') {
+        // status always uses structured output
+      } else fail('USAGE', 'Unsupported fleet argument.');
+    }
+    if (!directory) fail('USAGE', 'fleet requires --state-dir ABS_PATH.');
+    if (mode === 'status') {
+      const { readFleetSnapshot } = await import('./fleet-telemetry.js');
+      console.log(JSON.stringify(await readFleetSnapshot(directory), null, 2));
+      return 0;
+    }
+    const { startFleetDashboard } = await import('./fleet-dashboard.js');
+    const dashboard = await startFleetDashboard(directory, port);
+    console.log('MTerm Fleet Dashboard: ' + dashboard.url);
+    // Deliberately foreground-only; Ctrl+C closes the loopback listener.
+    return await new Promise<number>((resolve) => {
+      process.once('SIGINT', () => dashboard.server.close(() => resolve(0)));
+      process.once('SIGTERM', () => dashboard.server.close(() => resolve(0)));
+    });
   }
   if (args[0] === 'knowledge')
     return (await import('./orca-knowledge-preflight.js')).knowledgeMain(args.slice(1));

@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-path-race-trace",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "87a6335922d48471e7d75039fc39e16ad74962ed",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-path-race-trace.ts",
+    "tests/conversation-retention-path-race-trace.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-path-race-trace.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-path-race-trace.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use deterministic synthetic identity traces to evidence a pre-open pathname race; do not mutate live directories.",
+    "Never infer durable identity or mutation authorization from finite snapshots, including matching endpoints.",
+    "No production, provisioning or recording integration."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-path-race-trace.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only race fixture does not activate capture."
+    }
+  ],
+  "limitations": [
+    "Synthetic model is not an independently reproduced Windows exploit.",
+    "No handle-relative traversal or authorization implementation.",
+    "No live browser capture."
+  ]
+}

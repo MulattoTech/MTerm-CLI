@@ -1,0 +1,47 @@
+{
+  "change_id": "2026-11-16-chat-continuity-host-integration",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "cd6ea085bdf9dbd51085c3f7a6f212d431c8364f",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "tests/conversation-retention-host-integration.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-host-integration.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-host-integration.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Exercise existing HMAC, native-host, protected credential generation and explicit opt-in together rather than duplicate implementation.",
+    "Use disposable test directories and synthetic frames only; do not submit record events.",
+    "Retain production disabled and no OS caller attestation claim."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-host-integration.test.mjs",
+      "result": "PASS 2/2."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Synthetic host composition, no live capture."
+    }
+  ],
+  "limitations": [
+    "No real browser/native messaging integration.",
+    "No OS caller provenance or trusted root chain.",
+    "No recording activation or ACL changes."
+  ]
+}

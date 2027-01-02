@@ -296,6 +296,463 @@ No live service, real configuration/credential, provider or deployment changed.
 
 See [repair evidence](validation/2026-11-13-exact-state-identity/README.md).
 
+# Local multi-client MTerm Fleet Activity preview - November 16, 2026
+
+Isolated branch `feat/mcp-fleet-observability-20261116` implements an
+explicit opt-in local MCP activity monitor and loopback-only dashboard.
+Two real independent official MCP SDK clients completed observed tool calls,
+including a genuine root-policy refusal. A separate real-process fixture
+showed one MTerm-owned running job then zero after an actual stop.
+
+The dashboard reports only measured per-instance tool counts, in-flight
+calls, owned jobs, failure status and category percentages. It does not
+infer model identity, billing/quota/token utilization or completion progress.
+
+The default MCP transport, root isolation and tool execution grants remain
+unchanged. No default network listener, public tunnel, background process,
+or MTerm-GUI dependency was added.
+
+This is not the same as the offline searchable CLI roadmap dashboard
+(CLI-229), and it does not justify promoting any of the 300 CLI stages.
+See `docs/FLEET_ACTIVITY.md` and
+`docs/ai/changes/2026-11-16-local-fleet-dashboard.json`.
+
+# Conversation retention clock rollback guard — November 16, 2026
+
+Slice 73 revokes an active recorder session on a backward or invalid host clock reading and rejects unsafe session deadline creation. Six focused gate tests pass, including disposable-root no-write checks. This detects sampled rollback but does not prove monotonic elapsed time across unobserved gaps. [Validation](validation/2026-11-16-chat-continuity-clock-rollback.md). CLI-012/CLI-242 acceptance remains unchanged; no live capture.
+
+---
+
+# Conversation retention recorder session expiry status — November 16, 2026
+
+Slice 72 corrects a stale host status flag: `recordingEnabled` now follows the gate's 60-second expiry without renewing permission. A deterministic fake-clock test confirms status becomes false at the deadline, and expired records are denied without files. [Validation](validation/2026-11-16-chat-continuity-session-expiry-status.md). No CLI-012/CLI-242 acceptance change or live recording.
+
+---
+
+# Conversation retention owner/browser authorization candidate — November 16, 2026
+
+Slice 71 adds a one-shot offline contract correlating synthetic extension origin, consent nonce, session ID and freshness under independent probes. Four tests pass for agreement, mismatch, expiration, replay and missing evidence. All outcomes remain non-authorizing because callback provenance is not established. [Validation](validation/2026-11-16-chat-continuity-authorization-candidate.md). No CLI-012/CLI-242 acceptance change or live capture.
+
+---
+
+# Conversation retention owner-side revocation tests — November 16, 2026
+
+Slice 70 adds three offline integration tests for protocol inability to enable recording, direct host-side disable, disconnect cleanup, and rejection of stale handshake reuse. Five focused tests pass with disposable data. This is not production owner authentication; `enableRecording()` remains a trusted host-only method. [Validation](validation/2026-11-16-chat-continuity-owner-revocation.md). No CLI-012/CLI-242 acceptance change.
+
+---
+
+# Conversation retention synthetic browser handshake boundary — November 16, 2026
+
+Slice 69 adds offline cross-component regressions proving that matching extension launch claims and valid pairing do not automatically enable native-host recording or create journal files. Two tests pass. The host-only `enableRecording()` API must remain unreachable from protocol messages and requires independently authenticated owner consent and browser origin before live use. [Validation](validation/2026-11-16-chat-continuity-handshake-boundary.md). No CLI-012/CLI-242 stage change.
+
+---
+
+# Conversation retention held parent-process handle — November 16, 2026
+
+Slice 68 adds a second read-only Win32 handle for the CIM-reported parent PID, rechecks parent PID and creation FILETIME, checks image path and parent-before-child timing, and closes both handles. Three disposable-process tests pass. Parentage remains explicitly unauthenticated; this is not browser-origin evidence. [Validation](validation/2026-11-16-chat-continuity-parent-held-handle.md). CLI-012/CLI-242 unchanged.
+
+---
+
+# Conversation retention deterministic Windows lock fault tests — November 16, 2026
+
+Slice 67 adds an optional exclusive-open injection seam to test the existing bounded Windows lock retry without changing production defaults. Three new tests confirm transient `EPERM` recovery, persistent `EPERM` timeout and immediate `EACCES` refusal (14 focused tests pass). [Validation](validation/2026-11-16-chat-continuity-lock-fault-injection.md). Original native Windows error cause remains unproven; CLI-012/CLI-242 unchanged.
+
+---
+
+# Conversation retention Windows journal lock retry — November 16, 2026
+
+Slice 66 adds a bounded Windows-only retry for journal-lock `EPERM`. Twelve focused test runs passed. See [validation](validation/2026-11-16-chat-continuity-windows-lock-retry.md). No acceptance credit or live recording.
+
+---
+
+# Conversation retention Windows parent-process snapshot — November 16, 2026
+
+Slice 65 extends the held-handle observer with read-only CIM `Win32_Process.ParentProcessId`, followed by an on-handle identity recheck. A disposable test-owned child reports its test runner parent PID, but parentage remains explicitly unauthenticated because a PID can refer to an exited or reused process. Three existing Windows native tests pass. [Validation and Windows API limitation](validation/2026-11-16-chat-continuity-parent-lineage.md). No CLI-012/CLI-242 acceptance change. Next: parent HANDLE and creation-time binding, no real browser capture.
+
+---
+
+# Conversation retention read-only Win32 process-handle observer — November 16, 2026
+
+Slice 64 adds an isolated Windows PowerShell observer using real Win32 process handles (limited query), PID/FILETIME/image consistency checks and guaranteed handle close. Three tests passed against a disposable test-owned PowerShell process and missing/malformed PID cases. No live browser or native host process was inspected; the observer is not connected to recording. [Validation](validation/2026-11-16-chat-continuity-native-process-observer.md). CLI-012/CLI-242 remain unchanged. Next: browser-launched host lineage proof under sandboxed conditions.
+
+---
+
+# Conversation retention process-instance continuity review — November 16, 2026
+
+Slice 63 adds a synthetic process-instance continuity contract comparing PID, creation FILETIME, executable path and an observer handle marker, so PID reuse, handle replacement and inconsistent snapshots fail closed. Three tests pass. The marker is not a real HANDLE; matching reports remain unauthenticated review candidates. [Validation and official Win32 references](validation/2026-11-16-chat-continuity-process-instance.md). No CLI-012/CLI-242 stage change. Next: genuine native handle-owning observer feasibility, no live capture or ACL mutation.
+
+---
+
+# Conversation retention Windows process provenance feasibility — November 16, 2026
+
+Slice 62 adds a read-only classifier distinguishing Native Messaging stdio from owned named pipes, so a named-pipe client PID cannot be misapplied to a stdio caller. Toolhelp parent PID and queried executable path are treated as review-only snapshots, never process authentication. Three synthetic tests pass; [Win32 API evidence](validation/2026-11-16-chat-continuity-windows-provenance.md). CLI-012/CLI-242 do not advance. Next: native handle-bound OS observer feasibility and PID-reuse defenses, with no recording or ACL mutation.
+
+---
+
+# Conversation retention Chromium native-origin argument review — November 16, 2026
+
+Slice 61 adds a strict review-only parser for Chrome/Edge documented native-host launch arguments, checking expected extension ID and optional Windows decimal parent-window field. These arguments can be spoofed outside the browser and do not attest process identity, tab origin, or consent. Three synthetic tests pass. [Validation and official source links](validation/2026-11-16-chat-continuity-native-origin-argv.md). No CLI-012/CLI-242 maturity change or live activation. Next: independently verifiable OS/browser provenance path.
+
+---
+
+# Conversation retention launch-context probe contract — November 16, 2026
+
+Slice 60 adds a one-shot, fail-closed pair of async browser extension/native caller probe contracts. Matching injected observations are strictly review-only, not OS/browser attestation; no response can enable recording or modify ACLs. Three synthetic tests pass. [Validation](validation/2026-11-16-chat-continuity-launch-context.md). No CLI-012 or CLI-242 advancement. Next: actual trusted OS/browser adapter evidence and installed-host negatives before any activation.
+
+---
+
+# Conversation retention source-only entrypoint boundary — November 16, 2026
+
+Slice 59 inspected the native session, stdio harness, synthetic browser adapter and expected extension manifests. No installed native-host launcher, browser extension registration or OS/browser caller attestation is wired. Two regression tests prove supplied origin/owner claims cannot activate recording. [Validation](validation/2026-11-16-chat-continuity-entrypoint-boundary.md). CLI-012 and CLI-242 receive no stage credit. Next: trusted OS/browser-backed attestation integration design and negative tests, still no live activation.
+
+---
+
+# Conversation retention origin evidence comparison contract — November 16, 2026
+
+Slice 58 adds redacted, read-only classification of browser extension vs. observed transport ID and claimed vs. observed native caller fingerprint. Matching strings are only candidates, never authenticated provenance; absent, malformed or mismatched channels are rejected for trust. All reports prohibit capture and ACL mutation. Five synthetic tests pass. See [origin evidence validation](validation/2026-11-16-chat-continuity-origin-evidence.md). Next: establish a trusted OS/browser origin evidence adapter or document precise API limitations before any runtime integration.
+
+---
+
+# Conversation retention fail-closed live readiness inventory — November 16, 2026
+
+Slice 57 adds a pure diagnostic inventory of seven independent real-capture assurances (owner consent, browser origin, native caller, pinned root, ACL, opt-out, live recovery). Even a complete list of review-only evidence cannot authorize activation or permission mutation; malformed evidence fails closed. Five tests pass. See [live readiness validation](validation/2026-11-16-chat-continuity-live-readiness.md). Next: improve independently verifiable attestation contracts under disposable read-only tests, without switching on production recording.
+
+---
+
+# Conversation retention synthetic end-to-end recovery integration — November 16, 2026
+
+Slice 56 adds disposable integration tests across synthetic journal, explicit local export, validated read-only preview, checksum-bound consent and copy-only handoff. Four tests pass, including post-consent file tamper rejection, changed selection and fresh-preview invalidation. No production source activation, clipboard, network or browser submission. See [end-to-end integration validation](validation/2026-11-16-chat-continuity-recovery-integration.md). Next: explicitly characterize remaining real-UX and native caller assurance gaps before any opt-in deployment.
+
+---
+
+# Conversation retention recovery consent-state model — November 16, 2026
+
+Slice 55 adds an isolated pure state machine for validated preview → bounded message selection → checksum-bound explicit consent → copy-ready handoff request, with revoke/reset and consent invalidation on every preview or selection change. Five synthetic tests pass. This is a UX contract, not an authenticated user interface; no clipboard or browser action takes place. See [consent-state validation](validation/2026-11-16-chat-continuity-recovery-consent.md). Next: use a disposable end-to-end test to compose the state machine with the validated handoff builder, still without UI or live recording.
+
+---
+
+# Conversation retention copy-only recovery handoff — November 16, 2026
+
+Slice 54 adds a manual, in-memory recovery handoff draft for up to eight explicitly owner-selected messages from an integrity-checked local export. It revalidates the checksum, caps per-message and total size, labels content as untrusted quoted data, and prominently reports incomplete and omitted history. Five synthetic focused tests pass. It performs no clipboard write, browser submission, upload or recording. See [handoff validation](validation/2026-11-16-chat-continuity-recovery-handoff.md). Next: test user-consent UX contract separately and preserve all production-off gates.
+
+---
+
+# Conversation retention read-only recovery preview — November 16, 2026
+
+Slice 53 adds a strictly validated read-only local preview for a selected exported recovery JSON file using a trusted SHA-256. It reports only counts, metadata and `captureComplete:false` / `importPerformed:false`, not message bodies. Six synthetic tests pass; one file-symlink test skips on Windows host privilege restriction, while junction refusal passes. No live capture, import or browser submission. See [recovery preview validation](validation/2026-11-16-chat-continuity-recovery-preview.md). Next: add a human-reviewable, copy-only handoff draft derived from a validated preview under explicit owner selection; never auto-submit.
+
+---
+
+# Conversation retention explicit local recovery export — November 16, 2026
+
+Slice 52 adds a source-only, explicit-owner-request local JSON v1 export of validated synthetic recovery journals into an existing absolute directory. Atomic hard-link publication refuses overwrite, output is bounded to 256 KiB, and symlink/junction directories are denied. Five focused tests pass. No live capture, import, cloud backup or OS-authenticated owner UI is enabled. Exported content is plaintext and requires a private directory. See [recovery export validation](validation/2026-11-16-chat-continuity-recovery-export.md). Next: isolate a safe, opt-in local import preview that never silently injects recovered content into live conversations.
+
+---
+
+# Conversation retention synthetic recovery packet — November 16, 2026
+
+A fifty-first source-only slice composes existing local metadata/message journals into a bounded, in-memory recovery packet with latest revisions, integrity-checked replay and explicit `captureComplete:false`. Four synthetic tests pass for end-to-end persistence, duplicate idempotency, tamper rejection and missing-history refusal. No personal chat or live browser is accessed. See [recovery packet validation](validation/2026-11-16-chat-continuity-recovery-packet.md). Next: add explicit owner-controlled local export with sanitization and deterministic tests, still keeping recording disabled.
+
+---
+
+# Conversation retention native host integration regression — November 16, 2026
+
+A fiftieth source-only slice adds two offline integration tests composing existing native HMAC pairing, explicit owner-enable, new session reset and DPAPI credential rotation. Both pass without any record submission or personal transcript data. This confirms bounded existing safeguards, not browser-origin or OS-caller attestation. See [host integration validation](validation/2026-11-16-chat-continuity-host-integration.md). Next: evaluate synthetic end-to-end export/handoff recovery without activating capture.
+
+---
+
+# Conversation retention native caller-binding review witness — November 16, 2026
+
+A forty-ninth source-only slice inspects existing native HMAC challenge, session and credential generation boundaries, then adds an isolated, non-authorizing one-shot caller-claim witness. Four tests pass for replay, generation/session change, stale/future/malformed claims and close behavior. It does not authenticate OS caller identity or enable recording. See [caller-binding validation](validation/2026-11-16-chat-continuity-caller-binding-review.md). Next: test actual browser-native messaging origin and owner-enable composition in isolation, retaining all production-off states.
+
+---
+
+# Conversation retention read-only self-token evidence — November 16, 2026
+
+A forty-eighth source-only slice adds a standalone WindowsIdentity.GetCurrent diagnostic that fingerprints the running process's SID without printing it, denies unexpected arguments and never authenticates a remote caller or authorizes mutation. Three focused tests pass. The fingerprint is pseudonymous, not secret or IPC provenance. See [self-token evidence](validation/2026-11-16-chat-continuity-process-token-evidence.md). Next: isolate trusted IPC caller-bound evidence requirements; do not connect self-token output to ACL apply.
+
+---
+
+# Conversation retention root and caller provenance claims — November 16, 2026
+
+A forty-seventh source-only slice adds a strict, redacted comparison contract for configured vs. held root fingerprints and expected vs. observed caller SID claims. Four focused tests pass, including mismatch, stale/future and malformed denials. Matching self-reported claims require independent review; they are never attested provenance or permission to mutate. See [root provenance validation](validation/2026-11-16-chat-continuity-root-provenance.md). Next: evaluate authenticated local caller-token evidence under read-only isolation.
+
+---
+
+# Conversation retention unpinned parent-root witness — November 16, 2026
+
+A forty-sixth source-only slice adds real missing/file/relative-parent denial tests to the isolated NtCreateFile diagnostic and a pure trace model showing that a correctly relative-opened child can belong to a parent substituted after pathname validation. Eight focused tests pass. No trusted-root or mutation authorization claim follows. See [parent-root trace validation](validation/2026-11-16-chat-continuity-parent-root-trace.md). Next: design and validate trusted root handle provenance without any permission changes.
+
+---
+
+# Conversation retention held-child native attribute verification — November 16, 2026
+
+A forty-fifth source-only slice adds x64 native structure size guards and uses `GetFileInformationByHandleEx(FileAttributeTagInfo)` on the held child handle to deny reparse/non-directory objects. It removes the pathname-based leaf classification. Four focused Windows tests pass; parent-path races and independent ABI review remain. See [held-child attributes validation](validation/2026-11-16-chat-continuity-held-child-attributes.md). Next: evaluate parent-root anchoring and adversarial rights/rename denial fixtures without enabling mutation.
+
+---
+
+# Conversation retention isolated native relative-open feasibility — November 16, 2026
+
+A forty-fourth source-only slice demonstrates read-only NtCreateFile RootDirectory-relative opening of one child with a held parent handle, plus stable FILE_ID_INFO-based correlation. Three disposable Windows tests pass for positive identity, traversal/file denial, and observed junction denial. Interop remains experimental and unreviewed; no mutation authority or production recorder integration. See [relative-open validation](validation/2026-11-16-chat-continuity-nt-relative-open.md). Next: independent ABI/reparse scrutiny and deterministic denial tests.
+
+---
+
+# Conversation retention handle-relative no-go gate — November 16, 2026
+
+A forty-third source-only slice compares official Win32 absolute-handle and NtCreateFile relative-root capabilities, then adds a strict seven-claim, non-executable gate. Four tests pass. No claimed evidence can authorize ACL mutation; even all-true inputs require independent review. See [handle-relative gate validation](validation/2026-11-16-chat-continuity-handle-relative-gate.md). Next: isolate a read-only native relative-resolution prototype or independent review of native interop before any integration.
+
+---
+
+# Conversation retention deterministic pathname race trace — November 16, 2026
+
+A forty-second source-only slice adds a pure synthetic trace assessor with four tests demonstrating an ABA substitution between ancestor validation and handle open. Even matching endpoint snapshots can conceal a different opened object. The assessor is intentionally non-authorizing, with no production integration. See [path race validation](validation/2026-11-16-chat-continuity-path-race-trace.md). Next: review practical handle-relative boundary options and select only auditable, fail-closed implementations.
+
+---
+
+# Conversation retention parent junction denial evidence — November 16, 2026
+
+A forty-first source-only slice reproduces a parent-junction traversal false positive in the Win32 file-ID diagnostic and adds a bounded read-only ancestor reparse check. A new leaf/parent junction fixture now passes, with four focused tests total. This closes an observed static path-filter gap, not the race between checks and handle open. See [reparse denial evidence](validation/2026-11-16-chat-continuity-reparse-denial.md). Next: establish separately reviewed handle-relative path chain guarantees before considering any mutation authority.
+
+---
+
+# Conversation retention isolated Win32 FILE_ID_INFO proof — November 16, 2026
+
+A fortieth source-only slice adds a standalone, non-mutating PowerShell Win32 diagnostic that obtains native `FileIdInfo` from an open Windows directory handle. Three disposable fixture tests pass. This is not production authorization or an ACL safety gate; parent reparse handling, TOCTOU and independent native review remain open. See [native file ID evidence](validation/2026-11-16-chat-continuity-win32-file-id.md). Next: review interop and native path-identity threat boundaries before any integration.
+
+---
+
+# Conversation retention read-only directory handle feasibility — November 16, 2026
+
+A thirty-ninth source-only slice establishes that Node 24 on Windows can open and fstat a directory handle. A narrowly bounded `probeReadOnlyDirectoryHandle` compares read-only pre/handle/post observations and returns redacted, fail-closed evidence; four deterministic tests pass. It never asserts native Win32 FILE_ID_INFO, a durable path lease or permission to mutate. See [handle feasibility validation](validation/2026-11-16-chat-continuity-handle-feasibility.md). Next: evaluate a separately reviewed, supported native interop boundary and denial/race acceptance; no provisioning apply.
+
+---
+
+# Conversation retention directory identity race evidence — November 16, 2026
+
+A thirty-eighth source-only slice adds three disposable Windows pathname-race tests, including an ABA swap that returns the same before/after fingerprint despite a temporary replacement. A native handle-pinned security acceptance specification is recorded; no native permission-changing code exists. See [race evidence](validation/2026-11-16-chat-continuity-directory-race.md) and [native handle criteria](validation/2026-11-16-chat-continuity-native-handle-acceptance.md). Next: narrow read-only native handle proof feasibility or other bounded source-only reliability work; never infer authorization from pathname snapshots.
+
+---
+
+# Conversation retention read-only directory identity observation — November 16, 2026
+
+A thirty-seventh source-only slice adds an opaque Windows directory dev/inode fingerprint and strict comparison for read-only diagnostics. Four tests pass, including replacement detection on disposable directories. This is not handle-anchored identity or permission to mutate. See [directory identity validation](validation/2026-11-16-chat-continuity-directory-identity.md). Next: test TOCTOU race scenarios and determine whether a native handle-pinned implementation is feasible before any secure provisioning apply.
+
+---
+
+# Conversation retention read-only preflight review integration — November 16, 2026
+
+A thirty-sixth source-only slice binds actual ACL provisioning evidence to the non-executable seven-safeguard review. Four tests pass. Even an ACL-positive fixture cannot assert unproven process identity, rollback, recovery or path-lease guarantees. No ACL or recording changes were made. See [preflight review validation](validation/2026-11-16-chat-continuity-preflight-review.md). Next: native Windows provenance/identity feasibility investigation and narrow read-only guarantees before considering any apply mechanism.
+
+---
+
+# Conversation retention fail-closed provisioning decision contract — November 16, 2026
+
+A thirty-fifth source-only slice adds a pure, non-executable seven-safeguard provisioning review decision. Four tests pass. All synthetic claims can at most become review-ready; every response explicitly denies permission changes. No ACL or recording state was changed. See [provisioning decision validation](validation/2026-11-16-chat-continuity-provisioning-decision.md). Next: build real trustworthy preflight evidence adapters without granting execute authority, then independently assess native Windows ACL transaction feasibility.
+
+---
+
+# Conversation retention redacted provisioning evidence — November 16, 2026
+
+A thirty-fourth source-only slice adds deterministic, versioned read-only security evidence from the three fixed storage roles. Four tests pass, including real disposable Windows roots and a blocked file fixture. The report contains no paths, SIDs or secrets; its SHA-256 checksum is not an attestation. No ACL or recording state was changed. See [provisioning evidence validation](validation/2026-11-16-chat-continuity-provisioning-evidence.md). Next: review a separately controlled secure-provisioning contract and retain read-only default until native owner and filesystem guarantees are established.
+
+---
+
+# Conversation retention secure-root provisioning preview — November 16, 2026
+
+A thirty-third source-only slice adds a deterministic read-only preview of required owner/SYSTEM/Administrators ACL policy for root, authority and gaps storage. Four tests pass; missing directories remain missing, and no ACL writes or executable commands are generated. See [provisioning preview validation](validation/2026-11-16-chat-continuity-provisioning-preview.md). Next: validate preview against actual disposable Windows roots and establish a separately reviewed secure provisioning mechanism before any recording deployment.
+
+---
+
+# Conversation retention ACL-admitted production-intent factory — November 16, 2026
+
+A thirty-second source-only slice adds a separate strict factory requiring actual Windows ACL admission for the root, consent and gap directories before any guarded bridge construction. Two Windows negative tests pass; inherited/untrusted roots refuse without granting or changing permissions. The original synthetic factory remains for tests, and no real recorder is wired. See [ACL factory validation](validation/2026-11-16-chat-continuity-acl-factory.md). Next: validate secure provisioning and handle-anchored path assurance before deployment, without changing current user ACLs.
+
+---
+
+# Conversation retention read-only ACL admission assessment — November 16, 2026
+
+A thirty-first source-only slice adds conservative Windows ACL admission assessment with synthetic descriptors and read-only Get-Acl inspection. Four tests pass. The disposable Windows directory and development checkout did not qualify because they inherit permissions; no ACL was changed. This assessor is not yet wired into the durable bridge and is not a handle-anchored security boundary. See [ACL admission validation](validation/2026-11-16-chat-continuity-acl-admission.md). Next: integrate read-only admission in guarded construction and test failure without altering existing user ACLs.
+
+---
+
+# Conversation retention durable consent path hardening — November 16, 2026
+
+A thirtieth source-only slice rejects hard-linked consent files and checks every existing ancestor of the configured consent root for junction/symlink escapes. Four new filesystem tests pass and legacy authority/factory regressions remain green. This is not handle-anchored path security or an ACL certification. See [authority path validation](validation/2026-11-16-chat-continuity-authority-path.md). Next: eliminate remaining pathname races or add explicit secure-root admission with real OS ACL evidence before production recording.
+
+---
+
+# Conversation retention read-only owner consent status command — November 16, 2026
+
+A twenty-ninth source-only slice extends the fixed-root Windows owner command with read-only durable consent status. It refuses mutating args, requires pinned SID equality, and returns sanitized enabled/exclusion metadata without epochs. Windows symlink fixture creation may be denied and must be reported separately. No installed command or recording service was activated. See [consent command validation](validation/2026-11-16-chat-continuity-consent-command.md). Next: owner process identity/provenance and filesystem ACL assurance before mutation routes.
+
+---
+
+# Conversation retention source-only owner consent administration — November 16, 2026
+
+A twenty-eighth source-only slice adds a strict owner-check facade for durable consent status, explicit grant, revoke and conversation exclusion. It denies before parsing or disk access, sanitizes failures and serializes revocation with active writes. Six synthetic tests pass; no actual OS identity or production command is wired, and no recording is enabled. See [consent admin validation](validation/2026-11-16-chat-continuity-consent-admin.md). Next: secure owner identity binding and filesystem ACL/path assurance before any production exposure.
+
+---
+
+# Conversation retention guarded construction factory — November 16, 2026
+
+A twenty-seventh source-only slice adds a guarded factory that ties durable consent and the synthetic gap journal to the same local root and refuses missing, corrupt or stale authorization without granting consent. Six tests pass, including a separate Node process. The unguarded bridge remains for synthetic fixtures only; production wiring does not exist yet. See [guarded factory validation](validation/2026-11-16-chat-continuity-guarded-factory.md). Next: owner-authenticated consent entry point and filesystem/ACL hardening before capture deployment.
+
+---
+
+# Conversation retention authority-gated synthetic bridge — November 16, 2026
+
+A twenty-sixth source-only slice wires durable authorization into the synthetic gap bridge. Guarded bridges require an explicitly granted epoch, hold the authority lock around each complete append, and persist revocation and conversation exclusions. Four new integration tests pass; unguarded fixture mode remains and must be forbidden in production. See [authority bridge validation](validation/2026-11-16-chat-continuity-authority-bridge.md). Next: make the guarded construction the only production-admissible path and harden owner authorization and path permissions.
+
+---
+
+# Conversation retention durable synthetic gap authority — November 16, 2026
+
+A twenty-fifth source-only slice adds a fail-closed, persisted, cross-process authorization gate with epoch fencing and durable conversation exclusions. Six synthetic authority tests pass. This module is not yet wired into the gap bridge, and no recording is enabled. See [authority validation](validation/2026-11-16-chat-continuity-authority.md). Next: require the authority gate around the bridge's complete durable append and test stale writers across restart.
+
+---
+
+# Conversation retention durable gap identity and privacy barriers — November 16, 2026
+
+A twenty-fourth source-only slice adds stable UUIDv4 event identities, a separate hash-chained v2 gap journal, idempotent crash/retry append, and bridge-owned asynchronous disable/per-conversation opt-out barriers. Four new synthetic tests pass. Already-started writes finish before an awaited privacy transition resolves, and direct lifecycle operations are not barrier-controlled. See [gap identity validation](validation/2026-11-16-chat-continuity-gap-identity.md). Next: strengthen cross-process consent/authority fencing and durable opt-out state before any real capture.
+
+---
+
+# Conversation retention opt-in synthetic gap bridge — November 16, 2026
+
+A twenty-third source-only slice connects synthetic lifecycle gap events to the local journal only on an explicitly enabled flush, with per-conversation exclusion and write-failure retry. Five new integration tests pass. Mid-write opt-out races and crash-before-ack duplicates require further hardening before deployment. See [gap bridge validation](validation/2026-11-16-chat-continuity-gap-bridge.md). Next: durable gap identity and transactional opt-out fencing.
+
+---
+
+# Conversation retention durable sanitized coverage gaps — November 16, 2026
+
+A twenty-second source-only slice adds a local append-only gap journal with strict sanitized fields, hash-chain integrity, bounded size, fsync and torn-tail repair. Five synthetic tests pass. No actual browser capture, transcript content or production connection. See [gap store validation](validation/2026-11-16-chat-continuity-gap-store.md). Next: opt-in lifecycle-to-journal integration, with privacy controls.
+
+---
+
+# Conversation retention synthetic tab lifecycle — November 16, 2026
+
+A twenty-first source-only slice binds synthetic tab IDs and navigation versions to canonical conversation URLs, rejects stale callbacks across switches and records content-free coverage gaps. Five lifecycle tests pass. No real extension, DOM capture or persistent archive. See [tab lifecycle validation](validation/2026-11-16-chat-continuity-tab-lifecycle.md). Next: bounded durable gap journaling and recovery visibility.
+
+---
+
+# Conversation retention opt-in synthetic DOM adapter — November 16, 2026
+
+A twentieth source-only slice adds a disabled-by-default observer that processes only synthetic visible article fixtures, with per-conversation exclusion, streaming revision deduplication and disable-epoch cancellation. Five new tests pass. No real ChatGPT DOM capture, extension deployment or storage writes. See [browser adapter validation](validation/2026-11-16-chat-continuity-browser-adapter.md). Next: synthetic tab navigation and explicit observation provenance/coverage gaps.
+
+---
+
+# Conversation retention synthetic visible snapshot normalizer — November 16, 2026
+
+A nineteenth source-only slice adds a pure normalizer for synthetic visible ChatGPT message snapshots, with stable IDs, streaming status, chronological order, duplicate coalescing and strict sensitive-field rejection. Five tests pass. No live DOM capture or extension installation. See [browser normalizer validation](validation/2026-11-16-chat-continuity-browser-normalizer.md). Next: opt-in browser-side observation adapter with synthetic DOM fixture tests.
+
+---
+
+# Conversation retention fixed-root Windows status command — November 16, 2026
+
+An eighteenth source-only slice adds a fixed-root read-only status CLI requiring a pinned Windows account SID. Three subprocess security tests pass; no SID file is provisioned, CLI is not installed, and all other commands are denied. SID matching alone does not distinguish remote code running under the same account. See [owner command validation](validation/2026-11-16-chat-continuity-owner-command.md). Next: secure owner provisioning design and browser capture component.
+
+---
+
+# Conversation retention owner-only status facade — November 16, 2026
+
+A seventeenth isolated source-only slice adds authenticated, read-only local credential/lock status. It returns no secret, owner PID, nonce, token, local path or recovery operation. Four new synthetic tests pass, and recording remains off. See [owner status validation](validation/2026-11-16-chat-continuity-owner-status.md). Next: source-level secure owner command wiring with deliberate UI/policy review.
+
+---
+
+# Conversation retention full repository check — November 16, 2026
+
+A sixteenth slice performed the actual canonical `npm run check` in the clean isolated worktree: 1651/1651 tests passed, exit code 0, about 395 seconds. The earlier intermittent Windows EPERM was not reproduced, so no speculative source fix was made. Browser capture and deployment acceptance remain pending. See [full check validation](validation/2026-11-16-chat-continuity-full-check.md). Next: owner-only administration adapter.
+
+---
+
+# Conversation retention orphan-lock diagnostics — November 16, 2026
+
+A fifteenth isolated slice adds read-only lock-owner diagnostics and a separate explicitly confirmed recovery path for old dead-PID locks. Live, malformed and ambiguous locks are never reclaimed. Four synthetic tests pass. No automatic cleanup or production integration. See [lock recovery validation](validation/2026-11-16-chat-continuity-lock-recovery.md). Next: broaden release-gate diagnosis and source-only owner administration integration.
+
+---
+
+# Conversation retention credential/command lease — November 16, 2026
+
+A fourteenth isolated slice uses the existing exclusive pairing-secret lock to serialize active native commands with key rotation/revocation. Barrier-controlled concurrency tests pass, with fail-fast behavior for competing operations; no production rollout. See [command lease validation](validation/2026-11-16-chat-continuity-command-lease.md). Next: owner-controlled stale lock recovery and full-suite qualification.
+
+---
+
+# Conversation retention bound credential lifecycle — November 16, 2026
+
+A thirteenth isolated slice binds each native host to the DPAPI-protected pairing credential generation. Rotation and revocation fail closed on the next operation and clear verifier-owned secret bytes. All 62/62 focused tests pass. No extension registration, real capture or production deployment. See [paired host validation](validation/2026-11-16-chat-continuity-paired-host.md). Next: prevent mid-command rotation races and qualify the full repo suite.
+
+---
+
+# Conversation retention protected pairing-secret lifecycle — November 16, 2026
+
+A twelfth isolated slice adds Windows CurrentUser DPAPI-protected pairing-key generation, storage, rotation and logical revocation with no plaintext-at-rest fallback. Real DPAPI synthetic round-trip and 58/58 focused tests pass. The protection is same-user scoped; revocation is not secure disk erasure. No production secret, native host, extension, plugin deployment or real transcript capture. See [secret validation](validation/2026-11-16-chat-continuity-secret.md). Next: owner-approved secure extension handoff and full-suite release qualification.
+
+---
+
+# Conversation retention stdio lifecycle harness — November 16, 2026
+
+An eleventh scoped slice adds a source-only Native Messaging stdin/stdout harness with framed binary responses, bounded idle/startup timeout, process EOF handling and terminal cleanup. 53/53 focused tests pass, including a real synthetic child process. No executable or browser registration/installation exists and recording remains disabled. See [stdio harness validation](validation/2026-11-16-chat-continuity-stdio.md). Next: secure host provisioning and rollout verification, pending full-suite gate.
+
+---
+
+# Conversation retention native host state machine — November 16, 2026
+
+A tenth scoped slice adds a pure NativeHostSession handling framed hello/challenge/proof/record messages with fail-closed state transitions and separate trusted-host recording enablement. 49/49 focused tests pass. No executable, browser extension, registry registration, plugin release or personal transcript capture. See [native host validation](validation/2026-11-16-chat-continuity-native-host.md). Next: host lifecycle and secure pairing secret provisioning, only under explicit rollout permissions.
+
+---
+
+# Conversation retention native protocol — November 16, 2026
+
+A ninth scoped slice adds Chrome Native Messaging length-prefixed framing, incremental strict JSON/UTF-8 decoder, bounded payloads and HMAC challenge/response with one-time 30-second nonces. 45/45 focused tests pass. This is a pure protocol component with no native executable, installed extension, registration or real transcript capture; browser/OS identity must be separately proven. See [native protocol evidence](validation/2026-11-16-chat-continuity-native-protocol.md). Next: trusted secret provisioning and host validation with no rollout until explicit gate.
+
+---
+
+# Conversation retention browser handoff contract — November 16, 2026
+
+An eighth scoped slice adds pure Native Messaging manifest builders for a pinned Brave/Chromium extension and local Windows executable, constraining permissions to ChatGPT and refusing hostile host paths. 41/41 focused tests and formatting checks pass. Controlled existing registration-plus-pipe tests pass 15/15, but the earlier broad full-suite EPERM remains unqualified. No extension/native host installed, no browser content captured. See [handoff validation](validation/2026-11-16-chat-continuity-handoff.md). Next: signed native-host executable and verified browser/IPC identity boundary in a separate rollout gate.
+
+---
+
+# Conversation retention disabled local pipe — November 16, 2026
+
+A seventh isolated slice adds a non-starting-by-default Windows named-pipe adapter with bounded authenticated JSON frames, replay controls, disabled-by-default recording and disk-persistent per-conversation opt-outs. All tests close their pipes. 38/38 focused synthetic tests pass; no browser extension, live capture or production deployment. Claimed origin is not verified browser provenance and Windows pipe ACLs need a separate security gate. See [pipe validation](validation/2026-11-16-chat-continuity-pipe.md). Next: authenticated browser extension handoff/ACL design and release-gate assessment.
+
+---
+
+# Conversation retention policy gate and draft skill — November 16, 2026
+
+A sixth isolated slice adds a disabled-by-default in-process recorder gate (random bounded session, host clock, origin label, nonce replay denial, per-conversation opt-out) and draft source skill at `skills/conversation-retention/SKILL.md`. No network transport, browser capture, plugin installation or archive upload is enabled. 34/34 focused tests pass. See [gate validation](validation/2026-11-16-chat-continuity-ingest-gate.md). Next: design and verify an actual OS-local authenticated transport with no unsafe origin assumptions, then use a separate opt-in rollout gate.
+
+---
+
+# Conversation retention versioned metadata history — November 16, 2026
+
+A fifth scoped slice fixed title-based archive splits by using stable conversation-ID folder naming and added append-only metadata revisions for title, project and attachment-reference changes. Metadata replay rejects corrupted complete frames, trims torn tails under the existing lock, and passes 30/30 focused synthetic tests. A future browser sender must satisfy explicit permission, local authentication and sensitive-chat opt-out gates. No production recorder or remote archive transfer is enabled. See [metadata history validation](validation/2026-11-16-chat-continuity-metadata-history.md). Next: test host-level local endpoint authority and review release checks.
+
+---
+
+# Conversation retention local metadata intake — November 16, 2026
+
+A fourth isolated slice accepts an explicit, validated ChatGPT conversation envelope (title, project, canonical URL, ID, attachment references), writes immutable local metadata next to the durable journal, and refuses silent conflicts. 26/26 targeted tests pass; the isolated registration fixture that earlier produced a Windows EPERM under broad concurrency now passes 11/11, but full check remains unverified. No page capture or deployment. See [metadata validation](validation/2026-11-16-chat-continuity-metadata.md) and dated change record. Next: versioned metadata revisions and authorization boundary for local recorder integration.
+
+---
+
+# Conversation retention interprocess locking — November 16, 2026
+
+A third isolated slice adds exclusive journal locks for writes and replay repair, preserving revision identity across two independent Node processes. RED reproduced a race and orphan-lock acceptance; GREEN passes 20/20 targeted tests. Abandoned locks are deliberately not auto-stolen. Existing production services and C: dirty checkout are untouched. See [locking validation](validation/2026-11-16-chat-continuity-lock.md). Next: reconcile broad test-run termination, define recovery and reader safety before enabling any local capture interface.
+
+---
+
+# Conversation retention journal — November 16, 2026
+
+A second scoped slice adds a local-only single-writer JSONL journal with fsync, replay, duplicate suppression, torn-last-frame truncation, and corruption rejection; 15/15 synthetic contract/store tests and TypeScript build/typecheck pass. No browser capture, production enablement, or remote sync. The prior broad test run ended without summary and includes unrelated Windows EPERM rename evidence. See [journal validation](validation/2026-11-16-chat-continuity-store.md) and dated change record. Next: cross-process coordination and security boundary tests before recorder integration.
+
+---
+
+# Conversation retention contract — November 16, 2026
+
+An isolated branch from remote main at 15dd5de introduces a versioned, synthetic-only ChatGPT Web conversation record reducer and safe per-conversation folder naming. Initial RED was missing dist module; Node 24 compile/typecheck and 9 focused tests pass. No browser capture, persistent journal, live plugin update, credentials, remote archive sync or Cloudflare deployment was performed. CLI-012 and CLI-242 are related requirements with no stage credit. The user's dirty C: worktree remains untouched. See [contract evidence](validation/2026-11-16-chat-continuity-contract.md) and the dated change record. Next: durability/replay tests, followed by gated packaging and approved publication.
+
 ---
 
 # Local remote-status freshness source correction — November 12, 2026

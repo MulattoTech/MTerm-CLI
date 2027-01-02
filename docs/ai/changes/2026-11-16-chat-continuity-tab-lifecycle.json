@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-tab-lifecycle",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T18:40:00.000Z",
+  "base_sha": "afef73c1dcf048421c0c896ea8aad0c6d36cad54",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-tab-lifecycle.ts",
+    "tests/conversation-retention-tab-lifecycle.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-tab-lifecycle.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-tab-lifecycle.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Bind synthetic tab ID and monotonically increasing navigation version to canonical conversation URL identity.",
+    "Reject stale callbacks before reading and after navigation changes; refuse cross-conversation URLs.",
+    "Record bounded, content-free in-memory gap events for unavailable identity, navigation, invisibility, invalid snapshot, and tab close.",
+    "Do not synthesize lost messages or persist any personal chat contents."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-tab-lifecycle.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live browser capture or restoration."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Synthetic lifecycle only."
+    }
+  ],
+  "limitations": [
+    "Coverage gap events are in-memory only and clear on disable.",
+    "Real tab IDs, URL transitions, DOM mutation callbacks and extension permissions remain unverified.",
+    "No deployed extension, personal transcript capture or persistent browser storage."
+  ]
+}

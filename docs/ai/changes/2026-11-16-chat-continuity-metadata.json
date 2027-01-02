@@ -1,0 +1,61 @@
+{
+  "change_id": "2026-11-16-chat-continuity-metadata",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T12:00:00.000Z",
+  "base_sha": "dfa1bdafdc2ddb6ffe73b4fa4f6110397d862bb7",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recorder.ts",
+    "tests/conversation-retention-recorder.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-metadata.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-metadata.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Implement local-only explicit metadata intake contract, not browser scraping or background capture.",
+    "Metadata v1 is immutable and conflict-checked; titles/projects changing later need versioned metadata revisions.",
+    "Only canonical chatgpt.com HTTPS conversation URLs, bounded local attachment references, and verified matching conversation identity accepted.",
+    "Preserve existing plugin identity, dirty original worktree and all live production services."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recorder.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND expected."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS after correcting strict TypeScript array-index handling."
+    },
+    {
+      "command": "node --test tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 26/26 synthetic tests."
+    },
+    {
+      "command": "node --test tests/codex-budget-registration.test.mjs",
+      "result": "PASS: 11/11 in isolated reproduction; broad full check still unverified."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live process recovery acceptance or user-visible chat recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Metadata and journal primitives are not an installed capture skill or verified vertical slice."
+    }
+  ],
+  "limitations": [
+    "No browser capture, attachment downloading, live progress receipts, search or cloud integration.",
+    "No cross-process metadata version updates; immutable v1 conflicting metadata fails closed.",
+    "Original full repository test did not emit an exit summary; isolated EPERM-affected suite now passes but does not certify all checks."
+  ]
+}

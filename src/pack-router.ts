@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-code-github-codex-packs; the standing sentence for the code and GitHub tools.
 // AI-Change: 2027-01-01-pack-router (Anthropic / Claude; self-reported); free rules that name the pack tool for a job.
 // Plain rules, no model and no network. They only ever name a tool: nothing is hidden on their word.
 
@@ -104,14 +105,60 @@ export function routeJob(text: string, packs: readonly string[], defaultRepo?: s
   return picks;
 }
 
+/** What routeLine knows beyond the job's own calls: which packs are installed, and the checkout and repository if known. */
+export type Standing = { packs?: readonly string[]; dir?: string; repo?: string };
+
 /**
- * One line for the job's own text. Naming the tool there works in every agent app, whatever it shows of a tool list.
- * For Codex the line is the call itself: otherwise it spends a request on looking up the name and the inputs.
+ * The same sentence for every job, for the packs that read code and GitHub. Only listed, agents mostly ignored them;
+ * this is the wording that the runs in docs/ORCA_TOOL_PACKS.md had.
  */
-export function routeLine(picks: readonly Pick[], codexServer?: string): string {
+function standingLine({ packs = [], dir = 'ABS_CHECKOUT', repo = 'OWNER/NAME' }: Standing, server?: string) {
+  const code = packs.includes('code');
+  const github = packs.includes('github');
+  if (!code && !github) return '';
+  const checkout = JSON.stringify(dir.replaceAll('\\', '/'));
+  const wants = ['some_function', 'Class.method', 'a/b.py:40-90', 'a/b.py', 'one_text|other_text'];
+  const codeSays =
+    'finds and reads code. Put every name, text and range you want to know next into one want list, and ask for nothing twice.';
+  const githubSays =
+    'gives state, checks, newest verdict and text of any pull requests and issues. It reads the newest comments and reviews for that, so there is no need to check it with gh.';
+  const replaced = (codeTools: string) => [code && codeTools, github && 'gh'].filter(Boolean).join(' and ');
+  const count = code && github ? 'Two' : 'One';
+  const many = code && github;
+  if (server !== undefined) {
+    const call = (tool: string, inputs: string) =>
+      `text((await tools.mcp__${server}__${tool}({${inputs}})).content[0].text)`;
+    return [
+      `${count} ${many ? 'calls replace' : 'call replaces'} most of ${replaced(github ? 'rg, Get-Content' : 'rg and Get-Content')} here. Use ${many ? 'them' : 'it'} in exec as ${many ? 'they stand' : 'it stands'}, no lookup needed:`,
+      code && `${call('code_read', `dir:${checkout},want:${JSON.stringify(wants)}`)} ${codeSays}`,
+      github && `${call('github_read', `repo:${JSON.stringify(repo)},numbers:[12,34]`)} ${githubSays}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  return [
+    `${count} MCP ${many ? 'tools replace' : 'tool replaces'} most of ${replaced(github ? 'Grep, Read' : 'Grep and Read')} here:`,
+    code && `code_read (dir ${checkout}, want [${wants.map((w) => `"${w}"`).join(', ')}]) ${codeSays}`,
+    github && `github_read (repo ${JSON.stringify(repo)}, numbers [12, 34]) ${githubSays}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * The instruction for the job's own text: the call for this job when one clearly fits, then the standing sentence.
+ * Naming the tools there works in every agent app, whatever it shows of a tool list.
+ * For Codex it holds the calls themselves: otherwise it spends a request on looking up the names and the inputs.
+ */
+export function routeLine(picks: readonly Pick[], codexServer?: string, standing: Standing = {}): string {
+  const server = codexServer?.replace(/[^A-Za-z0-9_]/g, '_');
+  const repo = standing.repo ?? picks.find((p) => p.args.repo)?.args.repo;
+  return [jobLine(picks, server), standingLine({ ...standing, repo }, server)].filter(Boolean).join('\n');
+}
+
+function jobLine(picks: readonly Pick[], server?: string): string {
   if (!picks.length) return '';
-  if (codexServer !== undefined) {
-    const server = codexServer.replace(/[^A-Za-z0-9_]/g, '_');
+  if (server !== undefined) {
     const calls = picks.map(({ tool, args }) => {
       const inputs = Object.entries(args).map(
         ([key, value]) => `${key}:${/^\d+$/.test(value) ? value : JSON.stringify(value)}`,

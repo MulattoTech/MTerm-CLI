@@ -133,7 +133,7 @@ const lean = async (n) => [
 ];
 for (const n of [2377, 2375, 2401])
   add('github', `state of PR ${n}`, { careful: () => state(n), lean: () => lean(n) }, [
-    ['github', 'status', { repo: R, prs: [n] }],
+    ['github', 'read', { repo: R, numbers: [n] }],
   ]);
 add(
   'github',
@@ -142,7 +142,7 @@ add(
     careful: async () => (await Promise.all([2377, 2375, 2401, 2379, 2383].map(state))).flat(),
     lean: async () => (await Promise.all([2377, 2375, 2401, 2379, 2383].map(lean))).flat(),
   },
-  [['github', 'status', { repo: R, prs: [2377, 2375, 2401, 2379, 2383] }]],
+  [['github', 'read', { repo: R, numbers: [2377, 2375, 2401, 2379, 2383] }]],
 );
 add(
   'github',
@@ -205,7 +205,7 @@ add(
       ),
     ],
   },
-  [['github', 'status', { repo: R }]],
+  [['github', 'read', { repo: R }]],
 );
 add(
   'github',
@@ -215,7 +215,7 @@ add(
       await gh('pr', 'view', '2377', '-R', R, '--json', 'headRefOid,state', '--jq', '.headRefOid,.state'),
     ],
   },
-  [['github', 'status', { repo: R, prs: [2377] }]],
+  [['github', 'read', { repo: R, numbers: [2377] }]],
 );
 
 // --- review ----------------------------------------------------------------------------------------------------------
@@ -258,24 +258,24 @@ for (const [n, issue] of [
 
 // --- code ------------------------------------------------------------------------------------------------------------
 const CODE = ['*.py', '*.ts', '*.tsx'];
-const sym = (name, file, a, b, packArgs = {}) =>
+const sym = (name, file, a, b) =>
   add(
     'code',
-    `symbol ${name}`,
+    `name ${name}`,
     { careful: async () => [await grep('-w', name, '--', ...CODE), await lines(file, a, b)] },
-    [['code', 'symbol', { dir: checkout, name, ...packArgs }]],
+    [['code', 'read', { dir: checkout, want: [name] }]],
   );
 const SYMBOLS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'symbols.json'), 'utf8'));
-for (const s of SYMBOLS) sym(s.name, s.file, s.from, s.to, { lines: s.to - s.from + 1 });
+for (const s of SYMBOLS) sym(s.name, s.file, s.from, s.to);
 for (const q of ['CI / required', 'merge_group', 'FILESYSTEM_TIMEOUT_SECONDS', 'SOURCE_TIME_LIMIT'])
   add('code', `search ${q}`, { careful: async () => [await grep('-F', q)] }, [
-    ['code', 'search', { dir: checkout, query: q }],
+    ['code', 'read', { dir: checkout, want: [q] }],
   ]);
 add(
   'code',
   'search with two hits (pack should not win)',
   { careful: async () => [await grep('-F', 'TRUSTED_PROVIDER_APPLICABILITY_MISMATCH', '--', 'services')] },
-  [['code', 'search', { dir: checkout, query: 'TRUSTED_PROVIDER_APPLICABILITY_MISMATCH', path: 'services' }]],
+  [['code', 'read', { dir: checkout, want: ['TRUSTED_PROVIDER_APPLICABILITY_MISMATCH'], in: ['services'] }]],
 );
 for (const [file, mod] of [
   ['services/documents/ats_resume_compatibility.py', 'ats_resume_compatibility'],

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-code-github-codex-packs; packs route adds the sentence that names the code and GitHub tools.
 // Modified: 2027-01-01-pack-router; name the pack tool for a job's text, and describe a larger MCP server for the router.
 // Modified: 2026-12-31-orca-tool-packs; call one approved pack tool from a shell.
 // Modified: 2026-11-08-aug011-update-check; retain immutable verified payload snapshots and expose a read-only registry version.
@@ -608,7 +609,7 @@ async function callPack(args: string[]): Promise<number> {
   }
 }
 
-/** Prints the line to put in a job's text, or nothing when no pack clearly fits. Reads the job from a file or stdin. */
+/** Prints what to put in a job's text: the pack call that fits it, and the standing sentence when code or github is among the packs. */
 async function routeMain(args: string[]): Promise<number> {
   const rest = [...args];
   const option = (name: string) => {
@@ -617,6 +618,7 @@ async function routeMain(args: string[]): Promise<number> {
   };
   const packs = option('--packs')?.split(',') ?? ['test-logs', 'pr-review', 'orca'];
   const repo = option('--repo');
+  const dir = option('--dir');
   const json = rest.includes('--json');
   const codex = rest.includes('--codex');
   const [file, ...extra] = rest.filter((a) => a !== '--json' && a !== '--codex');
@@ -624,11 +626,12 @@ async function routeMain(args: string[]): Promise<number> {
     !file ||
     extra.length ||
     packs.some((id) => !packId.safeParse(id).success) ||
-    (repo !== undefined && !/^[\w.-]+\/[\w.-]+$/.test(repo))
+    (repo !== undefined && !/^[\w.-]+\/[\w.-]+$/.test(repo)) ||
+    (dir !== undefined && (!path.isAbsolute(dir) || /[\r\n]/.test(dir)))
   )
     fail(
       'USAGE',
-      'Use packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] FILE, or - to read the job from stdin.',
+      'Use packs route [--packs ID,ID] [--repo OWNER/NAME] [--dir ABS_CHECKOUT] [--codex|--json] FILE, or - to read the job from stdin.',
     );
   let text = '';
   if (file === '-') for await (const chunk of process.stdin.setEncoding('utf8')) text += chunk;
@@ -636,7 +639,14 @@ async function routeMain(args: string[]): Promise<number> {
   const { routeJob, routeLine } = await import('./pack-router.js');
   const picks = routeJob(text, packs, repo);
   if (json) console.log(JSON.stringify(picks));
-  else if (picks.length) console.log(routeLine(picks, codex ? 'mterm' : undefined));
+  else {
+    const line = routeLine(picks, codex ? 'mterm' : undefined, {
+      packs,
+      ...(dir ? { dir } : {}),
+      ...(repo ? { repo } : {}),
+    });
+    if (line) console.log(line);
+  }
   return 0;
 }
 
@@ -646,7 +656,7 @@ export async function packsMain(args: string[]): Promise<number> {
   if (args[0] === 'update') return (await import('./pack-updates.js')).packUpdateMain(args.slice(1));
   if (args[0] === 'help' || args[0] === '--help' || args.length === 0) {
     console.log(
-      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs route [--packs ID,ID] [--repo OWNER/NAME] [--codex|--json] FILE|-\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
+      'Optional local packs (ABI 1)\n  packs inspect --manifest ABS_FILE --sha256 SHA256\n  packs install --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE [--apply]\n  packs uninstall --id ID --registry ABS_FILE [--apply]\n  packs list --registry ABS_FILE\n  packs call --registry ABS_FILE --allow-exec [--root ABS_DIR] PACK TOOL [key=value ...]\n  packs route [--packs ID,ID] [--repo OWNER/NAME] [--dir ABS_CHECKOUT] [--codex|--json] FILE|-\n  packs update --check --root ABS_DIR --manifest ABS_FILE --sha256 SHA256 --registry ABS_FILE --provenance ABS_FILE --provenance-sha256 SHA256\nUpdate checks compare selected local snapshots without installation or activation.\nInstall/uninstall preview by default; --apply changes only local registration. No download, dependency installation or execution.\nMCP execution additionally requires --pack-registry ABS_FILE --allow-exec --allow-pack ID; runs as your OS user without an OS sandbox.',
     );
     return 0;
   }

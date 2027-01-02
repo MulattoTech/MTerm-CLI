@@ -2,16 +2,17 @@
 // Writes the task files of the model runs: three jobs, three arms, three rounds. Spends nothing and starts nothing.
 // Arms: today (no packs), listed (the job's packs), named (the same, and the task names the tool to start with).
 // It also writes each job's task with the packs' facts in it (handed), for anyone who wants to run that as well.
-// Usage: node packs/bench/runs/prepare.mjs DIST OUT_DIR
+// Usage: node packs/bench/runs/prepare.mjs DIST OUT_DIR [JOBS_FILE]   (default jobs.json; code-jobs.json is for the code pack)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const [, , dist, outArg] = process.argv;
+const [, , dist, outArg, jobsArg] = process.argv;
 const out = path.resolve(outArg);
-const jobs = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'jobs.json'), 'utf8'));
-const { command, args } = JSON.parse(fs.readFileSync(path.join(dist, 'clients', 'lead.mcp.json'), 'utf8'))
-  .mcpServers.mterm;
+const jobs = JSON.parse(fs.readFileSync(jobsArg ?? path.join(import.meta.dirname, 'jobs.json'), 'utf8'));
+const clients = path.join(dist, 'clients');
+const anyClient = fs.readdirSync(clients).find((f) => f.endsWith('.mcp.json'));
+const { command, args } = JSON.parse(fs.readFileSync(path.join(clients, anyClient), 'utf8')).mcpServers.mterm;
 const call = (pack, tool, input) =>
   execFileSync(
     command,
@@ -32,13 +33,14 @@ const call = (pack, tool, input) =>
   );
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'none.dsh.yml'), '[]\n');
+fs.writeFileSync(path.join(out, 'jobs.json'), JSON.stringify(jobs, null, 1) + '\n');
 const arms = ['today', 'listed', 'named'];
 const runs = [];
 for (const [job, spec] of Object.entries(jobs)) {
   const task = spec.task.join('\n');
-  const facts = spec.facts.map((f) => call(...f)).join('\n');
+  const facts = (spec.facts ?? []).map((f) => call(...f)).join('\n');
   if (/^ERROR/.test(facts)) throw new Error(`${job}: ${facts.slice(0, 200)}`);
-  for (const arm of [...arms, 'handed']) {
+  for (const arm of [...arms, ...(facts ? ['handed'] : [])]) {
     const file = path.join(out, `${job}-${arm}.md`);
     const given =
       arm === 'handed'
@@ -68,7 +70,7 @@ for (const [round, order] of orders.entries())
         patch:
           arm === 'today'
             ? path.join(out, 'none.dsh.yml')
-            : path.join(path.resolve(dist), 'clients', `${job}.dsh.yml`),
+            : path.join(path.resolve(dist), 'clients', `${jobs[job].client ?? job}.dsh.yml`),
         checkout: jobs[job].checkout,
       });
     }

@@ -17,10 +17,12 @@ const exec = promisify(execFile);
 const repo = path.resolve(import.meta.dirname, '..');
 const cli = path.join(repo, 'bin', 'mterm-cli.js');
 const EXPECTED = {
-  build: ['code__impact', 'code__search', 'code__symbol', 'orca__help', 'test-logs__failures'],
-  review: ['code__impact', 'code__search', 'code__symbol', 'pr-review__bundle', 'test-logs__failures'],
-  'fix-ci': ['code__impact', 'code__search', 'code__symbol', 'github__status', 'test-logs__failures'],
-  lead: ['github__status', 'orca__help'],
+  build: ['code__impact', 'code__read', 'orca__help', 'test-logs__failures'],
+  review: ['code__impact', 'code__read', 'pr-review__bundle', 'test-logs__failures'],
+  'fix-ci': ['code__impact', 'code__read', 'github__read', 'test-logs__failures'],
+  lead: ['github__read', 'orca__help'],
+  // Short names: Codex cannot call a tool by a name with dashes.
+  codex: ['ci_failures', 'code_impact', 'code_read', 'github_read', 'mterm_find_tool', 'pr_review'],
 };
 
 let built;
@@ -94,7 +96,7 @@ test('each job config starts MTerm with exactly its own tools and no native ones
         assert.equal(errors(), '');
         // The whole list is read by the model on every turn, so its size is part of the contract.
         assert.ok(
-          JSON.stringify(list).length < 4400,
+          JSON.stringify(list).length < (job === 'codex' ? 5200 : 4400),
           `${job} tool list is ${JSON.stringify(list).length} characters`,
         );
       });
@@ -138,11 +140,11 @@ test('packs call keeps the pack gates: approval, pins and typed input', async ()
   const registry = path.join(dir, 'registry.json');
   const fails = (args, pattern) =>
     assert.rejects(exec(process.execPath, [cli, 'packs', 'call', ...args]), (e) => pattern.test(e.stderr));
-  await fails(['--registry', registry, 'code', 'search', 'dir=.', 'query=x'], /PACK_DENIED/);
+  await fails(['--registry', registry, 'code', 'read', 'dir=.', 'want=x'], /PACK_DENIED/);
   await fails(['--registry', registry, '--allow-exec', 'code', 'nope'], /PACK_TOOL/);
-  await fails(['--registry', registry, '--allow-exec', 'code', 'search', 'dirr=.'], /Inputs: dir, query/);
+  await fails(['--registry', registry, '--allow-exec', 'code', 'read', 'dirr=.'], /Inputs: dir, want/);
   await fails(
-    ['--registry', registry, '--allow-exec', 'github', 'status', 'repo=a/b', 'prs=x'],
+    ['--registry', registry, '--allow-exec', 'github', 'read', 'repo=a/b', 'numbers=x'],
     /USAGE: Invalid input/,
   );
   const copy = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-tampered-')));
@@ -150,7 +152,7 @@ test('packs call keeps the pack gates: approval, pins and typed input', async ()
     await exec(process.execPath, [path.join(repo, 'packs', 'build.mjs'), '--out', copy]);
     await fs.appendFile(path.join(copy, 'packs', 'code', 'worker.mjs'), '\n// changed after the pin\n');
     await fails(
-      ['--registry', path.join(copy, 'registry.json'), '--allow-exec', 'code', 'search', 'dir=.', 'query=x'],
+      ['--registry', path.join(copy, 'registry.json'), '--allow-exec', 'code', 'read', 'dir=.', 'want=x'],
       /PACK_INTEGRITY/,
     );
   } finally {
@@ -421,25 +423,67 @@ test('code answers from the working tree, including files not added yet', async 
       path.join(work, 'pkg', 'fresh.py'),
       'from pkg import core\n\ndef again():\n    return core.total([3])\n',
     );
-    const symbol = await call(dir, 'code', 'symbol', `dir=${work}`, 'name=total');
-    assert.match(symbol, /DEF pkg\/core\.py:1-2\ndef total\(items\):\n {4}return sum\(items\)/);
-    assert.match(symbol, /pkg\/api\.py: serve 4/);
-    assert.match(symbol, /pkg\/fresh\.py: again 4/);
-    assert.match(symbol, /tests: tests\/test_core\.py \(2\)/);
+    const read = (...words) => call(dir, 'code', 'read', `dir=${work}`, ...words);
+    const byName = await read('want=total');
+    assert.match(byName, /== pkg\/core\.py:1-2 total\ndef total\(items\):\n {4}return sum\(items\)/);
+    assert.match(byName, /pkg\/api\.py: serve 4/);
+    assert.match(byName, /pkg\/fresh\.py: again 4/);
+    assert.match(byName, /tests: tests\/test_core\.py \(2\)/);
     const impact = await call(dir, 'code', 'impact', `dir=${work}`, 'files=pkg/core.py');
     assert.match(impact, /imported by 2 source, 1 test files/);
     assert.match(impact, /tests to run first \(1\):\n {2}tests\/test_core\.py/);
-    assert.match(await call(dir, 'code', 'search', `dir=${work}`, 'query=nothing here'), /^No match/);
-    const byPattern = await call(
-      dir,
-      ...['code', 'search', `dir=${work}`, String.raw`query=^def\s+[\w]+\(\w*\):`, 'regex=true'],
-    );
+    assert.match(await read('want=nothing here'), /no match/);
+    const byPattern = await read(String.raw`want=^def\s+[\w]+\(\w*\):`);
     assert.match(byPattern, /pkg\/core\.py/);
-    assert.match(byPattern, /pkg\/fresh\.py/);
+    assert.match(byPattern, /pkg\/fresh\.py\n {2}again 3-4\n {4}3: def again/);
     assert.match(
-      await call(dir, 'code', 'search', `dir=${work}`, 'query=x', 'path=../..'),
-      /^ERROR: path is outside/,
+      await read('want=core.total('),
+      /core\.total\(\[3\]\)/,
+      'a pattern that is no regex is text',
     );
+    assert.match(await read('want=x', 'in=../..'), /^ERROR: path is outside/);
+    assert.match(await read('want=../../etc/passwd'), /^ERROR: path is outside/);
+
+    // Several things in one call; what was printed once is not printed again.
+    const many = await read('want=pkg/core.py,api.py:3-4,pkg/fresh.py#again,pkg/core.py:1,nope.py');
+    for (const part of [
+      '== pkg/core.py (whole, 2 lines)',
+      '== pkg/api.py:3-4\ndef serve():',
+      '== pkg/fresh.py:3-4 again\ndef again():',
+      '== pkg/core.py:1-2 (shown above)',
+      'nope.py: no such file',
+    ])
+      assert.ok(many.includes(part), part);
+
+    // The spellings that agents really use, and words that stand nowhere together.
+    const loose = await read(
+      'want=pkg/fresh.py:again,pkg/fresh.py def again,def again,where core.total is called',
+    );
+    assert.equal(loose.match(/def again\(\):/g).length, 1, loose);
+    assert.equal(loose.match(/\(shown above\)/g).length, 2);
+    assert.match(loose, /no match as one text/);
+
+    // A long file gives the parts that matter whole and says what else it holds; nothing is dropped silently.
+    const long = Array.from(
+      { length: 80 },
+      (_, i) => `def step_${i}(x):\n    y = x + ${i}\n    return y * ${i}\n`,
+    );
+    await fs.writeFile(path.join(work, 'pkg', 'long.py'), long.join('\n').repeat(3));
+    const some = await read('want=pkg/long.py', String.raw`about=x \+ 7$`);
+    assert.match(some, /def step_7\(x\):\n {4}y = x \+ 7\n {4}return y \* 7/);
+    assert.ok(!some.includes('y = x + 8\n') && /\[other parts\]\n {2}1-3 def step_0\(x\)/.test(some));
+    const start = await read('want=pkg/long.py', 'max=3000');
+    assert.match(start, /^== pkg\/long\.py:1-\d+ of 957 lines/);
+    assert.match(start, /\[not shown: \d+-957; ask with about="words"/);
+
+    // A huge definition is cut, but not who uses it.
+    await fs.writeFile(
+      path.join(work, 'pkg', 'huge.py'),
+      `def huge(x):\n${'    x += 1\n'.repeat(400)}    return x\n\ndef small():\n    return huge(1)\n`,
+    );
+    const huge = await read('want=huge', 'max=2500');
+    assert.match(huge, /\[cut; "pkg\/huge\.py:\d+-402" shows the rest\]/);
+    assert.match(huge, /huge is used in 1 source and 0 test files\n {2}pkg\/huge\.py: small 405/);
   } finally {
     await fs.rm(work, { recursive: true, force: true });
   }
@@ -596,8 +640,67 @@ test(
         ],
       },
     };
+    const issue = {
+      __typename: 'Issue',
+      number: 3,
+      title: 'Totals are wrong',
+      issueState: 'OPEN',
+      stateReason: null,
+      updatedAt: '2026-12-31T00:00:00Z',
+      body: '<!-- marker -->\n## Acceptance\n- sums match\n' + 'x'.repeat(9000),
+      labels: { nodes: [{ name: 'bug' }] },
+      assignees: { nodes: [] },
+      comments: {
+        totalCount: 5,
+        nodes: [{ author: { login: 'r3' }, createdAt: '2026-12-31T00:00:00Z', body: 'Also for refunds.' }],
+      },
+      closedByPullRequestsReferences: { nodes: [{ number: 5, state: 'OPEN' }] },
+      timelineItems: { nodes: [{}, { source: { number: 4, state: 'MERGED' } }] },
+      closedBy: { nodes: [] },
+    };
+    const done = {
+      ...issue,
+      number: 8,
+      issueState: 'CLOSED',
+      stateReason: 'COMPLETED',
+      closedBy: { nodes: [{ closer: { __typename: 'PullRequest', number: 7, pullState: 'MERGED' } }] },
+    };
+    const merged = {
+      ...pull,
+      number: 7,
+      state: 'MERGED',
+      mergedAt: '2026-12-31T10:20:30Z',
+      commits: {
+        nodes: [
+          {
+            commit: {
+              statusCheckRollup: {
+                state: 'FAILURE',
+                contexts: {
+                  totalCount: 2,
+                  nodes: [
+                    { name: 'gate', conclusion: 'FAILURE', databaseId: 1 },
+                    { name: 'gate', conclusion: 'SUCCESS', databaseId: 2 },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
     const answer = {
-      data: { repository: { pullRequest: pull, p5: pull, mergeQueue: null, defaultBranchRef: null } },
+      data: {
+        repository: {
+          pullRequest: pull,
+          p5: pull,
+          p3: issue,
+          p7: merged,
+          p8: done,
+          mergeQueue: null,
+          defaultBranchRef: null,
+        },
+      },
     };
     await fs.writeFile(path.join(bin, 'graphql.json'), JSON.stringify(answer));
     await fs.writeFile(path.join(bin, 'pr.diff'), DIFF);
@@ -654,9 +757,29 @@ test(
       await run('pr-review', 'bundle', 'repo=o/r', 'pr=5'),
       /test_deadline_shared[^]*The test imports app\.export: entered\n/,
     );
-    const status = await run('github', 'status', 'repo=o/r', 'prs=5');
+    const old = await run('github', 'read', 'repo=o/r', 'numbers=7,8');
+    for (const part of [
+      'merged 2026-12-31 10:20 UTC',
+      'checks: 1 ok; GitHub still shows a failed older run of gate',
+      'issue #8 closed (completed)',
+      'PRs: #7 merged (closed it), #5 open (closes it), #4 merged',
+    ])
+      assert.ok(old.includes(part), part);
+    const status = await run('github', 'read', 'repo=o/r', 'numbers=5,3');
     assert.match(status, /1 FAILED: unit \(job 77\)/);
-    assert.match(status, /review: NO-GO by r2/);
+    assert.match(status, /review: NO-GO by r2 .*, 2026-12-30 00:00 UTC: "Review NO-GO on a+/);
+    assert.match(status, /earlier verdicts, newest first: GO 2026-12-29/);
+    for (const part of [
+      'issue #3 open | Totals are wrong | [bug]',
+      'PRs: #5 open (closes it), #4 merged',
+      '- sums match',
+      'comment by r3',
+      'Also for refunds.',
+      '[4 older comments]',
+    ])
+      assert.ok(status.includes(part), part);
+    assert.match(status, /\[\d+ more characters of text/);
+    assert.ok(!status.includes('marker'));
   },
 );
 
@@ -875,4 +998,35 @@ test('every recipe names only commands and flags that the captured Orca CLI has'
       for (const [flag] of text.matchAll(/--[a-z][a-z-]+/g))
         assert.ok(common.includes(flag) || usage.includes(flag), `${recipe.id}: ${name} has no ${flag}`);
     }
+});
+
+test('code does not follow a link out of the checkout', async () => {
+  const dir = await dist();
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-code-link-')));
+  const work = path.join(base, 'work');
+  try {
+    await fs.mkdir(path.join(base, 'outside'), { recursive: true });
+    await fs.writeFile(
+      path.join(base, 'outside', 'secret.py'),
+      'def leaked_name():\n    return "OUTSIDE_TEXT"\n',
+    );
+    await fs.mkdir(work);
+    await exec('git', ['-C', work, 'init', '-q']);
+    // A junction on Windows needs no extra rights; elsewhere this is a directory link.
+    await fs.symlink(path.join(base, 'outside'), path.join(work, 'linked'), 'junction');
+    for (const want of ['linked/secret.py', 'linked/secret.py:1-2', 'leaked_name', 'OUTSIDE_TEXT']) {
+      const text = await call(dir, 'code', 'read', `dir=${work}`, `want=${want}`);
+      assert.doesNotMatch(text, /return "OUTSIDE_TEXT"/, want);
+    }
+    assert.doesNotMatch(await call(dir, 'code', 'read', `dir=${work}`, 'want=linked'), /secret\.py/);
+    // A program named in the checkout's own git settings must not be started by a lookup.
+    const mark = path.join(base, 'ran');
+    const hook = path.join(base, 'hook.sh').replaceAll('\\', '/');
+    await fs.writeFile(hook, `#!/bin/sh\necho ran > '${mark.replaceAll('\\', '/')}'\n`, { mode: 0o755 });
+    await exec('git', ['-C', work, 'config', 'core.fsmonitor', hook]);
+    await call(dir, 'code', 'read', `dir=${work}`, 'want=missing.py');
+    await assert.rejects(fs.stat(mark), 'the checkout started its own program');
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
 });

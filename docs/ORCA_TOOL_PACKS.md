@@ -2,13 +2,13 @@
 
 Five optional packs ([ABI 1](OPTIONAL_PACKS.md)) that answer in one short call what agents otherwise piece together from `gh`, `git`, `rg`, full logs and `orca --help`. They need no model, no index and no extra dependency, and any agent that speaks MCP or has a shell can call them. They are examples to build locally: nothing here is installed in a client or switched on by default.
 
-| Pack        | Tool                         | Answers                                                                                                                                                  |
-| ----------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test-logs` | `failures`                   | Why a PR, run or job failed: only the failing tests with their assertion and place.                                                                      |
-| `github`    | `status`                     | Open PRs in one request: state, checks with job ids, merge queue, latest verdict and whether it covers the current head.                                 |
-| `pr-review` | `bundle`                     | What a reviewer needs: PR text, linked issue, earlier verdicts, open threads, changed files, then the diff in pages.                                     |
-| `code`      | `symbol`, `search`, `impact` | Where something is defined with its body and users, grouped matches, what a change can break and which tests to run.                                     |
-| `orca`      | `help`                       | One Orca fact with its source and the version it was checked on, or "no good match". `q="brief ROLE"` gives the facts to hand a worker before it starts. |
+| Pack        | Tool             | Answers                                                                                                                                                   |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test-logs` | `failures`       | Why a PR, run or job failed: only the failing tests with their assertion and place.                                                                       |
+| `github`    | `read`           | Issues and PRs by number, several in one request: issue text, linked PRs and newest comments; PR state, checks with job ids, merge queue, latest verdict. |
+| `pr-review` | `bundle`         | What a reviewer needs: PR text, linked issue, earlier verdicts, open threads, changed files, then the diff in pages.                                      |
+| `code`      | `read`, `impact` | Several files, line ranges, definitions with their users and text searches in one call; what a change can break and which tests to run.                   |
+| `orca`      | `help`           | One Orca fact with its source and the version it was checked on, or "no good match". `q="brief ROLE"` gives the facts to hand a worker before it starts.  |
 
 Every answer that is cut says what was left out and how to get it.
 
@@ -23,19 +23,20 @@ node packs/build.mjs --out ABS_DIR [--corpus ABS_ORCA_KNOWLEDGE_DIR] [--orca ABS
 
 That writes the pinned packs, a registry, a shell launcher, and one client file per job into `ABS_DIR`. [`packs/examples`](../packs/examples) shows each client file with its paths left open. `--packs` leaves the other packs out of the build and of every client file.
 
-| Job      | Packs                      | Tools |
-| -------- | -------------------------- | ----- |
-| `build`  | code, test-logs, orca      | 5     |
-| `review` | pr-review, code, test-logs | 5     |
-| `fix-ci` | test-logs, github, code    | 5     |
-| `lead`   | orca, github               | 2     |
+| Job      | Packs                              | Tools |
+| -------- | ---------------------------------- | ----- |
+| `build`  | code, test-logs, orca              | 4     |
+| `review` | pr-review, code, test-logs         | 4     |
+| `fix-ci` | test-logs, github, code            | 4     |
+| `lead`   | orca, github                       | 2     |
+| `codex`  | code, pr-review, test-logs, github | 6     |
 
 ```text
 claude --strict-mcp-config --mcp-config ABS_DIR/clients/review.mcp.json --allowedTools mcp__mterm
 ABS_DIR/mterm-pack pr-review bundle repo=OWNER/REPO pr=12
 ```
 
-For Codex, add `clients/review.codex.toml` to the worker's own config. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
+For a Codex worker, add `clients/review.codex.toml` to the worker's own config. For your own Codex, copy `clients/codex.codex.toml` to `mterm.config.toml` in the Codex home folder and start it with `codex -p mterm`: Codex lays that profile over the normal settings, so plain `codex` stays as it was. Deleting the file undoes it. This file starts the host with `--router` ([tool router](TOOL_ROUTER.md)), because Codex cannot call a tool by a name with dashes: here the tools are `code_read`, `code_impact`, `github_read`, `pr_review`, `ci_failures` and the finder. Checked with Codex CLI 0.180.0 and a stand-in model: listed with the profile, absent without it, and a call comes back in full access and in its sandbox. For DeepSeek Harness, pass `--patch ABS_DIR/clients/review.dsh.yml`. Agents without MCP can use the launcher from any shell.
 
 `--packs-only` starts an MCP host that lists only the allowed packs' tools and answers in plain text. It cannot be combined with the native tool options. `mterm-cli packs call` runs one tool from a shell with the same pins and approval as the host.
 
@@ -60,7 +61,18 @@ Each answer names its source and the Orca version it was checked on. The pack re
 
 `node packs/orca-data.mjs` regenerates the built-in facts from a newer corpus.
 
+## Changed on 1 January 2027: `code` and `github`
+
+Counted in 4,166 past chats of one project: reading and searching code is 42 to 50% of a worker's input tokens, checking GitHub 4 to 6%. So `code` was rebuilt around what agents type: searches for several words at once, and files and line ranges, several per step.
+
+- `read` takes up to 30 of these in one call, also as agents spell them (`a.py:save`, `def save`), and shares its room so that small ones leave theirs to large ones. `about="words"` gives only the matching functions or sections of a long file and lists the rest by line range. A search names the function around every hit with its extent, so the next read can ask for exactly that.
+- An earlier draft also printed the functions that held the hits. On 60 past searches they covered 7% of what the agents read next, so that was dropped.
+- `symbol` and `search` are gone; `read` does both.
+- `github` reads issues too. 24 past reads of issues and PRs took 30,442 tokens, the pack's answers for the same numbers 4,452. Some of those reads asked for a PR's text or file list, which this pack leaves to `pr-review`, so the two are not fully alike.
+
 ## Measured, without a model
+
+The `code` and `github` rows below are for the version before that change.
 
 Output tokens (`o200k_base`, pack answers in MCP wire form) on real pull requests and logs of one large repository, 31 December 2026. "Careful" is what recorded agent sessions type, with their filters. **These are output sizes; the next section has real runs.**
 
@@ -93,7 +105,47 @@ To repeat: `packs/bench/compare.mjs`, `packs/bench/orca-compare.mjs`, `packs/ben
 
 ## Measured with a model
 
-One low-cost model in one agent app, in Orca, on three fixed jobs of 12 questions each, scored against a fixed key. Tokens count input (cached input included) and output. Two or three runs per setup is a small sample, and neither the model nor the app is the one that used most tokens before.
+The runs under the other headings: one low-cost model in one agent app, in Orca, on three fixed jobs of 12 questions each, scored against a fixed key. Tokens count input (cached input included) and output. Two or three runs per setup is a small sample, and neither the model nor the app is the one that used most tokens before.
+
+### `code` and `github` with Codex and Claude: 20 runs, 1 January 2027
+
+Outside any orchestrator, on two fixed read-only jobs of 12 questions that neither pack was tuned on: trace one feature through a large repository (`pause` in `packs/bench/runs/code-jobs.json`), and collect the state of five PRs and two issues (that job is not in this repository). Codex ran GPT Luna and Claude ran Haiku, both at low effort. "Pack" means the packs plus the line below in the job; "without" means neither. Input tokens include cached ones.
+
+| Job, app              | Without                | Pack                   | Input tokens | Seconds        | Right answers of 12                  |
+| --------------------- | ---------------------- | ---------------------- | ------------ | -------------- | ------------------------------------ |
+| Trace code, Codex     | 552k, 495k, 299k       | 260k, 285k, 346k       | 34% less     | 61 against 42  | 12, 12, 10 against 12, 12, 10        |
+| Trace code, Claude    | 536k, 653k, 744k       | 358k, 310k, 294k       | 50% less     | 27 against 22  | all 12                               |
+| State on GitHub, Codex  | 259k, 283k           | 172k, 229k             | 26% less     | 71 against 39  | 7 and 11 without, 12 and 12 with it  |
+| State on GitHub, Claude | 281k, 223k           | 121k, 122k             | 52% less     | 38 against 12  | all 12                               |
+
+- **The packs have to be named.** In four earlier runs they were only listed, and three of the four ignored them. This line, the same for every job, is what the runs above had (Claude's version names the tools without the `exec` form). `mterm-cli packs route --packs ...,code,github --dir ABS_CHECKOUT [--codex] JOB_FILE` prints it, after the call for the job when one fits ([tool router](TOOL_ROUTER.md)):
+
+```text
+Two calls replace most of rg, Get-Content and gh here. Use them in exec as they stand, no lookup needed:
+text((await tools.mcp__mterm__code_read({dir:"ABS_CHECKOUT",want:["some_function","Class.method","a/b.py:40-90","a/b.py","one_text|other_text"]})).content[0].text) finds and reads code. Put every name, text and range you want to know next into one want list, and ask for nothing twice.
+text((await tools.mcp__mterm__github_read({repo:"OWNER/NAME",numbers:[12,34]})).content[0].text) gives state, checks, newest verdict and text of any pull requests and issues. It reads the newest comments and reviews for that, so there is no need to check it with gh.
+```
+
+- In one of the three Codex pairs on code the pack run used more tokens (346k against 299k).
+- The 7 of 12 were five commit ids given with 7 characters instead of the 8 asked for. The other miss without the pack was a wrong verdict.
+- On one of the two jobs used for tuning, `gates`, an earlier version of the `code` pack saved nothing: Codex used 403k with it and 357k without, Claude about the same. The pack was changed after that, and that job was not run again.
+- These are lookups, not whole worker jobs, in one repository and with two or three runs per setup. In past chats GitHub checks were 4 to 6% of a worker's input, so that saving moves a whole job by little.
+- After these runs the pack was changed to take 30 wishes per call instead of 12, because one Codex run lost a request on that limit.
+
+### `code` with DeepSeek: 18 runs, 2 January 2027
+
+DeepSeek Harness with `deepseek-flash`, outside Orca. Two read-only jobs, three rounds, three setups: no packs; the `code` pack listed; the same with "Start with the tool mterm_pack_code__read." in the job. Only the `code` pack was on, under its long names, without the router, from the build before the link and `core.fsmonitor` fix. Means of six runs:
+
+| Setup       | Input tokens | Not from cache | Output | Requests | Seconds | Cost     | Score |
+| ----------- | ------------ | -------------- | ------ | -------- | ------- | -------- | ----- |
+| No packs    | 224k         | 31k            | 2.8k   | 7.5      | 15      | $0.0070  | 72/72 |
+| Pack listed | 248k         | 37k            | 2.8k   | 7.3      | 15      | $0.0079  | 72/72 |
+| Pack named  | 261k         | 28k            | 3.6k   | 9.0      | 21      | $0.0070  | 71/72 |
+
+- Listed only, 0 of 6 runs used the pack. Named, 6 of 6 did.
+- With the pack named, DeepSeek did not gain: 17% more input tokens, 11% fewer that missed the cache, 35% more time and the same cost. One run named a hashing helper where the key asks for the function that builds the route key.
+- Runs of one setup differ widely (109k to 436k input tokens on one job), so small differences mean nothing here.
+- Not measured: the `github` pack, the routed call and the standing sentence with DeepSeek.
 
 ### With few other tools: 24 runs, 1 January 2027
 
@@ -114,7 +166,7 @@ Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5
 - With the tool named, each run used fewer tokens than every run without packs. With packs only listed, that also holds for the review, and for two of three CI runs.
 - `test-logs` and `pr-review`: all 18 runs got 12 of 12. Both packs were used in every review, so they share that saving.
 - `orca`: without the pack 11, 11 and 12 of 12; with it 3, 12 and 11. In the run with 3, all 12 commands were right, but the agent wrote `<dispatch_id>` where the task had given the id, and the key does not accept that. These runs used the `orca` pack before the change described above; the next section has it after.
-- `github` and `code` were each called three times or less, so these runs do not prove them.
+- `github` and `code` were each called three times or less, so these runs do not prove them; the 20 runs above do that.
 
 ### The changed orca pack: 9 runs, 1 January 2027
 

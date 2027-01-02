@@ -40,6 +40,8 @@ export const JOBS = {
   review: ['pr-review', 'code', 'test-logs'],
   'fix-ci': ['test-logs', 'github', 'code'],
   lead: ['orca', 'github'],
+  // For Codex outside an orchestrator: one profile with everything that fits an ordinary coding chat.
+  codex: ['code', 'pr-review', 'test-logs', 'github'],
 };
 
 const only = option('--packs')?.split(',') ?? Object.keys(SHARED);
@@ -123,6 +125,8 @@ for (const [job, all] of Object.entries(JOBS)) {
   if (!packs.length) continue;
   const args = [cli, 'mcp', '--stdio', '--packs-only', '--root', out, '--pack-registry', registryPath];
   args.push('--allow-exec', ...packs.flatMap((p) => ['--allow-pack', p]));
+  // Codex's code mode turns dashes in tool names into underscores; the router's short names have none.
+  if (job === 'codex') args.push('--router');
   // alwaysLoad: Claude Code otherwise lists only the names, and the agent spends a turn on ToolSearch first.
   const server = { command: process.execPath, args, alwaysLoad: true };
   fs.writeFileSync(
@@ -158,7 +162,7 @@ for (const [job, all] of Object.entries(JOBS)) {
     ].join('\n'),
   );
 }
-// The same tools from any shell, for agents without MCP: mterm-pack code symbol dir=. name=create_app
+// The same tools from any shell, for agents without MCP: mterm-pack code read dir=ABS_DIR want=create_app
 const callArgs = ['packs', 'call', '--registry', registryPath, '--allow-exec'];
 fs.writeFileSync(
   path.join(out, 'mterm-pack.cmd'),

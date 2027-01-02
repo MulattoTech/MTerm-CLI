@@ -17,3 +17,27 @@ Observed after the deployment: `/health` reported the source commit with `enable
 both OAuth discovery documents answered 200, and an anonymous `/mcp` request was refused with 401.
 
 Not observed: an authenticated tool call, a paired computer, or the latency effect of the new polling intervals.
+
+## Authenticated check on `fb75a1f5`
+
+The paired Windows agent was started in the foreground, read-only, on a folder holding one test file.
+A one-off OAuth client listed the computer as online and read that file five times through `/mcp`
+(611 to 2421 ms), then revoked its own access. The agent was then stopped.
+
+The browser's Approve action was first refused with `origin_rejected`: the consent page's
+`referrer-policy: no-referrer` made the browser send `Origin: null`. It succeeded after that tab's
+policy was set to `same-origin`.
+
+## Follow-up upload of the consent fix
+
+| Item | Value |
+| --- | --- |
+| Source commit | `911e9da497855c67cfc4068619e93954cbad38a4` |
+| Artifact SHA-256 | `16e2358f6b10f4297c517e406f3098189f4c3843751a206375afdb2ba3c6fb9c` |
+| Worker version | `8409ef20-0a59-4f4f-9827-ced740517d28` |
+| Deployment | `e6e184ed-bfb0-4b88-8d37-08c9ee03b376` at 100% |
+| Previous version (rollback) | `319d17ee-cf6e-4efc-9716-761970f2d747` |
+
+Only `gateway/security.mjs` changed. All six live modules matched the built source; `/health` reported
+the commit, discovery answered 200 and anonymous `/mcp` was refused with 401. Approve has not been
+clicked in a browser against this version.

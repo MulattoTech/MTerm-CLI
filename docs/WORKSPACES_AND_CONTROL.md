@@ -98,6 +98,7 @@ Then allow that window: `--computer-window Tacticus`, or `"windows": ["Tacticus"
 | `guide` | A turn-by-turn playbook: resume, identify the screen, calibrate, plan, act, verify, remember |
 | `cells` | The screen position of every cell |
 | `moves` | Where a unit can go, whom it can strike from there, and who can strike it next turn |
+| `lineup` | The team that meets the most event objectives (by points), then the strongest |
 | `odds` | Average, low and high damage and the chance to kill, with armour, piercing, variance and crits |
 
 A board is `{ "layout": "rows", "cols": 9, "rows": 7, "origin": {"x":120,"y":300}, "step": {"x":70,"y":60} }`:
@@ -115,6 +116,10 @@ abilities differ between games and are left to the model, which can record what 
 Add `"game": "tacticus"`. `guide` then includes the default damage, damage-type and terrain rules,
 and `odds` takes `type` (for example `power` or `bolter`) and `highGround`, `trench`, `razorWire`,
 `tallGrass`, `targetVehicle`, `gravis` and `heavyWeapon`.
+
+The guide also sets priorities: redeem codes, events with a team chosen for their optional
+objectives, arena, then campaigns, and it keeps your roster in memory. These are instructions for the
+model; none of it runs on a schedule by itself, and it has not been tried in the game.
 
 The rules are a dated summary of the community wiki. Character, ability, item, upgrade and event
 data is not included: it changes with each update, so the model reads it from the screen or looks it

@@ -22,8 +22,11 @@ const board = { type: 'object' };
 const amount = { type: 'number' };
 const computerTools = [
   listed('mterm_tactics',
-    'For grid games; game tacticus adds its default rules. op guide: how to play well. moves: where a unit can go, what it can strike and who can strike it. odds: damage and kill chance. cells: screen positions.',
-    object({ op: { type: 'string', enum: ['guide', 'cells', 'moves', 'odds'] }, board, from: cell, move: amount,
+    'For grid games; game tacticus adds its default rules. op guide: how to play well. moves: where a unit can go, what it can strike and who can strike it. odds: damage and kill chance. lineup: best team for event objectives. cells: screen positions.',
+    object({ op: { type: 'string', enum: ['guide', 'cells', 'moves', 'odds', 'lineup'] }, board,
+      roster: { type: 'array', maxItems: 60, items: { type: 'object' } }, slots: amount,
+      need: { type: 'array', maxItems: 30, items: { type: 'string' } }, ban: { type: 'array', maxItems: 30, items: { type: 'string' } },
+      goals: { type: 'array', maxItems: 12, items: { type: 'object' } }, from: cell, move: amount,
       range: amount, blocked: { type: 'array', maxItems: 400, items: cell },
       enemies: { type: 'array', maxItems: 40, items: { type: 'object' } }, hits: amount, damage: amount, armour: amount,
       pierce: amount, variance: amount, critChance: amount, critDamage: amount, health: amount, game: { type: 'string', enum: ['tacticus'] },

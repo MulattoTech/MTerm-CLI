@@ -78,3 +78,18 @@ test('the Tacticus profile applies its damage types and terrain', () => {
   assert.match(tactics({ op: 'guide', game: 'tacticus' }).rules, /accounts can be banned/);
   assert.equal(tactics({ op: 'guide' }).rules, undefined);
 });
+
+test('the lineup earns the most objective points, then the most power', () => {
+  const roster = [
+    { name: 'A', tags: ['imperial'], power: 90 },
+    { name: 'B', tags: ['imperial'], power: 80 },
+    { name: 'C', tags: ['imperial', 'flying'], power: 10 },
+    { name: 'D', tags: ['chaos', 'flying'], power: 99 },
+    { name: 'E', tags: ['imperial', 'psyker'], power: 20 },
+  ];
+  const ask = { op: 'lineup', roster, slots: 2, need: ['Imperial'], goals: [{ tag: 'flying', points: 50 }] };
+  assert.deepEqual(tactics(ask).team, ['A', 'C']);
+  const both = tactics({ ...ask, goals: [...ask.goals, { tag: 'psyker', points: 5 }] });
+  assert.deepEqual([both.team, both.points, both.missed], [['E', 'C'], 55, []]);
+  assert.deepEqual(tactics({ ...ask, ban: ['imperial'] }).team, []);
+});

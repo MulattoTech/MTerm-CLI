@@ -183,6 +183,68 @@ export function odds(input = {}) {
   };
 }
 
+/**
+ * The team that collects the most bonus points. Each goal asks for at least `count` members with a tag;
+ * `need` tags every member must have, `ban` tags none may have. Ties go to the stronger team.
+ */
+export function lineup({ roster, slots = 5, need = [], ban = [], goals = [] } = {}) {
+  const words = (value, field) => {
+    if (!Array.isArray(value) || value.length > 30 || value.some((v) => typeof v !== 'string' || v.length > 40))
+      refuse(`${field} is a list of tags.`);
+    return value.map((v) => v.toLowerCase().trim());
+  };
+  if (!Array.isArray(roster) || !roster.length || roster.length > 60) refuse('roster lists 1 to 60 characters.');
+  if (!Array.isArray(goals) || goals.length > 12) refuse('goals is a list of at most 12.');
+  const size = int(slots, 'slots', 1, 6);
+  const must = words(need, 'need');
+  const never = words(ban, 'ban');
+  const wanted = goals.map((g) => ({
+    tag: words([g?.tag], 'goal tag')[0],
+    count: int(g.count, 'goal count', 1, 6, 1),
+    points: num(g.points, 'goal points', 0, 1e9, 1),
+  }));
+  const team = roster
+    .map((c) => ({
+      name: String(c?.name ?? '').slice(0, 60) || refuse('Every character needs a name.'),
+      tags: words(c.tags ?? [], 'tags'),
+      power: num(c.power, 'power', 0, 1e9, 0),
+    }))
+    .filter((c) => must.every((t) => c.tags.includes(t)) && !never.some((t) => c.tags.includes(t)))
+    .sort((a, b) => b.power - a.power);
+  const count = Math.min(size, team.length);
+  if (!count) return { team: [], points: 0, met: [], missed: wanted.map((g) => g.tag), eligible: 0 };
+  // The strongest few overall, and for each goal, are enough to consider; this keeps the search small.
+  const short = new Set(team.slice(0, 12));
+  for (const goal of wanted) for (const c of team.filter((m) => m.tags.includes(goal.tag)).slice(0, size)) short.add(c);
+  const pool = [...short].slice(0, 40);
+  let best;
+  const chosen = [];
+  const search = (from) => {
+    if (chosen.length === count) {
+      const met = wanted.filter((g) => chosen.filter((c) => c.tags.includes(g.tag)).length >= g.count);
+      const points = met.reduce((sum, g) => sum + g.points, 0);
+      const power = chosen.reduce((sum, c) => sum + c.power, 0);
+      if (!best || points > best.points || (points === best.points && power > best.power))
+        best = { points, power, met, team: chosen.map((c) => c.name) };
+      return;
+    }
+    for (let i = from; i <= pool.length - (count - chosen.length); i++) {
+      chosen.push(pool[i]);
+      search(i + 1);
+      chosen.pop();
+    }
+  };
+  search(0);
+  return {
+    team: best.team,
+    points: best.points,
+    power: best.power,
+    met: best.met.map((g) => g.tag),
+    missed: wanted.filter((g) => !best.met.includes(g)).map((g) => g.tag),
+    eligible: team.length,
+  };
+}
+
 export const PLAYBOOK = `How to play a turn-based tactics game through the screen:
 1. Resume: mterm_workspace for this game, then mterm_recall for its screens, board and rules. Create the workspace if new.
 2. Look. Name the screen (menu, deployment, your turn, enemy turn, result) before acting.
@@ -196,12 +258,21 @@ export const PLAYBOOK = `How to play a turn-based tactics game through the scree
 6. Act one unit at a time, then look: confirm the move happened and re-plan if damage rolled high or low.
    Use wait_change while an animation or the enemy turn runs. Never repeat a tap blindly.
 7. Learn: mterm_remember rules you observed (how armour works, ability ranges), and mterm_handoff before stopping.
+Priorities, unless the owner says otherwise:
+- Redeem codes: find current ones from official Tacticus channels or recent public lists, check which were already
+  used with mterm_recall, enter them in the game's code box, and remember each result. Never enter account details.
+- Events: read the restrictions and every optional objective and its points, then use mterm_tactics lineup with the
+  roster to pick the team. Score as many objectives in one run as possible; do not give up a win for one of them.
+- Arena: spend tokens before they cap. Check the ruleset, draft to the map, strike first from high ground or cover.
+- Campaigns: clear the furthest open battle for all medals, then spend spare energy where upgrades are needed.
+- Keep the roster (name, rank, level, power, traits) in memory and update it after upgrades.
 Never buy anything, spend premium currency, accept terms or enter account details without asking the owner.`;
 
 export function tactics({ op, ...input } = {}) {
   if (op === 'guide') return { playbook: PLAYBOOK, ...(input.game === 'tacticus' ? { rules: RULES } : {}) };
   if (op === 'moves') return moves(input);
   if (op === 'odds') return odds(input);
+  if (op === 'lineup') return lineup(input);
   if (op === 'cells') {
     const board = readBoard(input.board);
     const cells = [];
@@ -209,5 +280,5 @@ export function tactics({ op, ...input } = {}) {
       for (let c = 0; c < board.cols; c++) cells.push({ cell: [c, r], ...centre(board, [c, r]) });
     return { cells: cells.slice(0, 400), total: cells.length };
   }
-  return refuse('op is guide, cells, moves or odds.');
+  return refuse('op is guide, cells, moves, odds or lineup.');
 }

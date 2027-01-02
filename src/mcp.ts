@@ -608,9 +608,9 @@ export async function runMcp(options: HostOptions): Promise<void> {
         const amount = z.number().optional();
         add(
           'mterm_tactics',
-          'For grid games; game tacticus adds its default rules. op guide: how to play well. moves: where a unit can go, what it can strike and who can strike it. odds: damage and kill chance. cells: screen positions.',
+          'For grid games; game tacticus adds its default rules. op guide: how to play well. moves: where a unit can go, what it can strike and who can strike it. odds: damage and kill chance. lineup: best team for event objectives. cells: screen positions.',
           z.strictObject({
-            op: z.enum(['guide', 'cells', 'moves', 'odds']),
+            op: z.enum(['guide', 'cells', 'moves', 'odds', 'lineup']),
             game: z.literal('tacticus').optional(),
             type: z.string().max(20).optional(),
             highGround: z.boolean().optional(),
@@ -620,6 +620,11 @@ export async function runMcp(options: HostOptions): Promise<void> {
             targetVehicle: z.boolean().optional(),
             gravis: z.boolean().optional(),
             heavyWeapon: z.boolean().optional(),
+            roster: z.array(z.record(z.string(), z.unknown())).max(60).optional(),
+            slots: amount,
+            need: z.array(z.string()).max(30).optional(),
+            ban: z.array(z.string()).max(30).optional(),
+            goals: z.array(z.record(z.string(), z.unknown())).max(12).optional(),
             board,
             from: cell.optional(),
             move: amount,

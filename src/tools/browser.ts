@@ -11,6 +11,8 @@ import { ToolError, cancelled, fail } from '../errors.js';
 const timeoutMs = z.number().int().min(100).max(30000).default(10000);
 const selector = z.string().min(1).max(512);
 const MAX_NODES = 2000;
+// Starting a browser can take far longer than an action, above all the first time on a busy machine.
+const START_MS = 60000;
 
 export const browserSchemas = {
   navigate: z.strictObject({
@@ -93,7 +95,8 @@ export class BrowserController {
 
   /**
    * Actions share one page, so they take turns: stopping one never pulls the browser from under another.
-   * The limit covers starting the browser too. A timeout or cancel closes it so nothing keeps running.
+   * Starting the browser has its own allowance, then the action has its limit. A timeout or cancel
+   * closes the browser so nothing keeps running.
    */
   private run<T>(
     signal: AbortSignal | undefined,
@@ -113,17 +116,25 @@ export class BrowserController {
     cancelled(signal);
     let timer: NodeJS.Timeout | undefined;
     let abort: (() => void) | undefined;
+    let started = () => {};
     const stopped = new Promise<never>((_, reject) => {
       const stop = (code: string, message: string) => {
         void this.close();
         reject(new ToolError(code, message));
       };
-      timer = setTimeout(() => stop('BROWSER_TIMEOUT', 'Browser action timed out.'), limit);
+      const expire = () => stop('BROWSER_TIMEOUT', 'Browser action timed out.');
+      timer = setTimeout(expire, START_MS);
+      started = () => {
+        clearTimeout(timer);
+        timer = setTimeout(expire, limit);
+      };
       abort = () => stop('CANCELLED', 'Operation cancelled.');
       signal?.addEventListener('abort', abort, { once: true });
     });
     try {
-      return await Promise.race([this.activePage(signal).then(action), stopped]);
+      const page = await Promise.race([this.activePage(signal), stopped]);
+      started();
+      return await Promise.race([action(page), stopped]);
     } catch (error) {
       if (error instanceof ToolError) throw error;
       return fail(

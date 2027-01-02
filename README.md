@@ -23,6 +23,19 @@ development-to-release workflow, see [ChatGPT connector operations](docs/deploym
 That hosted bridge is not the six-tool staging gateway implemented by this repository;
 neither one's verification awards acceptance to the other.
 
+## What is in this repository
+
+| Path | Contents |
+|---|---|
+| `src/`, `bin/` | The `mterm-cli` MCP server and command line |
+| `manager/` | [Managed Desktop Commander bridge](manager/README.md), its admin page and updater |
+| `gateway/` | Remote MCP gateway |
+| `packs/` | Source of the optional tool packs |
+| `tray/` | [Windows notification-area monitor](tray/README.md) |
+| [`docs/ANDROID.md`](docs/ANDROID.md) | Opt-in Android sessions (local preview) |
+| `knowledge/orca-website/` | [Dated copy of the Orca documentation](knowledge/orca-website/README.md), third-party, MIT |
+| `scripts/`, `tests/`, `bench/` | Checks, tests and measurements |
+
 ## Local multi-client MCP fleet activity preview
 
 MTerm's stdio MCP tools can be consumed by multiple distinct MCP clients

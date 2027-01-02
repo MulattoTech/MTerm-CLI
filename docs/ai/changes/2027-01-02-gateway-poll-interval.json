@@ -1,0 +1,49 @@
+{
+  "change_id": "2027-01-02-gateway-poll-interval",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T05:39:24Z",
+  "base_sha": "e4b06ad544f36e1ef20210c45ab5d6cfac669ab0",
+  "issues": [],
+  "requirements": [
+    "CLI-286",
+    "CLI-288"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-gateway-poll-interval.json",
+    "docs/roadmap/review.json",
+    "gateway/app.mjs",
+    "tests/gateway-poll-interval.test.mjs"
+  ],
+  "decisions": [
+    "The owner chose quick result checks for the first tries, then the previous half-second rate.",
+    "Ten checks at 120 ms, then 500 ms, so a full deadline stays near 50 checks."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/gateway-poll-interval.test.mjs",
+      "result": "Windows: 2 passed."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-286",
+      "stage_change": false,
+      "reason": "Polling cadence only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-288",
+      "stage_change": false,
+      "reason": "Polling cadence only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Latency gain is not measured on a deployed gateway."
+  ],
+  "next_unverified_action": "Hosted checks, independent review, merge, staging upload and smoke."
+}

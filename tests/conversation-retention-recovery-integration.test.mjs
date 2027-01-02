@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 // AI-Change: 2026-11-16-chat-continuity-recovery-integration (OpenAI / GPT-6; self-reported)
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+// A Windows feature: permissions, DPAPI, named pipes and NT paths.
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, readdir, writeFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

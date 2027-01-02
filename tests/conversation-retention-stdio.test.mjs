@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 // AI-Change: 2026-11-16-chat-continuity-stdio (OpenAI / GPT-6; self-reported)
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+// A Windows feature: permissions, DPAPI, named pipes and NT paths.
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import { randomBytes } from 'node:crypto';
 import { PassThrough } from 'node:stream';
 import { spawn } from 'node:child_process';

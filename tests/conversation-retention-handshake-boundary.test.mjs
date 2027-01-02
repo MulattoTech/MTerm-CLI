@@ -5,7 +5,10 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, readdir, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+// A Windows feature: permissions, DPAPI, named pipes and NT paths.
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import { NativeHostSession } from '../dist/conversation-retention-native-host.js';
 import { LaunchContextInspector } from '../dist/conversation-retention-launch-context.js';
 import { reviewNativeOriginArgv } from '../dist/conversation-retention-native-origin-argv.js';

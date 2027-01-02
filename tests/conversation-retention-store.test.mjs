@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, open, readFile, writeFile, appendFile, readdir, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+// A Windows feature: permissions, DPAPI, named pipes and NT paths.
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import {
   appendStoredObservation,
   replayStoredConversation,

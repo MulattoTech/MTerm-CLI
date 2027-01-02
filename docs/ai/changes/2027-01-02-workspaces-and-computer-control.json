@@ -1,0 +1,109 @@
+{
+  "change_id": "2027-01-02-workspaces-and-computer-control",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T08:38:19Z",
+  "base_sha": "23dd8937163f2d7c24f92ad60de6e85b223e76c5",
+  "issues": [],
+  "requirements": [
+    "CLI-243",
+    "CLI-244",
+    "CLI-264",
+    "CLI-265"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-workspaces-and-computer-control.json",
+    "docs/roadmap/review.json",
+    "src/shared/workspace.mjs",
+    "src/shared/workspace.d.mts",
+    "src/shared/computer.mjs",
+    "src/shared/computer.d.mts",
+    "src/cli.ts",
+    "src/mcp.ts",
+    "scripts/copy-runtime-assets.mjs",
+    "packs/sync-gateway.mjs",
+    "manager/gateway.mjs",
+    "manager/lib/config.mjs",
+    "manager/lib/policy.mjs",
+    "manager/lib/local-tools.mjs",
+    "manager/lib/packs/workspace.mjs",
+    "manager/lib/packs/computer.mjs",
+    "manager/test/local-tools.test.mjs",
+    "tests/workspace-memory.test.mjs",
+    "tests/computer-control.test.mjs",
+    "docs/WORKSPACES_AND_CONTROL.md",
+    "docs/SECURITY.md",
+    "src/shared/tactics.mjs",
+    "src/shared/tactics.d.mts",
+    "manager/lib/packs/tactics.mjs",
+    "tests/tactics.test.mjs",
+    "src/shared/tacticus.mjs",
+    "src/shared/tacticus.d.mts",
+    "manager/lib/packs/tacticus.mjs"
+  ],
+  "decisions": [
+    "Memory is plain files in an owner-named folder; no database or server.",
+    "One implementation shared by the CLI and the gateway.",
+    "Both features are off unless enabled; read-only gateway mode allows only memory search.",
+    "Computer control is limited to named window titles, never sign-in prompts or password managers.",
+    "Grid-game arithmetic is a pure module; game rules stay inputs.",
+    "Fixed second-model review findings: covered windows, window-switching chords, links in the memory folder, Git reads limited to hashes, orderly shutdown.",
+    "Tacticus defaults are a dated, original summary of community-documented mechanics; character data is looked up at play time, not copied.",
+    "A lineup chooser and stated priorities for events, arena, campaigns and codes.",
+    "Second review fixes: per-step ownership and cover checks, link-free project paths, Git metadata only inside roots, per-grant controllers, corrected cover modifiers.",
+    "Third review fixes: same-program windows count as covering, pictures are named per caller, torn notes are closed off, exact lineup search."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/workspace-memory.test.mjs tests/computer-control.test.mjs tests/pack*.test.mjs",
+      "result": "Pass except one pack test that needs an npm beside this Node runtime."
+    },
+    {
+      "command": "node --test manager/test/*.test.mjs (Windows)",
+      "result": "493 pass; 2 failures also occur on plain main; 3 files need manager dependencies not installed here."
+    },
+    {
+      "command": "live run against a test window on Windows 11",
+      "result": "Picture, click, typing, keys and out-of-window refusal worked."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-244",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Computer control is Windows only and not tried against a game.",
+    "No gamepad input.",
+    "Secret refusal is a pattern check, not a full scan.",
+    "Window identity is its title and owning process; a same-titled window would match.",
+    "Click-through overlays are not detected.",
+    "Tacticus blocks, most traits and abilities are not calculated.",
+    "Check-then-use races against another process of the same user are not closed.",
+    "A force-killed helper cannot release held keys.",
+    "Movement options consider range, not line of sight."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

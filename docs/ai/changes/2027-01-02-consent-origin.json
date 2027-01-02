@@ -1,0 +1,48 @@
+{
+  "change_id": "2027-01-02-consent-origin",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T08:14:16Z",
+  "base_sha": "23dd8937163f2d7c24f92ad60de6e85b223e76c5",
+  "issues": [],
+  "requirements": [
+    "CLI-286",
+    "CLI-288"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-consent-origin.json",
+    "docs/roadmap/review.json",
+    "gateway/security.mjs",
+    "tests/gateway-consent-origin.test.mjs"
+  ],
+  "decisions": [
+    "Gateway pages use referrer-policy same-origin so the consent form carries its real Origin; the server check is unchanged."
+  ],
+  "tests": [
+    {
+      "result": "Windows: passed.",
+      "command": "node --test tests/gateway-consent-origin.test.mjs"
+    },
+    {
+      "result": "Refused with origin_rejected; succeeded once the page referrer policy was same-origin.",
+      "command": "live approval on staging"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "reason": "Defect fix only.",
+      "stage_change": false,
+      "id": "CLI-286"
+    },
+    {
+      "reason": "Defect fix only.",
+      "stage_change": false,
+      "id": "CLI-288"
+    }
+  ],
+  "limitations": [
+    "Not deployed yet."
+  ],
+  "next_unverified_action": "Hosted checks, independent review, merge, staging upload."
+}

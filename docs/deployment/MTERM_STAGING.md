@@ -11,11 +11,12 @@ to `MCP_ENABLED=false` and an empty `ALLOWED_EMAILS` value, which denies human
 identities until the exact permitted owner identities are configured outside Git.
 
 The latest code deployment is the [2027-01-02 record](../validation/2027-01-02-staging-deployment.md):
-source `fb75a1f5f977531dab97659c25a3c0f53194c4bf`, Worker version
-`319d17ee-cf6e-4efc-9716-761970f2d747`, deployment
-`43072ad0-de83-40a8-bb18-03a9c13e3d97` at 100%. Public discovery, health and
-anonymous denial were observed after deployment. Authenticated registry adoption
-and a fresh live Windows smoke remain unqualified. The
+source `911e9da497855c67cfc4068619e93954cbad38a4`, Worker version
+`8409ef20-0a59-4f4f-9827-ced740517d28`, deployment
+`e6e184ed-bfb0-4b88-8d37-08c9ee03b376` at 100%. Public discovery, health and
+anonymous denial were observed after deployment. An authenticated read through a
+paired Windows computer was observed on the preceding version; the full smoke
+remains unqualified. The
 [2026-11-09 checkpoint](../validation/2026-11-09-staging-deployment.md) and the
 November 2 smoke below are historical evidence for their own source and version.
 ## Resource inventory

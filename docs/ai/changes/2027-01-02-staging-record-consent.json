@@ -1,0 +1,49 @@
+{
+  "change_id": "2027-01-02-staging-record-consent",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T09:01:49Z",
+  "base_sha": "911e9da497855c67cfc4068619e93954cbad38a4",
+  "issues": [],
+  "requirements": [
+    "CLI-286",
+    "CLI-288"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-staging-record-consent.json",
+    "docs/capabilities/register.json",
+    "docs/deployment/MTERM_STAGING.md",
+    "docs/roadmap/review.json",
+    "docs/validation/2027-01-02-staging-deployment.md"
+  ],
+  "decisions": [
+    "Record the consent-fix upload and the authenticated read observed on the preceding version."
+  ],
+  "tests": [
+    {
+      "command": "live module hashes",
+      "result": "All six match the built source."
+    },
+    {
+      "command": "health, discovery, anonymous /mcp",
+      "result": "200, 200, 401."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "stage_change": false,
+      "reason": "Deployment record only.",
+      "id": "CLI-286"
+    },
+    {
+      "stage_change": false,
+      "reason": "Deployment record only.",
+      "id": "CLI-288"
+    }
+  ],
+  "limitations": [
+    "Approve not clicked in a browser against the new version."
+  ],
+  "next_unverified_action": "Owner approves a client from a browser."
+}

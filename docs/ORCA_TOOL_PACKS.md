@@ -224,3 +224,18 @@ Each agent started with about 72,000 tokens, read again on every request. Every 
 |                                  | facts in the task      | 1    | 2,998k         | 36% less    | 131             |
 
 Packs that were only listed were ignored. The review run with listed packs used an earlier wording of the host's instructions.
+
+## Naming the pack call in real jobs: 1 January 2027
+
+Codex workers that Orca started for one private repository, building and reviewing pull requests. Read from their chat files after each run. These are observations from real work, not a controlled test: the job texts, the models and the test runner also changed between the runs. The packs were the installed ones, built before `code` and `github` were rebuilt.
+
+| Run | Job text             | Jobs | Pack calls | Jobs with no pack call |
+| --- | -------------------- | ---- | ---------- | ---------------------- |
+| A   | Named no pack call   | 29   | 3          | 27                     |
+| B   | Named the exact call | 20   | 44         | 0                      |
+| C   | Named the exact call | 8    | 12         | 1                      |
+
+- Calls in B and C: `pr_review.bundle` 29, `orca.help` 23, `test_logs.failures` 4. All 3 calls in A were `orca.help`.
+- The job text in B and C gave the whole call with its arguments filled in, such as `text((await tools.mcp__mterm__mterm_pack_pr_review__bundle({repo:"OWNER/NAME",pr:N})).content[0].text)`, and said to start with it "as it stands, no lookup needed".
+- B and C also said: "When a command is still running, wait in long steps: set yield_time_ms to 30000 or more on exec_command, write_stdin and wait. Never check every second." Waits on a running command were 92 of 813 tool calls in A (13 of 2 seconds or less), 23 of 705 in B (9) and 17 of 344 in C (1). The input of the model calls that followed a wait was 11.9%, 4.4% and 8.8% of all input. C is small and had one long test run.
+- No token saving is claimed for the packs from these runs: nothing here ran the same jobs without them.

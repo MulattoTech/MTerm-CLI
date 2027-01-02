@@ -1,0 +1,49 @@
+{
+  "change_id": "2027-01-02-windows-test-timing",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T11:17:00Z",
+  "base_sha": "7d8bff67434d60001f8d96475040ff16598d1913",
+  "issues": [],
+  "requirements": [
+    "CLI-286",
+    "CLI-288"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-windows-test-timing.json",
+    "docs/roadmap/review.json",
+    "manager/test/remote.test.mjs",
+    "manager/test/verify-clients.test.mjs"
+  ],
+  "decisions": [
+    "Give the test client 30 s to connect; the test does not measure speed.",
+    "Print the redacted result when a verified child exits uncleanly; the cause of that Windows failure is not known."
+  ],
+  "tests": [
+    {
+      "command": "node --test test/remote.test.mjs test/verify-clients.test.mjs",
+      "result": "22 pass, 0 fail."
+    },
+    {
+      "command": "480 parallel runs of the repeated-cursor test",
+      "result": "No failure reproduced."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "stage_change": false,
+      "reason": "Test reliability only.",
+      "id": "CLI-286"
+    },
+    {
+      "stage_change": false,
+      "reason": "Test reliability only.",
+      "id": "CLI-288"
+    }
+  ],
+  "limitations": [
+    "The unclean child exit seen once on Windows is not fixed, only made diagnosable."
+  ],
+  "next_unverified_action": "Watch for a repeat of the Windows exit-code failure."
+}

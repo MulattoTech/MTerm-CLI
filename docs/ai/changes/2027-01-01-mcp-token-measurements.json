@@ -1,0 +1,69 @@
+{
+  "change_id": "2027-01-01-mcp-token-measurements",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported. Scripts and results produced on the owner PC earlier on 2027-01-01; copied here with user paths replaced.",
+  "updated_at": "2027-01-02T03:32:45Z",
+  "base_sha": "5f1998d5dff9ba3115053c3b74f90606415a3433",
+  "issues": [],
+  "requirements": [
+    "CLI-276"
+  ],
+  "files": [
+    "bench/mcp-tokens/README.md",
+    "bench/mcp-tokens/chat-analysis/cross.mjs",
+    "bench/mcp-tokens/chat-analysis/measure.mjs",
+    "bench/mcp-tokens/chat-analysis/measure2.mjs",
+    "bench/mcp-tokens/chat-analysis/mrdc.mjs",
+    "bench/mcp-tokens/chat-analysis/polls-by-model.mjs",
+    "bench/mcp-tokens/chat-analysis/polls.mjs",
+    "bench/mcp-tokens/chat-analysis/probe.mjs",
+    "bench/mcp-tokens/chat-analysis/replay.mjs",
+    "bench/mcp-tokens/chat-analysis/shape.mjs",
+    "bench/mcp-tokens/chat-analysis/shells.mjs",
+    "bench/mcp-tokens/chat-analysis/slim.mjs",
+    "bench/mcp-tokens/live-switch/Switch-ShortTexts.ps1",
+    "bench/mcp-tokens/live-switch/check-live.mjs",
+    "bench/mcp-tokens/longer-waits/batch.mjs",
+    "bench/mcp-tokens/longer-waits/chat.mjs",
+    "bench/mcp-tokens/pack-checks/check.mjs",
+    "bench/mcp-tokens/pack-checks/compat.mjs",
+    "bench/mcp-tokens/pack-checks/read-dsh.mjs",
+    "bench/mcp-tokens/pack-checks/read-jsonl.mjs",
+    "bench/mcp-tokens/short-texts/calls.mjs",
+    "bench/mcp-tokens/short-texts/copilot.mjs",
+    "bench/mcp-tokens/short-texts/measure-tool-texts.mjs",
+    "bench/mcp-tokens/short-texts/run.mjs",
+    "bench/mcp-tokens/short-texts/table.mjs",
+    "docs/HANDOFF.md",
+    "docs/MCP_TOKEN_MEASUREMENTS.md",
+    "docs/ai/changes/2027-01-01-mcp-token-measurements.json",
+    "docs/roadmap/review.json",
+    "tests/measurement-scripts.test.mjs"
+  ],
+  "decisions": [
+    "Publish summaries and the scripts only. Chat logs, their indexes, raw results and campaign files stay on the PC.",
+    "The scripts live outside the package and are not run by tests; a test checks that they parse and name no one."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/measurement-scripts.test.mjs",
+      "result": "PASS 2/2, Windows, Node 24"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Records past measurements; no new capability."
+    }
+  ],
+  "limitations": [
+    "Small samples: one or two chats per setup.",
+    "The harness scripts were not re-run after the path edits."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Hosted checks on this head."
+}

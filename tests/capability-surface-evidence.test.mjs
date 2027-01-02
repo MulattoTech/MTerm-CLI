@@ -197,3 +197,10 @@ test('existing register loads pinned surface evidence without changing acceptanc
   rehashed.inputEvidenceHashes[observation.evidencePath] = createHash('sha256').update(text).digest('hex');
   assert.throws(() => validateCapabilityRegister(rehashed, wrong), /TOOL_SURFACE/);
 });
+test('reported overlaps must fit inside the advertised count together', () => {
+  rejected((f) => {
+    f.hostAdvertisement.count = 2;
+    f.hostAdvertisement.matchedStandaloneLiteralCount = 2;
+    f.hostAdvertisement.matchedManagedLiteralCount = 2;
+  });
+});

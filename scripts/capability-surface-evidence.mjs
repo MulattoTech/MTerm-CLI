@@ -110,6 +110,9 @@ export function validateToolSurfaceEvidence(value, ref) {
   bounded(host.matchedStandaloneLiteralCount, 0, Math.min(host.count, standalone.size));
   bounded(host.matchedManagedLiteralCount, 0, Math.min(host.count, managed.size));
   pin(host.privateReceiptSha256, HASH);
+  const shared = [...standalone].filter((name) => managed.has(name)).length;
+  // Only a shared name can be counted by both overlaps.
+  ensure(host.matchedStandaloneLiteralCount + host.matchedManagedLiteralCount - shared <= host.count);
   return {
     id: ref.id,
     observedAt: ref.observedAt,
@@ -118,7 +121,7 @@ export function validateToolSurfaceEvidence(value, ref) {
     managedBridgeRevision: ref.managedBridgeRevision,
     standaloneLiteralCount: standalone.size,
     managedEngineeringLiteralCount: managed.size,
-    sharedLiteralNameCount: [...standalone].filter((name) => managed.has(name)).length,
+    sharedLiteralNameCount: shared,
     reportedHostAdvertisedCount: host.count,
     reportedStandaloneAdvertisedOverlap: host.matchedStandaloneLiteralCount,
     reportedManagedAdvertisedOverlap: host.matchedManagedLiteralCount,

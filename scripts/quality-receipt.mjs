@@ -135,6 +135,8 @@ export function reviewFlatTestReceipt(receiptInput, expectedInput, evidenceBytes
     rows++;
     if (Number(match[2]) !== rows || rows > MAX_TESTS) conflict();
     const directive = / # (SKIP|TODO)(?:\s.*)?$/i.exec(match[3]);
+    // The runner escapes a '#' in a test name, so a bare one must be a directive we recognize.
+    if (!directive && match[3].replace(/\\./g, '').includes('#')) invalid();
     if (directive?.[1]?.toUpperCase() === 'SKIP') s++;
     else if (directive?.[1]?.toUpperCase() === 'TODO') t++;
     else if (match[1] === 'ok') p++;

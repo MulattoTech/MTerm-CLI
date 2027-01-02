@@ -1,0 +1,51 @@
+{
+  "change_id": "2027-01-02-evidence-verifiers",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported; earlier work imported where the decisions say so.",
+  "updated_at": "2027-01-02T08:25:23Z",
+  "base_sha": "23dd893",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ai/changes/2027-01-02-evidence-verifiers.json",
+    "docs/roadmap/review.json",
+    "scripts/capability-surface-evidence.mjs",
+    "scripts/quality-receipt.mjs",
+    "tests/capability-surface-evidence.test.mjs",
+    "tests/quality-receipt.test.mjs"
+  ],
+  "decisions": [
+    "Test receipts with a bare '#' that is not a recognized SKIP or TODO directive are refused, and reported host overlaps must fit inside the advertised count together. Both were found by a Codex read-only review."
+  ],
+  "tests": [
+    {
+      "command": "node --test (the tests added or affected)",
+      "result": "New tests failed before the fix; 56 quality-receipt, surface-evidence, capability-register and verification-summary tests pass after it."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Consolidates existing work; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The same review noted that the diff preview splits both inputs before applying its output cap; not changed here."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "None."
+}

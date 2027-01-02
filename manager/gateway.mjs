@@ -12,6 +12,7 @@ import { createCoordinator, coordinationError, isCoordinationBusy } from './lib/
 import { createLineFramer, errorResponse, requestKey } from './lib/framing.mjs';
 import { ENGINEERING_TOOLS, isEngineeringTool, executeEngineeringTool } from './lib/engineering-tools.mjs';
 import { shortenDescriptions } from './lib/short-descriptions.mjs';
+import { executeLocalTool, isLocalTool, localTools, localInstructions } from './lib/local-tools.mjs';
 import { executePackTool, isPackTool, packInstructions, packTools, packsEnabled } from './lib/packs.mjs';
 
 export async function startGateway({
@@ -205,7 +206,8 @@ export async function startGateway({
     if (isTool) activeTools += 1;
     try {
       const own = !isTool ? null : isEngineeringTool(message.params.name) ? executeEngineeringTool
-        : packsEnabled(config) && isPackTool(message.params.name) ? executePackTool : null;
+        : packsEnabled(config) && isPackTool(message.params.name) ? executePackTool
+        : isLocalTool(config, message.params.name) ? executeLocalTool : null;
       if (own) {
         void own(config, message.params.name, message.params.arguments ?? {})
           .then(result => receiveChildLine(JSON.stringify({ jsonrpc: '2.0', id: message.id, result })))
@@ -440,10 +442,12 @@ export async function startGateway({
     if (record.message.method === 'tools/list' && !record.message.params?.cursor &&
         Array.isArray(message.result?.tools)) {
       const known = new Set(message.result.tools.map(item => item.name));
-      message.result.tools = [...message.result.tools, ...[...ENGINEERING_TOOLS, ...packTools(config)].filter(item => !known.has(item.name))];
+      message.result.tools = [...message.result.tools, ...[...ENGINEERING_TOOLS, ...packTools(config), ...localTools(config)].filter(item => !known.has(item.name))];
     }
     const note = record.message.method === 'initialize' && message.result ? packInstructions(config) : undefined;
     if (note) message.result.instructions = [note, message.result.instructions].filter(Boolean).join('\n\n');
+    const local = record.message.method === 'initialize' && message.result ? localInstructions(config) : undefined;
+    if (local) message.result.instructions = [message.result.instructions, local].filter(Boolean).join('\n\n');
     if (!record.timedOut) send(message);
     touch();
     void pump();

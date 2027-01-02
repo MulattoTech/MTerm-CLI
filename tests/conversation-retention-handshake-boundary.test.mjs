@@ -2,7 +2,7 @@
 // AI-Change: 2026-11-16-chat-continuity-handshake-boundary (OpenAI / GPT-6; self-reported)
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readdir } from 'node:fs/promises';
+import { mkdtemp, readdir, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -47,7 +47,7 @@ const record = {
 };
 
 test('matching origin claims and valid pairing cannot implicitly enable recording', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-handshake-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-handshake-review-')));
   const secret = randomBytes(32);
   const host = new NativeHostSession({ localRoot: directory, secret, extensionId });
   try {
@@ -76,7 +76,7 @@ test('matching origin claims and valid pairing cannot implicitly enable recordin
 });
 
 test('a replayed or malformed synthetic launch context cannot enable a fresh host', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-handshake-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-handshake-review-')));
   const host = new NativeHostSession({ localRoot: directory, secret: randomBytes(32), extensionId });
   try {
     const inspector = new LaunchContextInspector({
@@ -104,7 +104,7 @@ test('a replayed or malformed synthetic launch context cannot enable a fresh hos
 });
 
 test('protocol enable or forged owner claims never activate a paired session', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-handshake-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-handshake-review-')));
   const secret = randomBytes(32);
   const host = new NativeHostSession({ localRoot: directory, secret, extensionId });
   try {
@@ -129,7 +129,7 @@ test('protocol enable or forged owner claims never activate a paired session', a
 });
 
 test('owner-side disable immediately revokes a synthetic paired recording session', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-handshake-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-handshake-review-')));
   const secret = randomBytes(32);
   const host = new NativeHostSession({ localRoot: directory, secret, extensionId });
   try {
@@ -156,7 +156,7 @@ test('owner-side disable immediately revokes a synthetic paired recording sessio
 });
 
 test('disconnected synthetic host cannot reuse a paired handshake or owner enable', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-handshake-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-handshake-review-')));
   const secret = randomBytes(32);
   const host = new NativeHostSession({ localRoot: directory, secret, extensionId });
   const challenge = await exchange(host, { type: 'hello' });

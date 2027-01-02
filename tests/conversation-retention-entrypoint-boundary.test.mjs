@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readdir, readFile, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, stat, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NativeHostSession } from '../dist/conversation-retention-native-host.js';
@@ -23,7 +23,7 @@ async function exchange(host, input) {
 }
 
 test('claimed browser/OS origin fields never activate source-only native host', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-origin-boundary-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-origin-boundary-')));
   const secret = randomBytes(32);
   const host = new NativeHostSession({ localRoot: root, secret, extensionId });
   const challenge = await exchange(host, {

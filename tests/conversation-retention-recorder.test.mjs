@@ -2,7 +2,7 @@
 // AI-Change: 2026-11-16-chat-continuity-metadata (OpenAI / GPT-6; self-reported)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, readFile, readdir, appendFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, appendFile, writeFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -35,7 +35,7 @@ test('valid metadata is normalized without fetching attachments', () => {
   assert.deepEqual(parsed.attachments, [{ id: 'file-01', name: 'report.zip', kind: 'reference' }]);
 });
 test('recorder writes local metadata and message without network access', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   const saved = await recordLocalConversationObservation(root, data(), obs());
   assert.equal(saved.outcome, 'appended');
   const files = await readdir(join(saved.path, '..'));
@@ -45,14 +45,14 @@ test('recorder writes local metadata and message without network access', async 
   assert.equal(metadata.title, 'Sample 60 Task Sprint');
 });
 test('duplicate metadata and message are idempotent', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   const first = await recordLocalConversationObservation(root, data(), obs());
   const second = await recordLocalConversationObservation(root, data(), obs());
   assert.equal(first.outcome, 'appended');
   assert.equal(second.outcome, 'duplicate');
 });
 test('tampered initial metadata refuses silent replacement', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   const saved = await recordLocalConversationObservation(root, data(), obs());
   await writeFile(join(saved.path, '..', 'metadata.v1.json'), '{"tampered":true}\n');
   await assert.rejects(recordLocalConversationObservation(root, data({ project: 'Another project' }), obs()));
@@ -74,7 +74,7 @@ test('URL, ids and attachment paths are strictly bounded', () => {
   );
 });
 test('mismatched observation identity never creates metadata', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   await assert.rejects(
     recordLocalConversationObservation(root, data(), { ...obs(), conversationId: 'other' }),
   );
@@ -82,7 +82,7 @@ test('mismatched observation identity never creates metadata', async () => {
 });
 
 test('title and project updates append historical metadata revisions in one stable folder', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   const first = await recordLocalConversationObservation(root, data(), obs());
   const next = await recordLocalConversationObservation(
     root,
@@ -101,7 +101,7 @@ test('title and project updates append historical metadata revisions in one stab
   );
 });
 test('new attachment reference appends revision but a duplicate does not', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   await recordLocalConversationObservation(root, data(), obs());
   const changed = data({
     attachments: [...data().attachments, { id: 'file-02', name: 'screenshot.png', kind: 'reference' }],
@@ -114,7 +114,7 @@ test('new attachment reference appends revision but a duplicate does not', async
   assert.equal(replay.revisions[1].attachments.length, 2);
 });
 test('complete metadata journal corruption refuses further changes', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   const first = await recordLocalConversationObservation(root, data(), obs());
   await appendFile(join(first.path, '..', 'metadata-revisions.v1.jsonl'), '{"bad":true}\n');
   await assert.rejects(
@@ -124,7 +124,7 @@ test('complete metadata journal corruption refuses further changes', async () =>
 });
 
 test('incomplete final metadata frame is discarded before a subsequent revision', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-metadata-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-metadata-')));
   const first = await recordLocalConversationObservation(root, data(), obs());
   await recordLocalConversationObservation(root, data({ title: 'Second name' }), obs());
   const journal = join(first.path, '..', 'metadata-revisions.v1.jsonl');

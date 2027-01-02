@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // AI-Change: 2026-11-16-chat-continuity-store (OpenAI / GPT-6; self-reported)
 import assert from 'node:assert/strict';
-import { mkdtemp, open, readFile, writeFile, appendFile, readdir } from 'node:fs/promises';
+import { mkdtemp, open, readFile, writeFile, appendFile, readdir, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -22,7 +22,7 @@ const obs = (overrides = {}) => ({
   ...overrides,
 });
 async function fixture() {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-retention-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-retention-')));
   return { root, title: 'My Test / Chat', conversationId: 'conversation-store-1' };
 }
 test('persist and replay stable immutable revisions across restarts', async () => {
@@ -113,7 +113,7 @@ test(
   'injected transient Windows EPERM retries without stealing the lock',
   { skip: process.platform !== 'win32' },
   async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'mterm-retention-lock-'));
+    const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-retention-lock-')));
     let attempts = 0;
     const injectedOpen = async (...args) => {
       attempts += 1;
@@ -130,7 +130,7 @@ test(
   'injected persistent Windows EPERM fails within the lock deadline',
   { skip: process.platform !== 'win32' },
   async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'mterm-retention-lock-'));
+    const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-retention-lock-')));
     let called = false;
     const start = Date.now();
     const deniedOpen = async () => {
@@ -153,7 +153,7 @@ test(
 );
 
 test('injected EACCES fails immediately without running action', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-retention-lock-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-retention-lock-')));
   let called = false;
   const deniedOpen = async () => {
     throw Object.assign(new Error('access denied'), { code: 'EACCES' });

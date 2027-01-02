@@ -5,7 +5,7 @@ import nodeTest from 'node:test';
 // Needs Windows (named pipes, DPAPI, whoami, NT paths).
 const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, symlink, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -25,7 +25,7 @@ const invoke = (parent, child) => {
 };
 const denial = { relativeOpenVerified: false, reason: 'unavailable', authorizesMutation: false };
 test('read-only relative child open yields stable native handle identity', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'mterm-relative-'));
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'mterm-relative-')));
   await mkdir(join(parent, 'child'));
   const a = invoke(parent, 'child');
   const b = invoke(parent, 'child');
@@ -36,20 +36,20 @@ test('read-only relative child open yields stable native handle identity', async
   assert.ok(!JSON.stringify(a).includes(parent));
 });
 test('traversal, missing and file children deny', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'mterm-relative-'));
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'mterm-relative-')));
   await writeFile(join(parent, 'file'), 'synthetic');
   for (const child of ['..', '.', 'missing', 'file', 'a\\b', '../escape', ''])
     assert.deepEqual(invoke(parent, child), denial);
 });
 test('namespace aliases and trailing-space names fail closed', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'mterm-relative-'));
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'mterm-relative-')));
   await mkdir(join(parent, 'child'));
   for (const child of ['child ', 'child.', 'child:', '\\\\?\\C:', '\\??\\C:', 'a/b', 'a\\\\b']) {
     assert.deepEqual(invoke(parent, child), denial);
   }
 });
 test('missing, file and relative parents fail closed', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-relative-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-relative-')));
   const file = join(root, 'parent.txt');
   await writeFile(file, 'fixture');
   for (const parent of [join(root, 'missing'), file, '.']) {
@@ -57,7 +57,7 @@ test('missing, file and relative parents fail closed', async () => {
   }
 });
 test('junction parent and leaf deny', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'mterm-relative-'));
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'mterm-relative-')));
   const real = join(parent, 'real');
   await mkdir(real);
   await mkdir(join(real, 'child'));

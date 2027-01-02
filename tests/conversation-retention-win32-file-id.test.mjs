@@ -5,7 +5,7 @@ import nodeTest from 'node:test';
 // Needs Windows (named pipes, DPAPI, whoami, NT paths).
 const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, symlink, writeFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -23,7 +23,7 @@ const invoke = (path) => {
   return JSON.parse(result.stdout.trim());
 };
 test('native FileIdInfo is stable for an existing directory and distinct for another', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-win32-id-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-win32-id-')));
   const other = join(root, 'other');
   await mkdir(other);
   const first = invoke(root);
@@ -37,7 +37,7 @@ test('native FileIdInfo is stable for an existing directory and distinct for ano
   assert.ok(!JSON.stringify(first).includes(root));
 });
 test('missing, file and relative target fail closed', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-win32-id-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-win32-id-')));
   const file = join(root, 'file.txt');
   await writeFile(file, 'test');
   for (const path of [join(root, 'missing'), file, '.']) {
@@ -46,7 +46,7 @@ test('missing, file and relative target fail closed', async () => {
   }
 });
 test('leaf junction and junction-parent traversal fail closed', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-win32-id-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-win32-id-')));
   const target = join(root, 'target');
   const link = join(root, 'junction');
   await mkdir(target);
@@ -57,7 +57,7 @@ test('leaf junction and junction-parent traversal fail closed', async () => {
   }
 });
 test('native evidence never grants ACL mutation', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-win32-id-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-win32-id-')));
   const result = invoke(root);
   assert.equal(result.authorizesMutation, false);
   assert.equal(result.verified, true);

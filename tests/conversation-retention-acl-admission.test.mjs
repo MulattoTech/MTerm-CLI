@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assessConsentAcl, inspectWindowsConsentAcl } from '../dist/conversation-retention-acl-admission.js';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -55,7 +55,7 @@ test('wrong owner, denial ACE or malformed input refuse admission', () => {
     assert.equal(assessConsentAcl(value).admissible, false);
 });
 test('live disposable Windows root is inspected read-only, not implicitly approved', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mterm-acl-admission-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'mterm-acl-admission-')));
   const result = await inspectWindowsConsentAcl(directory);
   assert.equal(typeof result.admissible, 'boolean');
   assert.equal(result.admissible, false);

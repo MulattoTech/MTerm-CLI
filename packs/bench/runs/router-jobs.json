@@ -1,0 +1,229 @@
+{
+ "pause": {
+  "checkout": "e2b24c0a42d77ae04b496fb5fd7feeb28f983f8e",
+  "task": [
+   "Trace how pausing one application works in this repository (M-TechLabs/MJobs, this checkout), from the button in the web app to the stored change and the check that stops a run. Read only: change no tracked file, run no tests, use no network.",
+   "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+   "component: file and name of the React component with the pause button",
+   "used_by: the two other source files that render it",
+   "save_method_and_path: HTTP method and path of the request that saves the change",
+   "body_fields: the fields in that request's body",
+   "api_handler: file and function that handles it",
+   "invalid_code: the error code for a malformed body",
+   "store_function: file and name of the function that stores the change",
+   "reuse_code: the error code when a request id comes back with other values",
+   "bounds: the smallest and largest daily limit the API accepts",
+   "stop_check: file and name of the function that refuses to execute a run while the application is paused",
+   "its_callers: the two functions in controlled_dry_run.py that call it",
+   "paused_code: the error code a paused controlled dry run ends with"
+  ],
+  "key": {
+   "component": [
+    "application-automation-pause\\.tsx",
+    "ApplicationAutomationPauseControl"
+   ],
+   "used_by": [
+    "application-form-review-connected",
+    "mock-run-controls"
+   ],
+   "save_method_and_path": [
+    "PUT",
+    "controlled-dry-run/controls"
+   ],
+   "body_fields": [
+    "request_id",
+    "paused",
+    "daily_limit"
+   ],
+   "api_handler": [
+    "controlled_application_dry_run\\.py",
+    "update_controls"
+   ],
+   "invalid_code": "CONTROLLED_CONTROLS_INVALID_REQUEST",
+   "store_function": [
+    "rehearsal_store\\.py",
+    "set_controlled_controls"
+   ],
+   "reuse_code": "CONTROLLED_CONTROLS_REQUEST_ID_REUSED",
+   "bounds": [
+    "\\b0\\b",
+    "\\b100\\b"
+   ],
+   "stop_check": [
+    "rehearsal_store\\.py",
+    "require_controlled_execution|_require_unpaused"
+   ],
+   "its_callers": [
+    "_execution_check",
+    "\\bexecute\\b"
+   ],
+   "paused_code": "CONTROLLED_DRY_RUN_PAUSED"
+  }
+ },
+ "handover": {
+  "checkout": "e2b24c0a",
+  "task": [
+   "Someone else takes over these pull requests and issues of M-TechLabs/MJobs on GitHub. Collect the facts: pull requests 2350, 2362, 2378, 2387 and 2397, issues 297 and 2395. Read only, use GitHub through gh or the tools you have.",
+   "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+   "verdict_2350, verdict_2362, verdict_2378, verdict_2387, verdict_2397: for each pull request, the newest independent review verdict (GO or NO-GO) and the first 8 characters of the commit it covers",
+   "merged_2350: the date (UTC, YYYY-MM-DD) on which 2350 was merged",
+   "label_2397: the label on pull request 2397",
+   "issue_297: state of issue 297 and its priority label",
+   "issue_297_evidence: the pull request that the newest comment on issue 297 names as the record of its acceptance",
+   "issue_297_source: the line numbers of the source document that issue 297 names",
+   "issue_2395_test: the full name of the failing test function in issue 2395",
+   "issue_2395_fix: the pull request that closed issue 2395"
+  ],
+  "key": {
+   "verdict_2350": [
+    "(?<!NO-)GO",
+    "6a892bf0"
+   ],
+   "verdict_2362": [
+    "(?<!NO-)GO",
+    "0ffaa49a"
+   ],
+   "verdict_2378": [
+    "(?<!NO-)GO",
+    "98a853b0"
+   ],
+   "verdict_2387": [
+    "(?<!NO-)GO",
+    "039ecd8e"
+   ],
+   "verdict_2397": [
+    "(?<!NO-)GO",
+    "b256f634"
+   ],
+   "merged_2350": "2027-01-01",
+   "label_2397": "agent-triage:ready",
+   "issue_297": [
+    "(?i)closed|completed",
+    "P0"
+   ],
+   "issue_297_evidence": "1516",
+   "issue_297_source": [
+    "7999",
+    "8023"
+   ],
+   "issue_2395_test": "test_fixture_browser_failure_package_redacts_visual_and_serialized_canaries",
+   "issue_2395_fix": "2397"
+  }
+ },
+ "fix-ci-5": {
+  "run": 52541927793,
+  "checkout": "4156a36b",
+  "task": [
+   "GitHub Actions run 52541927793 of M-TechLabs/MJobs failed. This checkout is at the commit it tested. Find out why, from the log and this checkout only: do not look at later commits. Change no tracked file and run no tests.",
+   "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+   "failed_shards: numbers of the integration shards in which tests failed",
+   "shard5_count: how many tests failed in shard 5",
+   "shard5_class: name of the test class whose tests failed in shard 5",
+   "error: the exception type and the missing name in shard 5",
+   "raised_at: product file and line that raises it",
+   "broken_class: name of the class that lacks it",
+   "class_file: file and line where that class is defined",
+   "cause: why instances of that class lack it, in one sentence",
+   "set_by: the function whose result the product normally stores under that name",
+   "product_call: the product method that the setUp calls when it breaks",
+   "other_test: name of the failing test in the other shard",
+   "other_error: the error code of the failing test in the other shard"
+  ],
+  "key": {
+   "failed_shards": [
+    "5",
+    "7"
+   ],
+   "shard5_count": "\\b(6|six)\\b",
+   "shard5_class": "ProfileReadSnapshotPostgresTests",
+   "error": [
+    "AttributeError",
+    "database_bounds"
+   ],
+   "raised_at": "store\\.py\\D+102",
+   "broken_class": "BoundedPostgresSnapshotStore",
+   "class_file": "test_fleet_t18_snapshot_fencing\\.py\\D+21",
+   "cause": "(?i)__init__|super|constructor",
+   "set_by": "install_database_bounds",
+   "product_call": "\\bprofile\\b",
+   "other_test": "test_post_response_deadline_and_cancellation_refuse_publication",
+   "other_error": "DATABASE_PING_TIMEOUT"
+  }
+ },
+ "review-3": {
+  "pr": 2401,
+  "checkout": "f30c0d6b",
+  "task": [
+   "Review pull request 2401 of M-TechLabs/MJobs. This checkout is at its head. Read only: post nothing, change no tracked file, run no tests.",
+   "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+   "head: the first 8 characters of the current head commit",
+   "issue: number of the issue the PR refers to",
+   "verdict: GO, NO-GO or none, the latest earlier review verdict",
+   "failed_checks: names of the failed checks on the head, or none",
+   "removed_function: name of the function that the PR removes",
+   "recorder: name of the new function that records for each grid item whether its track is zero",
+   "its_caller: the function that calls the recorder",
+   "overflow_values: the overflow values that count as a scrolling minimum",
+   "new_parameter: the parameter that the zero test for a grid track now takes as well",
+   "fr_function: name of the new function for tracks with a zero minimum and a flexible maximum",
+   "new_default: the new default of grid_column_zero in the function that works out the effects of a style",
+   "test_files: names of the test files the PR changes"
+  ],
+  "key": {
+   "head": "^f30c0d6b",
+   "issue": "\\b173\\b",
+   "verdict": "(?i)^\\W*none",
+   "failed_checks": "(?i)^\\W*none",
+   "removed_function": "_grid_item_track_is_zero",
+   "recorder": "_record_grid_item_tracks",
+   "its_caller": "structured_text",
+   "overflow_values": [
+    "hidden",
+    "scroll",
+    "auto"
+   ],
+   "new_parameter": "parent_width",
+   "fr_function": "_grid_fr_track_is_zero",
+   "new_default": "(?i)none",
+   "test_files": [
+    "test_source_http_client",
+    "test_structured_posting_descriptions",
+    "test_testedrecruits_source"
+   ]
+  }
+ },
+ "units": {
+  "finder": true,
+  "task": [
+   "Work out these four figures with a verified math tool, not in your head and not with a shell or script. If none is in your list, look for one.",
+   "convert: 3.5 MiB in kB (1 kB = 1000 bytes)",
+   "speed: 250 miles per hour in metres per second",
+   "solve: the x that satisfies 17x - 43 = 3x + 97",
+   "product: 987654321 * 123456789, exact",
+   "Write answer.json in the root of this checkout with exactly the keys convert, speed, solve, product and short string values. Change nothing else."
+  ],
+  "key": {
+   "convert": "3670\\.016",
+   "speed": "111\\.76",
+   "solve": "(?<![\\d.])10(?![\\d.])",
+   "product": "121932631112635269"
+  }
+ },
+ "plain": {
+  "finder": true,
+  "task": [
+   "Work out these four figures. They go into a release record, so each one must be checked.",
+   "convert: 3.5 MiB in kB (1 kB = 1000 bytes)",
+   "speed: 250 miles per hour in metres per second",
+   "solve: the x that satisfies 17x - 43 = 3x + 97",
+   "product: 987654321 * 123456789, exact",
+   "Write answer.json in the root of this checkout with exactly the keys convert, speed, solve, product and short string values. Change nothing else."
+  ],
+  "key": {
+   "convert": "3670\\.016",
+   "speed": "111\\.76",
+   "solve": "(?<![\\d.])10(?![\\d.])",
+   "product": "121932631112635269"
+  }
+ }
+}

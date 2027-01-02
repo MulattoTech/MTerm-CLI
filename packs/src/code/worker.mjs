@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Code lookup on top of git grep. No index and no cache: answers always match the working tree.
+// The gateway ships a generated copy of this file: after a change, run node packs/sync-gateway.mjs.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { serve, run, Budget, PackError, cut } from './pack.mjs';
@@ -28,7 +29,25 @@ async function real(top, file) {
   inside(await fs.realpath(top), full);
   return full;
 }
-const readLines = async (top, file) => (await fs.readFile(await real(top, file), 'utf8')).split(/\r?\n/);
+let listedByGit;
+// Only A to Z: toLowerCase() also folds signs that NTFS keeps apart, which would let one name pass for another.
+const fold = (file) =>
+  process.platform === 'win32' ? file.replace(/[A-Z]/g, (c) => c.toLowerCase()) : file;
+/** Only what git lists is read: nothing it ignores (.env files, keys) and nothing under .git. */
+async function readable(top, file) {
+  const full = await real(top, file);
+  listedByGit ??= git(top, ['ls-files', '-z', '-co', '--exclude-standard']).then(
+    (out) => new Set(out.split('\0').map(fold)),
+  );
+  if (!(await listedByGit).has(fold(inside(await fs.realpath(top), full).rel)))
+    throw new PackError(`${file}: git ignores it or does not list it, so it is not read here.`);
+  return full;
+}
+const readLines = async (top, file) => {
+  const full = await readable(top, file);
+  if ((await fs.stat(full)).size > 32 << 20) throw new PackError(`${file} is larger than 32 MB.`);
+  return (await fs.readFile(full, 'utf8')).split(/\r?\n/);
+};
 
 /** git leaves \s, \d, \w and \b to the system's regex library: macOS has none of them and silently finds nothing. */
 const CLASS = { s: '[:space:]', d: '0-9', w: '[:alnum:]_' };
@@ -62,7 +81,7 @@ async function grep(top, flags, pattern, globs) {
   const kept = new Set();
   await Promise.all(
     files.map((f) =>
-      real(top, f).then(
+      readable(top, f).then(
         () => kept.add(f),
         () => {},
       ),
@@ -450,7 +469,7 @@ async function impact(a) {
     if (!/^[\w./@{}~^-]{1,200}$/.test(base) || base.startsWith('-'))
       throw new PackError('base must be a branch or commit.');
     const merge = (await git(top, ['merge-base', base, 'HEAD'])).trim();
-    changed = (await git(top, ['diff', '--name-only', merge])).split('\n').filter(Boolean);
+    changed = (await git(top, ['diff', '--name-only', '--ignore-submodules=all', '--no-ext-diff', '--no-textconv', merge])).split('\n').filter(Boolean);
   }
   const code = changed.map((f) => inside(top, f).rel).filter((f) => languageOf(f));
   if (!code.length) return `No Python or TypeScript file among ${changed.length} changed file(s).`;

@@ -603,6 +603,7 @@ test(
         nodes: [
           {
             number: 3,
+            repository: { nameWithOwner: 'o/r' },
             title: 'Totals are wrong',
             state: 'OPEN',
             body: '## Acceptance criteria\n- [ ] sums match\n## Provenance\nboilerplate',
@@ -654,8 +655,15 @@ test(
         totalCount: 5,
         nodes: [{ author: { login: 'r3' }, createdAt: '2026-12-31T00:00:00Z', body: 'Also for refunds.' }],
       },
-      closedByPullRequestsReferences: { nodes: [{ number: 5, state: 'OPEN' }] },
-      timelineItems: { nodes: [{}, { source: { number: 4, state: 'MERGED' } }] },
+      closedByPullRequestsReferences: {
+        nodes: [
+          { number: 5, state: 'OPEN', repository: { nameWithOwner: 'o/r' } },
+          { number: 91, state: 'OPEN', repository: { nameWithOwner: 'other/private' } },
+        ],
+      },
+      timelineItems: {
+        nodes: [{}, { source: { number: 4, state: 'MERGED', repository: { nameWithOwner: 'o/r' } } }],
+      },
       closedBy: { nodes: [] },
     };
     const done = {
@@ -663,7 +671,18 @@ test(
       number: 8,
       issueState: 'CLOSED',
       stateReason: 'COMPLETED',
-      closedBy: { nodes: [{ closer: { __typename: 'PullRequest', number: 7, pullState: 'MERGED' } }] },
+      closedBy: {
+        nodes: [
+          {
+            closer: {
+              __typename: 'PullRequest',
+              number: 7,
+              pullState: 'MERGED',
+              repository: { nameWithOwner: 'o/r' },
+            },
+          },
+        ],
+      },
     };
     const merged = {
       ...pull,
@@ -778,6 +797,7 @@ test(
       '[4 older comments]',
     ])
       assert.ok(status.includes(part), part);
+    assert.ok(!status.includes('#91')); // a pull request of another repository
     assert.match(status, /\[\d+ more characters of text/);
     assert.ok(!status.includes('marker'));
   },

@@ -149,7 +149,8 @@ export function html(value, nonce, status = 200, redirectOrigin = '') {
         "'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action " +
         formAction +
         "; frame-ancestors 'none'",
-      'referrer-policy': 'no-referrer',
+      // Not no-referrer: browsers then send `Origin: null` with the consent form, which sameOriginMutation refuses.
+      'referrer-policy': 'same-origin',
       'x-content-type-options': 'nosniff',
     },
   });

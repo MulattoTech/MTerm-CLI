@@ -49,7 +49,8 @@ async function terminalJob(config, kind, state = 'failed') {
   return job;
 }
 
-async function terminal(config, id, timeout = 5000) {
+// A job starts a fresh process, which can take over ten seconds on a busy Windows runner.
+async function terminal(config, id, timeout = 60000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     const row = await jobStatus(config, id);

@@ -17,11 +17,13 @@
     "docs/roadmap/review.json",
     "docs/validation/2027-01-02-staging-deployment.md",
     "manager/test/gateway.test.mjs",
-    "manager/test/updater.test.mjs"
+    "manager/test/updater.test.mjs",
+    "manager/test/job-authorization.test.mjs"
   ],
   "decisions": [
     "Fix the causes: queue test holds a barrier; timeout test allows a healthy reply time; updater test identifies a process by start time.",
-    "Record the 2027-01-02 staging upload as the current code deployment."
+    "Record the 2027-01-02 staging upload as the current code deployment.",
+    "The job test waits up to 60 s for a terminal state instead of 5 s."
   ],
   "tests": [
     {

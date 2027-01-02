@@ -64,7 +64,7 @@ The built-in formatter distinguishes normalization from preservation. A preserve
 
 ## Taskbook reference consistency
 
-The offline taskbook comparison identifies conflicting immutable checkpoint associations across both supplied snapshots, marking affected task rows as `conflicting_reference`. Ordinary independent reference changes retain their existing labels. Missing observations do not prove task creation or deletion. Results remain bounded, source-reconstructed historical metadata requiring manual review; they do not authorize continuation or establish actual completion.
+The offline taskbook comparison identifies conflicting immutable checkpoint associations across both supplied snapshots, marking affected task rows as `conflicting_reference`. Ordinary independent reference changes retain their existing labels. Missing observations do not prove task creation or deletion. Results remain bounded, source-reconstructed historical metadata requiring manual review; they do not authorize continuation or establish actual completion. The comparison also exposes `beforeStaleReasons` and `afterStaleReasons` from the existing review of each snapshot against supplied current revision and state pins. These are separate from changes between snapshots; empty reasons do not prove real-world freshness.
 
 ## Historical context-budget provenance
 

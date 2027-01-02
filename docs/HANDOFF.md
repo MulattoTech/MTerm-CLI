@@ -18,6 +18,10 @@ Results of the short tool text, waiting and past-chat measurements are in [MCP_T
 
 Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, code, Orca facts), `mcp --packs-only`, `packs call` and ready client files per job. Nothing is enabled by default and the pack ABI is unchanged. Output sizes were measured without a model; real runs cover one model on three jobs, and github and code are unproven there. Author review only; hosted qualification pending. See docs/ORCA_TOOL_PACKS.md and docs/ai/changes/2026-12-31-orca-tool-packs.json.
 
+# Taskbook comparison freshness reasons - December 11, 2026
+
+PR #298 passed all six post-merge checks; PR #299 merged after six candidate successes at main a5d32486dc1cb18cb077aa42622599332b2ff3cc. The scoped follow-up retains each snapshot's existing staleReasons in the comparison report. Four baseline failures reproduced; all 31 affected compiled taskbook tests pass including four new tests. Source reconstruction, scope validation, conflict detection, partial-observation labels and manual review remain unchanged. No dependency installation, retrieval, execution, production, permission or model API changes. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-taskbook-freshness-reasons.json.
+
 ---
 
 # Cross-snapshot taskbook reference consistency - December 11, 2026
@@ -2049,3 +2053,11 @@ criteria and recomputed all43 consumed input hashes. Both receipts bind the exac
 reviewed source; they are retained in the same validation directory. The corrected
 immutable candidate still requires all six hosted checks, normal expected-head
 merge and actual-main qualification before delivery/source-axis credit.
+
+## 2026-11-25 opt-in compact repository context
+
+See [engineering receipt](engineering-runs/2026-11-25-compact-repo-context.md). Existing full map unchanged; compact-v1 output is bounded and discloses omitted indexed symbols. Focused and neighboring tests 28/28; actual SDK synthetic result 47069 to 2255 bytes. No acceptance stage advance, installed release or deployment. Independent review and local client integration remain pending.
+
+## 2026-11-25 local-only parity rebaseline evidence
+
+See [local 0.3.4 qualification](parity/LOCAL_PARITY_2026-11-25.md) and machine-readable inventory. Two new metadata-only compatibility aliases, 29/29 neighboring tests. No DCP gap closure or stage promotion. Next: actual bounded asynchronous search sessions.

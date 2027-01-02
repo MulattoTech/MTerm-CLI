@@ -32,6 +32,11 @@ export const desktopToolSchemas = {
   }),
 };
 
+// Single-quoted PowerShell literal: $() and backticks stay text, unlike in a double-quoted string.
+export function powerShellLiteral(value: string): string {
+  return "'" + value.replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&') + "'";
+}
+
 async function runPowerShell(script: string, signal?: AbortSignal): Promise<string> {
   cancelled(signal);
   if (process.platform !== 'win32') fail('UNSUPPORTED_PLATFORM', 'Desktop control requires Windows.');
@@ -55,9 +60,9 @@ export async function desktopScreenshot(input: unknown, signal?: AbortSignal) {
     '$bmp = New-Object System.Drawing.Bitmap([int]$bounds.Width, [int]$bounds.Height)',
     '$g = [System.Drawing.Graphics]::FromImage($bmp)',
     '$g.CopyFromScreen([int]$bounds.Left, [int]$bounds.Top, 0, 0, $bmp.Size)',
-    `$bmp.Save(${JSON.stringify(tmpFile)}, [System.Drawing.Imaging.ImageFormat]::Png)`,
+    `$bmp.Save(${powerShellLiteral(tmpFile)}, [System.Drawing.Imaging.ImageFormat]::Png)`,
     '$g.Dispose(); $bmp.Dispose()',
-    `Write-Output (${JSON.stringify(tmpFile)})`,
+    `Write-Output (${powerShellLiteral(tmpFile)})`,
   ].join('\n');
   const savedPath = await runPowerShell(ps, signal);
   return { saved: true, path: savedPath };
@@ -89,7 +94,7 @@ export async function desktopTypeText(input: unknown, signal?: AbortSignal) {
   const parsed = desktopToolSchemas.typeText.parse(input);
   const ps = [
     'Add-Type -AssemblyName System.Windows.Forms',
-    `[System.Windows.Forms.SendKeys]::SendWait(${JSON.stringify(parsed.text)})`,
+    `[System.Windows.Forms.SendKeys]::SendWait(${powerShellLiteral(parsed.text)})`,
     'Write-Output \'{"typed":true}\'',
   ].join('\n');
   await runPowerShell(ps, signal);
@@ -112,7 +117,7 @@ export async function desktopHotkey(input: unknown, signal?: AbortSignal) {
     .join('');
   const ps = [
     'Add-Type -AssemblyName System.Windows.Forms',
-    `[System.Windows.Forms.SendKeys]::SendWait(${JSON.stringify(seq)})`,
+    `[System.Windows.Forms.SendKeys]::SendWait(${powerShellLiteral(seq)})`,
     'Write-Output \'{"sent":true}\'',
   ].join('\n');
   await runPowerShell(ps, signal);
@@ -131,14 +136,14 @@ export async function desktopWindowAction(input: unknown, signal?: AbortSignal) 
     '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);',
     '}',
     '"@',
-    `$procs = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and (${JSON.stringify(filter)} -eq '' -or $_.MainWindowTitle -like ('*' + ${JSON.stringify(filter)} + '*')) }`,
-    `if (${JSON.stringify(parsed.action)} -eq 'list') {`,
+    `$procs = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and (${powerShellLiteral(filter)} -eq '' -or $_.MainWindowTitle -like ('*' + ${powerShellLiteral(filter)} + '*')) }`,
+    `if (${powerShellLiteral(parsed.action)} -eq 'list') {`,
     '  @($procs | Select-Object -First 25 Id, ProcessName, MainWindowTitle) | ConvertTo-Json -Compress',
     '} else {',
     '  $target = $procs | Select-Object -First 1',
     '  if ($null -ne $target) {',
     '    $h = [IntPtr]$target.MainWindowHandle',
-    `    switch (${JSON.stringify(parsed.action)}) {`,
+    `    switch (${powerShellLiteral(parsed.action)}) {`,
     "      'focus' { [WinApi]::SetForegroundWindow($h) | Out-Null }",
     "      'minimize' { [WinApi]::ShowWindow($h, 6) | Out-Null }",
     "      'maximize' { [WinApi]::ShowWindow($h, 3) | Out-Null }",
@@ -159,13 +164,17 @@ export async function desktopClipboardRead(signal?: AbortSignal) {
 
 export async function desktopClipboardWrite(input: unknown, signal?: AbortSignal) {
   const parsed = desktopToolSchemas.clipboardWrite.parse(input);
-  await runPowerShell(`Set-Clipboard -Value ${JSON.stringify(parsed.text)}`, signal);
+  await runPowerShell(`Set-Clipboard -Value ${powerShellLiteral(parsed.text)}`, signal);
   return { written: true, length: parsed.text.length };
 }
 
 function formatResult(payload: unknown, isError = false) {
   const text = JSON.stringify(payload);
-  return { content: [{ type: 'text' as const, text }], structuredContent: payload as Record<string, unknown>, isError };
+  return {
+    content: [{ type: 'text' as const, text }],
+    structuredContent: payload as Record<string, unknown>,
+    isError,
+  };
 }
 
 export function registerDesktopTools(server: McpServer): void {
@@ -179,11 +188,67 @@ export function registerDesktopTools(server: McpServer): void {
       }
     };
 
-  server.registerTool('mterm_desktop_screenshot', { description: 'Capture desktop screenshot via PowerShell and System.Windows.Forms.', inputSchema: desktopToolSchemas.screenshot, annotations: { readOnlyHint: true } }, wrap((a, s) => desktopScreenshot(a, s)));
-  server.registerTool('mterm_desktop_click', { description: 'Click screen coordinates with left or right mouse button.', inputSchema: desktopToolSchemas.click, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => desktopClick(a, s)));
-  server.registerTool('mterm_desktop_type', { description: 'Send keyboard text via PowerShell SendKeys.', inputSchema: desktopToolSchemas.typeText, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => desktopTypeText(a, s)));
-  server.registerTool('mterm_desktop_hotkey', { description: 'Send key combinations/hotkeys via PowerShell SendKeys.', inputSchema: desktopToolSchemas.hotkey, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => desktopHotkey(a, s)));
-  server.registerTool('mterm_desktop_window', { description: 'List or control desktop windows via PowerShell and Win32 API.', inputSchema: desktopToolSchemas.windowAction, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => desktopWindowAction(a, s)));
-  server.registerTool('mterm_desktop_clipboard_read', { description: 'Read current text from the Windows clipboard.', inputSchema: desktopToolSchemas.clipboardRead, annotations: { readOnlyHint: true } }, wrap((_, s) => desktopClipboardRead(s)));
-  server.registerTool('mterm_desktop_clipboard_write', { description: 'Write text to the Windows clipboard.', inputSchema: desktopToolSchemas.clipboardWrite, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => desktopClipboardWrite(a, s)));
+  server.registerTool(
+    'mterm_desktop_screenshot',
+    {
+      description: 'Capture desktop screenshot via PowerShell and System.Windows.Forms.',
+      inputSchema: desktopToolSchemas.screenshot,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => desktopScreenshot(a, s)),
+  );
+  server.registerTool(
+    'mterm_desktop_click',
+    {
+      description: 'Click screen coordinates with left or right mouse button.',
+      inputSchema: desktopToolSchemas.click,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    wrap((a, s) => desktopClick(a, s)),
+  );
+  server.registerTool(
+    'mterm_desktop_type',
+    {
+      description: 'Send keyboard text via PowerShell SendKeys.',
+      inputSchema: desktopToolSchemas.typeText,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    wrap((a, s) => desktopTypeText(a, s)),
+  );
+  server.registerTool(
+    'mterm_desktop_hotkey',
+    {
+      description: 'Send key combinations/hotkeys via PowerShell SendKeys.',
+      inputSchema: desktopToolSchemas.hotkey,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    wrap((a, s) => desktopHotkey(a, s)),
+  );
+  server.registerTool(
+    'mterm_desktop_window',
+    {
+      description: 'List or control desktop windows via PowerShell and Win32 API.',
+      inputSchema: desktopToolSchemas.windowAction,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    wrap((a, s) => desktopWindowAction(a, s)),
+  );
+  server.registerTool(
+    'mterm_desktop_clipboard_read',
+    {
+      description: 'Read current text from the Windows clipboard.',
+      inputSchema: desktopToolSchemas.clipboardRead,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((_, s) => desktopClipboardRead(s)),
+  );
+  server.registerTool(
+    'mterm_desktop_clipboard_write',
+    {
+      description: 'Write text to the Windows clipboard.',
+      inputSchema: desktopToolSchemas.clipboardWrite,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    wrap((a, s) => desktopClipboardWrite(a, s)),
+  );
 }

@@ -1,0 +1,61 @@
+{
+  "change_id": "2026-12-11-syntax-check-reporting",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported author; original MIT report-correctness change and deterministic synthetic tests.",
+  "updated_at": "2026-12-11T18:26:23.4673917Z",
+  "base_sha": "26cbf9a4b5ba0e148a959b91efa6e687b1181ed4",
+  "issues": [
+    277
+  ],
+  "requirements": [
+    "CLI-212"
+  ],
+  "files": [
+    "src/files.ts",
+    "src/quality/refine-pipeline.ts",
+    "tests/syntax-check-reporting.test.mjs",
+    "README.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-11-syntax-check-reporting.json"
+  ],
+  "decisions": [
+    "Use null for unobserved syntax validity and explicit syntaxStatus for passed, failed, not_requested and not_reached observations as applicable to existing patch/refinement reports.",
+    "Preserve every existing validation invocation, rejection, patch preparation, selected-check admission, versioned write and permission condition. Refinement reports its existing pre-format syntax check; no new parser or compiler operation.",
+    "Use synthetic ordinary file fixtures only; skipped-check test is preview-only on valid content. Existing authorized ordinary validated-write regression retained."
+  ],
+  "tests": [
+    {
+      "command": "Offline exact locked Acorn/Zod subset install",
+      "result": "PASS under unchanged local package admission",
+      "sha256": "162C1D040916A06E620951BDED4DD03B6DBAA4417EE55BF3885AF1D8AA3814CF"
+    },
+    {
+      "command": "Five new syntax-status tests on original compiled source",
+      "result": "RED 0/5; five expected reporting assertions failed",
+      "sha256": "D82D88FC1A146112D28FA3864DD437114ABCCC9DA702689A840395462F678C92"
+    },
+    {
+      "command": "Corrected compiled FileService, refinement, preview and syntax affected tests",
+      "result": "PASS 52/52, five new tests; no failures/skips",
+      "sha256": "C402B68F2EF4349CE41E5F365EB829293BB13E170A97F9615221E1F986789729"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-212",
+      "stage_change": false,
+      "reason": "Focused check-report correctness; no broader capability or release acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Nullable syntaxValid is an intentional reporting contract correction for unperformed checks; clients assuming a boolean must account for null. External installed consumer compatibility has not been independently verified.",
+    "Refinement passed refers to the existing pre-format syntax check, not proof of final-content or full quality qualification. Successful patch results carry passed/not_requested; existing rejected operations retain their error responses.",
+    "Author review only. Local subset compile is not full package CI. No production, authorization, dependency-policy or model API changes."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author review only"
+  },
+  "next_unverified_action": "Verify exact-head normal hosted checks before ordinary owner-authorized merge."
+}

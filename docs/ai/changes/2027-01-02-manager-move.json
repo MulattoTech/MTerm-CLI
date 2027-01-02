@@ -1,0 +1,51 @@
+{
+  "change_id": "2027-01-02-manager-move",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported. The moved files keep their own history and notices from MTechLabs-Access.",
+  "updated_at": "2027-01-02T03:20:40Z",
+  "base_sha": "5f1998d5dff9ba3115053c3b74f90606415a3433",
+  "issues": [],
+  "requirements": [
+    "CLI-004",
+    "CLI-234"
+  ],
+  "files": [
+    ".github/workflows/manager.yml",
+    "docs/MANAGER.md",
+    "docs/ai/changes/2027-01-02-manager-move.json",
+    "docs/roadmap/review.json",
+    "manager/"
+  ],
+  "decisions": [
+    "The owner asked for the gateway and updater to live in this repository. The admin page stays in MTechLabs-Access.",
+    "manager/ is separate from the staging gateway in gateway/. Neither one's checks award anything to the other."
+  ],
+  "tests": [
+    {
+      "command": "npm test in manager/",
+      "result": "Windows: 487 passed, 2 skipped. Hosted Ubuntu and Windows manager jobs passed on 61e5302."
+    },
+    {
+      "command": "node scripts/roadmap.mjs --check",
+      "result": "Run after this review."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-004",
+      "stage_change": false,
+      "reason": "Code moved between repositories and gained no capability."
+    },
+    {
+      "id": "CLI-234",
+      "stage_change": false,
+      "reason": "Code moved between repositories and gained no capability."
+    }
+  ],
+  "limitations": [
+    "The installed updater and desktop button still point at MTechLabs-Access.",
+    "Gateway changes in MTechLabs-Access PR 62, still open there, are not in this copy. Its PRs 61 and 66 were brought over later."
+  ],
+  "next_unverified_action": "Hosted checks on this head."
+}

@@ -64,7 +64,11 @@ export class SequentialThinkingEngine {
 
 function formatResult(payload: unknown, isError = false) {
   const text = JSON.stringify(payload);
-  return { content: [{ type: 'text' as const, text }], structuredContent: payload as Record<string, unknown>, isError };
+  return {
+    content: [{ type: 'text' as const, text }],
+    structuredContent: payload as Record<string, unknown>,
+    isError,
+  };
 }
 
 export function registerSequentialThinkingTools(server: McpServer): SequentialThinkingEngine {
@@ -72,7 +76,8 @@ export function registerSequentialThinkingTools(server: McpServer): SequentialTh
   server.registerTool(
     'mterm_sequential_thinking',
     {
-      description: 'Plan, decompose, revise, or branch multi-step reasoning tasks with structured state tracking.',
+      description:
+        'Plan, decompose, revise, or branch multi-step reasoning tasks with structured state tracking.',
       inputSchema: sequentialThinkingSchema,
       annotations: { readOnlyHint: false },
     },

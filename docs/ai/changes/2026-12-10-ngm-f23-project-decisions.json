@@ -1,0 +1,75 @@
+{
+  "change_id": "2026-12-10-ngm-f23-project-decisions",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation, no external source reused.",
+  "updated_at": "2026-12-10T20:01:14.3241550Z",
+  "base_sha": "f14f19fa727389ff9d353c6ef89c6bb06e02a3be",
+  "issues": [
+    138,
+    110,
+    132
+  ],
+  "requirements": [
+    "CLI-128",
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/project-decision.ts",
+    "tests/project-decision.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f23-project-decisions.json"
+  ],
+  "decisions": [
+    "Use existing source-grounded memory and local decision-note issues #138/#110; no duplicate tracker.",
+    "Strict immutable metadata record for explicit basis (observed/model summary/hypothesis), disposition, scope, opaque repository identity, pinned revision and evidence hashes. Observed records require evidence references; hypotheses cannot be recorded as settled observations.",
+    "No raw note or evidence storage; caller supplies bounded bytes for integrity comparison and independently admits/verifies provenance and redaction. No fetch, instruction interpretation, authorization or execution.",
+    "Caller-admitted SQLite handle only; scoped duplicate identity rejects conflicts. New table is limited to 128 entries per workspace and 4096 entries overall. These are chosen fixture-level record-count limits, not complete DB disk quotas or host enforcement.",
+    "Existing package policy allow-remote=none confirmed; no change, bypass or alternate installation."
+  ],
+  "tests": [
+    {
+      "command": "Pinned Node24 compiled fixture before new module",
+      "result": "RED: absent module; new capability gap, not behavioral regression",
+      "sha256": "C729573BACF7F9C51B9C7229F124023AFDB31175E133D65A56C46D898E71D54E"
+    },
+    {
+      "command": "Strict focused TypeScript 7.0.2 compile and combined compiled JS tests on verified pinned Node24.21.0",
+      "result": "PASS 48/48 (13 new decision cases plus 35 prior continuity fixtures); no skips/failures; import-only adaptation for earlier source fixtures",
+      "sha256": "D8AD61F7E26476DFBA467F7FD54DEBA8250C67E9B02C33A4FD8732E118D928E0"
+    },
+    {
+      "command": "Prettier 3.9.9 format",
+      "result": "PASS using pinned existing tooling read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-128",
+      "stage_change": false,
+      "reason": "Opaque scoped records, not full account/source quota cache behavior."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Partial source-linked decision metadata; no whole durable record runtime acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "Historical record/revision verification only; no live restoration."
+    }
+  ],
+  "limitations": [
+    "No authenticated host scope derivation, database path admission, actual source repository mapping, content redaction or authenticity, export/delete workflow or live MCP wiring.",
+    "Metadata hashes do not prove source truth or permissions. Decision bytes must be obtained and approved separately; this component does not persist them.",
+    "Table-count quotas are scoped to new component, not global disk quotas for entire DB; concurrent/crash qualification pending.",
+    "Full package install blocked by prior EALLOWREMOTE; confirmed npm allow-remote=none; independent technical review and full platform/package checks pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Review existing metadata storage bounds and exact issue scopes; continue bounded manual handoff and source evidence work without changing production or authorization."
+}

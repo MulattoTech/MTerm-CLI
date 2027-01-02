@@ -14,7 +14,11 @@ const ALLOWED_VISION_PROTOCOLS = new Set(['https:', 'http:']);
 export const visionToolSchemas = {
   describeScreen: z.strictObject({
     imagePath: z.string().min(1).max(4096).optional(),
-    prompt: z.string().min(1).max(2000).default('Describe the visible screen layout, active windows, and text.'),
+    prompt: z
+      .string()
+      .min(1)
+      .max(2000)
+      .default('Describe the visible screen layout, active windows, and text.'),
     modelEndpoint: z.string().url().max(1024).optional(),
     modelName: z.string().min(1).max(128).default('gpt-4o-mini'),
   }),
@@ -104,8 +108,20 @@ export async function describeScreen(input: unknown, policy?: RootPolicy, signal
       description: `Captured PNG (${img.bytes} bytes, sha256=${img.sha256.slice(0, 12)}). Configure modelEndpoint or MTERM_VISION_ENDPOINT for VLM/ONNX inference.`,
     };
   }
-  const content = await queryVisionEndpoint(endpoint, parsed.modelName, 'You are a precise desktop UI vision analyzer. Summarize visible windows, controls, and text accurately.', parsed.prompt, img.base64, signal);
-  return { mode: 'vision-api', model: parsed.modelName, image: { path: img.path, bytes: img.bytes, sha256: img.sha256 }, description: content };
+  const content = await queryVisionEndpoint(
+    endpoint,
+    parsed.modelName,
+    'You are a precise desktop UI vision analyzer. Summarize visible windows, controls, and text accurately.',
+    parsed.prompt,
+    img.base64,
+    signal,
+  );
+  return {
+    mode: 'vision-api',
+    model: parsed.modelName,
+    image: { path: img.path, bytes: img.bytes, sha256: img.sha256 },
+    description: content,
+  };
 }
 
 export async function locateUiElement(input: unknown, policy?: RootPolicy, signal?: AbortSignal) {
@@ -121,19 +137,39 @@ export async function locateUiElement(input: unknown, policy?: RootPolicy, signa
       note: 'No vision endpoint configured; set modelEndpoint or MTERM_VISION_ENDPOINT to locate coordinates.',
     };
   }
-  const raw = await queryVisionEndpoint(endpoint, parsed.modelName, 'Return JSON only: {"found":boolean,"x":number,"y":number,"confidence":number,"label":string}.', `Locate UI element matching: ${parsed.description}`, img.base64, signal);
+  const raw = await queryVisionEndpoint(
+    endpoint,
+    parsed.modelName,
+    'Return JSON only: {"found":boolean,"x":number,"y":number,"confidence":number,"label":string}.',
+    `Locate UI element matching: ${parsed.description}`,
+    img.base64,
+    signal,
+  );
   try {
-    const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
+    const cleaned = raw
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
     const parsedCoords = JSON.parse(cleaned) as Record<string, unknown>;
     return { ...parsedCoords, image: { path: img.path, bytes: img.bytes, sha256: img.sha256 } };
   } catch {
-    return { found: false, mode: 'raw-response', targetDescription: parsed.description, rawResponse: raw, image: { path: img.path, bytes: img.bytes, sha256: img.sha256 } };
+    return {
+      found: false,
+      mode: 'raw-response',
+      targetDescription: parsed.description,
+      rawResponse: raw,
+      image: { path: img.path, bytes: img.bytes, sha256: img.sha256 },
+    };
   }
 }
 
 function formatResult(payload: unknown, isError = false) {
   const text = JSON.stringify(payload);
-  return { content: [{ type: 'text' as const, text }], structuredContent: payload as Record<string, unknown>, isError };
+  return {
+    content: [{ type: 'text' as const, text }],
+    structuredContent: payload as Record<string, unknown>,
+    isError,
+  };
 }
 
 export function registerVisionTools(server: McpServer, policy?: RootPolicy): void {
@@ -147,6 +183,23 @@ export function registerVisionTools(server: McpServer, policy?: RootPolicy): voi
       }
     };
 
-  server.registerTool('mterm_vision_describe_screen', { description: 'Capture a screenshot or read an image and describe what is on screen.', inputSchema: visionToolSchemas.describeScreen, annotations: { readOnlyHint: true } }, wrap((a, s) => describeScreen(a, policy, s)));
-  server.registerTool('mterm_vision_locate_element', { description: 'Locate a UI element on screen by visual description using a configured vision model endpoint.', inputSchema: visionToolSchemas.locateElement, annotations: { readOnlyHint: true } }, wrap((a, s) => locateUiElement(a, policy, s)));
+  server.registerTool(
+    'mterm_vision_describe_screen',
+    {
+      description: 'Capture a screenshot or read an image and describe what is on screen.',
+      inputSchema: visionToolSchemas.describeScreen,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => describeScreen(a, policy, s)),
+  );
+  server.registerTool(
+    'mterm_vision_locate_element',
+    {
+      description:
+        'Locate a UI element on screen by visual description using a configured vision model endpoint.',
+      inputSchema: visionToolSchemas.locateElement,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => locateUiElement(a, policy, s)),
+  );
 }

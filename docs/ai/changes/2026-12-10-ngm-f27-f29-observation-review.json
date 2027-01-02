@@ -1,0 +1,75 @@
+{
+  "change_id": "2026-12-10-ngm-f27-f29-observation-review",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation and synthetic fixtures; no external code reused.",
+  "updated_at": "2026-12-10T20:33:07.6004643Z",
+  "base_sha": "3d360cd86c65ad1a6b16a97920b94c5a74b3a007",
+  "issues": [
+    270,
+    271,
+    130,
+    267,
+    269
+  ],
+  "requirements": [
+    "CLI-200",
+    "CLI-240",
+    "CLI-243"
+  ],
+  "files": [
+    "src/continuity/observation-review.ts",
+    "tests/observation-review.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-f27-f29-observation-review.json"
+  ],
+  "decisions": [
+    "Reuse existing checkpoint and audit receipt codecs; read-only review of caller-admitted historical observations. Exact scope/task/receipt/operation/session/source revision/contract digest and record digest checks.",
+    "Require evidence reference linkage, matching supplied bounded bytes and temporal consistency for consistent observation. Unknown, denied, missing or nonterminal evidence requires reconciliation; conflicting terminal statuses or evidence pins are explicitly flagged.",
+    "Every result requires manual review and accepted=false. Do not infer actual completion, cancellation, cleanup, authenticity, approval, safe replay or fulfilled acceptance criteria.",
+    "Caller still owns authenticated scope and operation-to-task association; existing checkpoint codec does not bind tenant or operation identity. No I/O, raw evidence retention, dispatch, permissions, actual cancellation, process control or restoration."
+  ],
+  "tests": [
+    {
+      "command": "Pinned Node24 baseline fixture before new module",
+      "result": "RED: absent module; new capability gap",
+      "sha256": "ED1C4911DB1B2151362C1E0E1F79FC86E03602DA2184EE44AD6E31BA1BCA282E"
+    },
+    {
+      "command": "Focused strict TypeScript 7.0.2 compile and combined compiled continuity suite on archive-verified Windows Node24.21.0",
+      "result": "PASS 84/84 including 12 new review cases, no skips or failures",
+      "sha256": "2261F79A644FBC5958EA8D68F1961FD7E15865345ED9788F057CAE6FC104510C"
+    },
+    {
+      "command": "Prettier 3.9.9",
+      "result": "PASS using existing pinned tool read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "No raw evidence output or live diagnostic changes."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Partial review-only historical record consistency."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "No live operation reconciliation, cleanup, execution or restoration."
+    }
+  ],
+  "limitations": [
+    "Caller-supplied metadata/bytes and mapping are not authenticated by this component; no real-world completion or cancellation evidence independently observed.",
+    "No actual acceptance-criteria evaluation, request/timeout event integration, actual cleanup, host admission, MCP exposure or task restoration.",
+    "Full dependency installation EALLOWREMOTE, independent review and full platform/package checks remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Review integrated metadata boundaries and supported host/runtime qualification; retain no automatic replay or permission restoration; reconcile remaining issue scopes."
+}

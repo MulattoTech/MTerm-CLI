@@ -112,7 +112,11 @@ export async function globFiles(
   files: FileService,
   input: unknown,
   signal?: AbortSignal,
-): Promise<{ root: string; matches: Array<{ path: string; directory: boolean; file: boolean }>; truncated: boolean }> {
+): Promise<{
+  root: string;
+  matches: Array<{ path: string; directory: boolean; file: boolean }>;
+  truncated: boolean;
+}> {
   cancelled(signal);
   const parsed = filesystemToolSchemas.glob.parse(input);
   const root = await files.policy.resolve(parsed.path);
@@ -151,12 +155,60 @@ export function registerFilesystemTools(server: McpServer, files: FileService): 
       }
     };
 
-  server.registerTool('mterm_fs_read', { description: 'Read bounded UTF-8 file text and SHA-256 version within trusted roots.', inputSchema: filesystemToolSchemas.read, annotations: { readOnlyHint: true, destructiveHint: false } }, wrap((a) => files.read(a)));
-  server.registerTool('mterm_fs_info', { description: 'Inspect bounded file or directory metadata within trusted roots.', inputSchema: filesystemToolSchemas.info, annotations: { readOnlyHint: true, destructiveHint: false } }, wrap((a) => files.info(a)));
-  server.registerTool('mterm_fs_glob', { description: 'Match files and directories by glob pattern within trusted roots.', inputSchema: filesystemToolSchemas.glob, annotations: { readOnlyHint: true, destructiveHint: false } }, wrap((a, s) => globFiles(files, a, s)));
-  server.registerTool('mterm_fs_search', { description: 'Search file contents within trusted roots with bounded results and timeout.', inputSchema: filesystemToolSchemas.search, annotations: { readOnlyHint: true, destructiveHint: false } }, wrap((a, s) => files.search({ ...(a as object), mode: 'content' }, s)));
+  server.registerTool(
+    'mterm_fs_read',
+    {
+      description: 'Read bounded UTF-8 file text and SHA-256 version within trusted roots.',
+      inputSchema: filesystemToolSchemas.read,
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    wrap((a) => files.read(a)),
+  );
+  server.registerTool(
+    'mterm_fs_info',
+    {
+      description: 'Inspect bounded file or directory metadata within trusted roots.',
+      inputSchema: filesystemToolSchemas.info,
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    wrap((a) => files.info(a)),
+  );
+  server.registerTool(
+    'mterm_fs_glob',
+    {
+      description: 'Match files and directories by glob pattern within trusted roots.',
+      inputSchema: filesystemToolSchemas.glob,
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    wrap((a, s) => globFiles(files, a, s)),
+  );
+  server.registerTool(
+    'mterm_fs_search',
+    {
+      description: 'Search file contents within trusted roots with bounded results and timeout.',
+      inputSchema: filesystemToolSchemas.search,
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    wrap((a, s) => files.search({ ...(a as object), mode: 'content' }, s)),
+  );
   if (files.allowWrite) {
-    server.registerTool('mterm_fs_write', { description: 'Write or atomically update UTF-8 file text with optimistic version checking.', inputSchema: filesystemToolSchemas.write, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => files.write(a, s)));
-    server.registerTool('mterm_fs_edit', { description: 'Replace exact text occurrences in a scoped file with version and count guards.', inputSchema: filesystemToolSchemas.edit, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => editTextFile(files, a, s)));
+    server.registerTool(
+      'mterm_fs_write',
+      {
+        description: 'Write or atomically update UTF-8 file text with optimistic version checking.',
+        inputSchema: filesystemToolSchemas.write,
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      wrap((a, s) => files.write(a, s)),
+    );
+    server.registerTool(
+      'mterm_fs_edit',
+      {
+        description: 'Replace exact text occurrences in a scoped file with version and count guards.',
+        inputSchema: filesystemToolSchemas.edit,
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      wrap((a, s) => editTextFile(files, a, s)),
+    );
   }
 }

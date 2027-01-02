@@ -1,0 +1,58 @@
+{
+  "change_id": "2026-12-30-orca-family-topic-gate",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Original MIT deterministic gate and test; author review only.",
+  "updated_at": "2026-12-30",
+  "base_sha": "e60081511bdc00cd5f8ae72579cb23911f8b1217",
+  "issues": [],
+  "requirements": [
+    "CLI-044",
+    "CLI-200"
+  ],
+  "files": [
+    "src/cli.ts",
+    "src/orca-knowledge-preflight.ts",
+    "tests/orca-knowledge-preflight.test.mjs",
+    "docs/ai/changes/2026-12-30-orca-family-topic-gate.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Fail closed by default; manifest-bound promotion matrix; only explicit new-session Fast-off canary. Codex workspace retention and all production excluded. DSH requires explicit owner-confirmed start/end timestamps and at least 120 seconds remaining. No runtime authorization is inferred from caller-supplied flags.",
+    "Pure task preparation returns unchanged task on skip; no shell execution, agent start, existing session changes or settings writes."
+  ],
+  "tests": [
+    {
+      "result": "PASS 2/2; first red test observed before implementation",
+      "command": "Node synthetic preflight and gate tests"
+    },
+    {
+      "result": "PASS 21/21; 8 canary-eligible, 13 skip; DSH not invoked",
+      "command": "Actual corpus CLI gate 7 families x 3 topics"
+    },
+    {
+      "result": "worker-start --spec-file supported, no explicit per-launch Fast switch; actual dispatch not qualified",
+      "command": "Installed Orca help"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-044",
+      "stage_change": false,
+      "reason": "Additional opt-in CLI path, no whole requirement acceptance."
+    },
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "Bounded failure diagnostics scoped to added command; no broader acceptance."
+    }
+  ],
+  "limitations": [
+    "No actual Orca dispatch integration, live rollback, independent review, fresh hosted CI or production deployment. Production matrix remains hold.",
+    "Session and Fast declarations are caller inputs, not runtime attestations; no automatic launch from this command. DeepSeek off-peak ended 19:00 Central."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED"
+  },
+  "next_unverified_action": "Qualify actual isolated Orca launch boundary with independently confirmed Fast-off, new-session identity, telemetry and rollback; independent review and hosted gates before merge."
+}

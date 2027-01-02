@@ -1,0 +1,1217 @@
+{
+  "schemaVersion": 1,
+  "hashMode": "sha256-utf8-lf",
+  "capabilities": {
+    "AUG-001": {
+      "scope": "Merged ABI 1 local optional-pack boundary, recorded as a partial delivery",
+      "limitations": [
+        "Full optional-pack/platform/client/footprint acceptance remains open. Historical reports are not automatically converted into structured scenario receipts.",
+        "Original AUG-001 fixture bytes are preserved under docs/validation/fixtures so subsequent catalog tests do not rewrite historical qualification."
+      ],
+      "fixtures": [
+        {
+          "id": "fixture-1",
+          "path": "docs/validation/fixtures/2026-11-07-aug001-tool-packs.test.mjs",
+          "sha256": "a4b804f9780bc14598247275ed2271fbadb54913a8c0d2e1dd0e92d6cde8d9bb"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-07-aug001.md",
+          "sha256": "abdc4272a1336482623b7da2f5813be182fa07a5724ae09bc74a2e576d4371e8"
+        }
+      ],
+      "platforms": {},
+      "acceptanceReview": null
+    },
+    "AUG-002": {
+      "scope": "Merged offline provenance inspection and retained SDK security rebuild",
+      "limitations": [
+        "Generic updater, bundled-file SPDX/admission and patch replay remain unaccepted. Historical reports are retained without inventing per-scenario records."
+      ],
+      "fixtures": [
+        {
+          "id": "fixture-1",
+          "path": "tests/provenance.test.mjs",
+          "sha256": "f882bec5bd6affa29ca79cf5991ac34a87b905bae5284cc79db865bead9992f6"
+        },
+        {
+          "id": "fixture-2",
+          "path": "tests/bundled-runtime.test.mjs",
+          "sha256": "59b17edf9faf8f3242918628f3a94d9fabf3c616ae3f72deb478bd2f1d0d27c3"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-07-aug002-integrated.json",
+          "sha256": "0c07b7dde56440925909b43fe0ebe7e11de28d856d98bd6d36de6aa168bce5ec"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-07-aug002-sdk-remediation.json",
+          "sha256": "bf7d21c413c9294dd900d9be7207443277141ad14b8803154554f5e610c22380"
+        }
+      ],
+      "platforms": {},
+      "acceptanceReview": null
+    },
+    "AUG-013": {
+      "scope": "Development-only source/capability graph, pinned evidence, explicit unknowns and reviewed-input freshness",
+      "limitations": [
+        "The recorded observations cover only the development matrix checker and its failure paths. Most other capability-specific observations remain unrun.",
+        "Full AUG-013 and expansion acceptance remain open; independent code review does not assert all original capability criteria are satisfied."
+      ],
+      "fixtures": [
+        {
+          "id": "fixture-1",
+          "path": "tests/expansion-matrix.test.mjs",
+          "sha256": "4d922b627fb9b5331b63cc8f9fe6b64fbb60735779aa1cb3953d2c48b2ddc8a3"
+        },
+        {
+          "id": "fixture-2",
+          "path": "tests/roadmap.test.mjs",
+          "sha256": "16f8640897aaef65806df6e6aa90b5b3ee10c49d77281be190307d92548c81b8"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-07-aug013-development.json",
+          "sha256": "8734702da69faa04a6f803b5cad747a03bfbb0732a3f28fe74074ca2b8e493e2"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-07-aug013-qualification.json",
+          "sha256": "ff7d286231bcc43551cc51b19da8bc394541741adf8259635ce9a37293d98092"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-07-aug013-source-review.json",
+          "sha256": "5af998ca606ea50dd01c88d3490dc97d3e42c9adb0815bd665371ffb7a8c4efb"
+        }
+      ],
+      "platforms": {
+        "win32-x64": {
+          "support": "supported",
+          "reason": "The scoped development checker ran on this recorded host; no broader capability acceptance is implied.",
+          "subject": {
+            "testedCommit": "af992a389e418651b59c02b7acb297ca3bcdebf3",
+            "subjectFingerprint": "5ce608452244374b6e4d0339e786f072fbd8c2f11ccf4a3da6e63bc85d700eec",
+            "backend": {
+              "name": "MTerm-CLI development evidence matrix",
+              "version": "0.0.1-preview.1 / schema 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-win32-x64.json",
+                "sha256": "0aa37c87c00b379a3cd1ae191cae629db033121510b01e97e4ac81f161a925e1"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-win32-x64.json",
+                "sha256": "0aa37c87c00b379a3cd1ae191cae629db033121510b01e97e4ac81f161a925e1"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-win32-x64.json",
+                "sha256": "0aa37c87c00b379a3cd1ae191cae629db033121510b01e97e4ac81f161a925e1"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-win32-x64.json",
+                "sha256": "0aa37c87c00b379a3cd1ae191cae629db033121510b01e97e4ac81f161a925e1"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-win32-x64.json",
+                "sha256": "0aa37c87c00b379a3cd1ae191cae629db033121510b01e97e4ac81f161a925e1"
+              }
+            }
+          }
+        },
+        "linux-x64": {
+          "support": "supported",
+          "reason": "The scoped development checker ran on this recorded host; no broader capability acceptance is implied.",
+          "subject": {
+            "testedCommit": "af992a389e418651b59c02b7acb297ca3bcdebf3",
+            "subjectFingerprint": "5ce608452244374b6e4d0339e786f072fbd8c2f11ccf4a3da6e63bc85d700eec",
+            "backend": {
+              "name": "MTerm-CLI development evidence matrix",
+              "version": "0.0.1-preview.1 / schema 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-linux-x64.json",
+                "sha256": "3cfc8547bff546c94c07971d3fb080524720ef76ecc499a1c60f86b88732bea8"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-linux-x64.json",
+                "sha256": "3cfc8547bff546c94c07971d3fb080524720ef76ecc499a1c60f86b88732bea8"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-linux-x64.json",
+                "sha256": "3cfc8547bff546c94c07971d3fb080524720ef76ecc499a1c60f86b88732bea8"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-linux-x64.json",
+                "sha256": "3cfc8547bff546c94c07971d3fb080524720ef76ecc499a1c60f86b88732bea8"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-linux-x64.json",
+                "sha256": "3cfc8547bff546c94c07971d3fb080524720ef76ecc499a1c60f86b88732bea8"
+              }
+            }
+          }
+        },
+        "darwin-arm64": {
+          "support": "supported",
+          "reason": "The scoped development checker ran on this recorded host; no broader capability acceptance is implied.",
+          "subject": {
+            "testedCommit": "af992a389e418651b59c02b7acb297ca3bcdebf3",
+            "subjectFingerprint": "5ce608452244374b6e4d0339e786f072fbd8c2f11ccf4a3da6e63bc85d700eec",
+            "backend": {
+              "name": "MTerm-CLI development evidence matrix",
+              "version": "0.0.1-preview.1 / schema 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-arm64.json",
+                "sha256": "98e2a148ae694cddea1ec2b3cafe7fc0a7098b301f2fa755b2c23c5346933b34"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-arm64.json",
+                "sha256": "98e2a148ae694cddea1ec2b3cafe7fc0a7098b301f2fa755b2c23c5346933b34"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-arm64.json",
+                "sha256": "98e2a148ae694cddea1ec2b3cafe7fc0a7098b301f2fa755b2c23c5346933b34"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-arm64.json",
+                "sha256": "98e2a148ae694cddea1ec2b3cafe7fc0a7098b301f2fa755b2c23c5346933b34"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-arm64.json",
+                "sha256": "98e2a148ae694cddea1ec2b3cafe7fc0a7098b301f2fa755b2c23c5346933b34"
+              }
+            }
+          }
+        },
+        "darwin-x64": {
+          "support": "supported",
+          "reason": "The scoped development checker ran on this recorded host; no broader capability acceptance is implied.",
+          "subject": {
+            "testedCommit": "af992a389e418651b59c02b7acb297ca3bcdebf3",
+            "subjectFingerprint": "5ce608452244374b6e4d0339e786f072fbd8c2f11ccf4a3da6e63bc85d700eec",
+            "backend": {
+              "name": "MTerm-CLI development evidence matrix",
+              "version": "0.0.1-preview.1 / schema 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-x64.json",
+                "sha256": "3dd200bacec1998594e28004d7f78c28b7853bd08e0ae4f57eaf5b7d3fc4973f"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-x64.json",
+                "sha256": "3dd200bacec1998594e28004d7f78c28b7853bd08e0ae4f57eaf5b7d3fc4973f"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-x64.json",
+                "sha256": "3dd200bacec1998594e28004d7f78c28b7853bd08e0ae4f57eaf5b7d3fc4973f"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-x64.json",
+                "sha256": "3dd200bacec1998594e28004d7f78c28b7853bd08e0ae4f57eaf5b7d3fc4973f"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-07-aug013-darwin-x64.json",
+                "sha256": "3dd200bacec1998594e28004d7f78c28b7853bd08e0ae4f57eaf5b7d3fc4973f"
+              }
+            }
+          }
+        }
+      },
+      "acceptanceReview": null
+    },
+    "AUG-003": {
+      "scope": "ABI1 tools-only bounded catalog, effective schema discovery, connection-local selection and explicit refresh under the immutable startup ceiling",
+      "limitations": [
+        "The changed exact fixture has fresh scoped ABI1 catalog observations on all four hosts. Resources/prompts, shared remote clients and full AUG003 acceptance remain open.",
+        "All three dependency package payloads and launcher bytes are unchanged; full transitive redistribution admission is not granted.",
+        "Registry persistence correction has development41/41 only. Existing platform receipts retain their original exact subjects; they do not qualify the changed persistence source. Full exact-head installed/native/hosted qualification remains pending.",
+        "PR208 cb3: native507/507 and actual installed41/41 passed, 5/6 hosted checks passed; macOS ARM64 fixture admission failed. Retained failed head is unqualified. Reviewed fixture-only portability correction now requires new exact-head qualification.",
+        "PR2086f70e5c separately qualifies the guarded persistence correction: native507/507, installed41/41 and six hosted gates on exact source with preserved cb3 failure. Existing observation cells retain their original subjects; no acceptance promotion."
+      ],
+      "fixtures": [
+        {
+          "id": "fixture-1",
+          "path": "tests/tool-packs.test.mjs",
+          "sha256": "2a8abba2082e5f646d6168b98b44c88bac1a1d71cbcab6873c136cb4a83a27f4"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-development.json",
+          "sha256": "12e5172268ac11fa139e9fefcb44045f6e64489b3bc83d48ba56fc00cbee61fc"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-qualification.json",
+          "sha256": "34fbe140f81154fe89689ff21071282ffc6bb791f8354af8361b5c0950d1cdd6"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-source-review.json",
+          "sha256": "878bc5f30d4f0a1b3309fcd35cb120f6e4877b9fe3e54100c8e5c377356e79dc"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-win32-x64.json",
+          "sha256": "5eb14f41918288556b62a6af56a4a6f5fcebac01f08bccad7db6cee76de632ac"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-linux-x64.json",
+          "sha256": "6410d1f06e130988647ba7bd0be4fc0fb2e1f92225b71669ab8bb80b5dc0cff0"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-darwin-arm64.json",
+          "sha256": "9a707a6287b75ae2318cba95a2a1fcbf8f58b2e6f38016f7dda8bbbefa04a530"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-darwin-x64.json",
+          "sha256": "5e8aa27754a9251edb069a0a8e78f788de019ac001484b2ce11a14ac24e99c85"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-cgroup-driver-development.json",
+          "sha256": "266ade572f0afc76e9cce7ee27d55082d4157c643ad0ae7075770ba8e1b69d01"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-cgroup-driver-qualification.json",
+          "sha256": "134e3257f2ef58ace73a9c846f1be67055beb7808025301980f8000284fa3810"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-cgroup-driver-review.json",
+          "sha256": "afd84ce0b0a9289b04b6393a387210e4b2180f2928dda1ddc184f7dec6ac2055"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-registry-development.json",
+          "sha256": "461010ebd6c25af9a06b704b5c1259658f6c99b31af5f2488201eb5d374a8ea8"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-registry-portability.json",
+          "sha256": "5ee9578e548d42035e626214432fa2a243914ea52266681df4de595620ad4cac"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug003-registry-qualification.json",
+          "sha256": "fc50c93432616690e1fc8ad8ff14be005e5bf71c1ea986cc770825924f9e56be"
+        }
+      ],
+      "platforms": {
+        "win32-x64": {
+          "support": "supported",
+          "reason": "All five scoped catalog observations passed on the exact fixture; full capability acceptance remains open.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI local optional-pack catalog",
+              "version": "0.0.1-preview.1 / ABI 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-win32-x64.json",
+                "sha256": "f3f807c2258bb48a81880a9a9066b282717dadb092969cca9a2035545bc4a25d"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-win32-x64.json",
+                "sha256": "f3f807c2258bb48a81880a9a9066b282717dadb092969cca9a2035545bc4a25d"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-win32-x64.json",
+                "sha256": "f3f807c2258bb48a81880a9a9066b282717dadb092969cca9a2035545bc4a25d"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-win32-x64.json",
+                "sha256": "f3f807c2258bb48a81880a9a9066b282717dadb092969cca9a2035545bc4a25d"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-win32-x64.json",
+                "sha256": "f3f807c2258bb48a81880a9a9066b282717dadb092969cca9a2035545bc4a25d"
+              }
+            }
+          }
+        },
+        "linux-x64": {
+          "support": "supported",
+          "reason": "All five scoped catalog observations passed on the exact fixture; full capability acceptance remains open.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI local optional-pack catalog",
+              "version": "0.0.1-preview.1 / ABI 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-linux-x64.json",
+                "sha256": "808951610334439e01eb1ee4f2bbcedac1878f4521b48b704406ffee77fad834"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-linux-x64.json",
+                "sha256": "808951610334439e01eb1ee4f2bbcedac1878f4521b48b704406ffee77fad834"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-linux-x64.json",
+                "sha256": "808951610334439e01eb1ee4f2bbcedac1878f4521b48b704406ffee77fad834"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-linux-x64.json",
+                "sha256": "808951610334439e01eb1ee4f2bbcedac1878f4521b48b704406ffee77fad834"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-linux-x64.json",
+                "sha256": "808951610334439e01eb1ee4f2bbcedac1878f4521b48b704406ffee77fad834"
+              }
+            }
+          }
+        },
+        "darwin-arm64": {
+          "support": "supported",
+          "reason": "All five scoped catalog observations passed on the exact fixture; full capability acceptance remains open.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI local optional-pack catalog",
+              "version": "0.0.1-preview.1 / ABI 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-arm64.json",
+                "sha256": "0367598d2e246f17856807eacc650b34ed10278080b9325668b29baced3e584c"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-arm64.json",
+                "sha256": "0367598d2e246f17856807eacc650b34ed10278080b9325668b29baced3e584c"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-arm64.json",
+                "sha256": "0367598d2e246f17856807eacc650b34ed10278080b9325668b29baced3e584c"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-arm64.json",
+                "sha256": "0367598d2e246f17856807eacc650b34ed10278080b9325668b29baced3e584c"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-arm64.json",
+                "sha256": "0367598d2e246f17856807eacc650b34ed10278080b9325668b29baced3e584c"
+              }
+            }
+          }
+        },
+        "darwin-x64": {
+          "support": "supported",
+          "reason": "All five scoped catalog observations passed on the exact fixture; full capability acceptance remains open.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI local optional-pack catalog",
+              "version": "0.0.1-preview.1 / ABI 1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-x64.json",
+                "sha256": "4ad76adc1fa22dc859497fbde05e9e3e3f2d222321c1553710c54f4991842b71"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-x64.json",
+                "sha256": "4ad76adc1fa22dc859497fbde05e9e3e3f2d222321c1553710c54f4991842b71"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-x64.json",
+                "sha256": "4ad76adc1fa22dc859497fbde05e9e3e3f2d222321c1553710c54f4991842b71"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-x64.json",
+                "sha256": "4ad76adc1fa22dc859497fbde05e9e3e3f2d222321c1553710c54f4991842b71"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug003-cgroup-driver-darwin-x64.json",
+                "sha256": "4ad76adc1fa22dc859497fbde05e9e3e3f2d222321c1553710c54f4991842b71"
+              }
+            }
+          }
+        }
+      },
+      "acceptanceReview": null
+    },
+    "AUG-012": {
+      "scope": "Per-host bounded work and pending starts, recoverable owned cleanup, per-job retained-output/runtime ceilings, declared disk admission and explicit approved-directory placement",
+      "limitations": [
+        "Scoped per-host admission/cleanup and disk scenarios qualified on four hosts; hard CPU/GPU/RAM/disk-write quotas, cross-host coordination and full AUG012 acceptance remain open.",
+        "Unsupported, permission and invalid-statistics backend cases are explicit injections; real platform probes/success/denial and owned process/SDK behavior are separately recorded.",
+        "Launcher and all three dependency package payloads are unchanged; full transitive redistribution and actual ChatGPT integration are not granted."
+      ],
+      "fixtures": [
+        {
+          "id": "fixture-1",
+          "path": "docs/validation/fixtures/2026-11-08-aug012-resource-budgets.test.mjs",
+          "sha256": "a1e74ee8613953fee2fd7e8d02b90496af723bf2503f611264bf1a7d58d4b705"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug012-development.json",
+          "sha256": "f1c29199dc410e3346790e11a69c8ef2ee4364e1a34fb333b267db9ffca3e976"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug012-qualification.json",
+          "sha256": "1b45cb219c4514d47c293000ec992099d1860ef0952bf0b74cfce107c5b4f74c"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug012-source-review.json",
+          "sha256": "b547f3d5f1644710a9d743c41beaefce6d82072e1c525f89a193dbefac382cc8"
+        }
+      ],
+      "platforms": {
+        "win32-x64": {
+          "support": "supported",
+          "reason": "Scoped per-host admission scenarios executed on this host; injected unsupported backend behavior does not validate an untested OS or award full capability acceptance.",
+          "subject": {
+            "testedCommit": "146cbad563def63bb0c8c3c92fc4d82b916108c0",
+            "subjectFingerprint": "15d050389744f933ba01d66ae0c7cb1adaa878ef47322507b0843828ca502152",
+            "backend": {
+              "name": "MTerm-CLI ProcessService / node:fs.statfs",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-win32-x64.json",
+                "sha256": "b01c23f9806dce1f693cf22b0314ed3ddfe568987a531a9657e9afa3918034ee"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-win32-x64.json",
+                "sha256": "b01c23f9806dce1f693cf22b0314ed3ddfe568987a531a9657e9afa3918034ee"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-win32-x64.json",
+                "sha256": "b01c23f9806dce1f693cf22b0314ed3ddfe568987a531a9657e9afa3918034ee"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-win32-x64.json",
+                "sha256": "b01c23f9806dce1f693cf22b0314ed3ddfe568987a531a9657e9afa3918034ee"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-win32-x64.json",
+                "sha256": "b01c23f9806dce1f693cf22b0314ed3ddfe568987a531a9657e9afa3918034ee"
+              }
+            }
+          }
+        },
+        "linux-x64": {
+          "support": "supported",
+          "reason": "Scoped per-host admission scenarios executed on this host; injected unsupported backend behavior does not validate an untested OS or award full capability acceptance.",
+          "subject": {
+            "testedCommit": "146cbad563def63bb0c8c3c92fc4d82b916108c0",
+            "subjectFingerprint": "15d050389744f933ba01d66ae0c7cb1adaa878ef47322507b0843828ca502152",
+            "backend": {
+              "name": "MTerm-CLI ProcessService / node:fs.statfs",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-linux-x64.json",
+                "sha256": "62de6a6efa48662fa62989a536414648561f0b797b3a63fd684c30e581084db1"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-linux-x64.json",
+                "sha256": "62de6a6efa48662fa62989a536414648561f0b797b3a63fd684c30e581084db1"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-linux-x64.json",
+                "sha256": "62de6a6efa48662fa62989a536414648561f0b797b3a63fd684c30e581084db1"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-linux-x64.json",
+                "sha256": "62de6a6efa48662fa62989a536414648561f0b797b3a63fd684c30e581084db1"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-linux-x64.json",
+                "sha256": "62de6a6efa48662fa62989a536414648561f0b797b3a63fd684c30e581084db1"
+              }
+            }
+          }
+        },
+        "darwin-arm64": {
+          "support": "supported",
+          "reason": "Scoped per-host admission scenarios executed on this host; injected unsupported backend behavior does not validate an untested OS or award full capability acceptance.",
+          "subject": {
+            "testedCommit": "146cbad563def63bb0c8c3c92fc4d82b916108c0",
+            "subjectFingerprint": "15d050389744f933ba01d66ae0c7cb1adaa878ef47322507b0843828ca502152",
+            "backend": {
+              "name": "MTerm-CLI ProcessService / node:fs.statfs",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-arm64.json",
+                "sha256": "ffe23c5d7ecdcd2793b7a4a5b439728a88cb146eb83fb6ed65eb4ef61f938043"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-arm64.json",
+                "sha256": "ffe23c5d7ecdcd2793b7a4a5b439728a88cb146eb83fb6ed65eb4ef61f938043"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-arm64.json",
+                "sha256": "ffe23c5d7ecdcd2793b7a4a5b439728a88cb146eb83fb6ed65eb4ef61f938043"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-arm64.json",
+                "sha256": "ffe23c5d7ecdcd2793b7a4a5b439728a88cb146eb83fb6ed65eb4ef61f938043"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-arm64.json",
+                "sha256": "ffe23c5d7ecdcd2793b7a4a5b439728a88cb146eb83fb6ed65eb4ef61f938043"
+              }
+            }
+          }
+        },
+        "darwin-x64": {
+          "support": "supported",
+          "reason": "Scoped per-host admission scenarios executed on this host; injected unsupported backend behavior does not validate an untested OS or award full capability acceptance.",
+          "subject": {
+            "testedCommit": "146cbad563def63bb0c8c3c92fc4d82b916108c0",
+            "subjectFingerprint": "15d050389744f933ba01d66ae0c7cb1adaa878ef47322507b0843828ca502152",
+            "backend": {
+              "name": "MTerm-CLI ProcessService / node:fs.statfs",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-x64.json",
+                "sha256": "7dbbe5156049805ba93bc5addb477955bf33f71e737097358abd8c6b9f026245"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-x64.json",
+                "sha256": "7dbbe5156049805ba93bc5addb477955bf33f71e737097358abd8c6b9f026245"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-x64.json",
+                "sha256": "7dbbe5156049805ba93bc5addb477955bf33f71e737097358abd8c6b9f026245"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-x64.json",
+                "sha256": "7dbbe5156049805ba93bc5addb477955bf33f71e737097358abd8c6b9f026245"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug012-darwin-x64.json",
+                "sha256": "7dbbe5156049805ba93bc5addb477955bf33f71e737097358abd8c6b9f026245"
+              }
+            }
+          }
+        }
+      },
+      "acceptanceReview": null
+    },
+    "AUG-005": {
+      "scope": "Separate isolated-only native Linux x64 container grant; observed pinned cgroupfs/v2 source and installed profile qualified",
+      "limitations": [
+        "Qualification is scoped to observed native Linux x64, Docker29.9.3/containerd2.4.2/runc1.5.2, cgroupfs/v2, the pinned image and enforced isolated-only profile. Systemd remains explicitly unsupported.",
+        "The c9 kernel evidence proves a memory-cgroup OOM for that owned occurrence; exact deletion/watcher/publication ordering and causes of earlier failures remain unproven. New passing observations do not erase them.",
+        "Windows/macOS/ARM/WSL/Desktop containment, restart recovery, independent post-crash supervision, cross-host quotas, arbitrary pack/native executable isolation and actual ChatGPT connector invocation remain unaccepted.",
+        "Pinned signed runtime packages and eight source LICENSE/NOTICE files are checked. Full runtime/image/transitive redistribution rights remain unaccepted; external runtimes/images are not bundled.",
+        "Original native registration EPERM and c9 pack TypeError remain preserved. The new successful uninstall precondition and qualified runs do not establish the original failure cause.",
+        "No full capability acceptance, three-component size acceptance, resource/prompts support or model invocation is claimed."
+      ],
+      "fixtures": [
+        {
+          "id": "fixture-1",
+          "path": "tests/isolation.test.mjs",
+          "sha256": "668a5bbd1220506891320ec33dc8ad6e6d768904a3006d11ab6f843ce75d3258"
+        },
+        {
+          "id": "fixture-2",
+          "path": "tests/isolation-live.mjs",
+          "sha256": "217361d3662142e22077b63e146d5e826e93da57e12050939981ea927e4e100b"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-development.json",
+          "sha256": "d9305c6b139d2143525be9776e09671fdf0ad4050b3a1ed40fac0437d5dc9183"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-bootstrap-attempts.json",
+          "sha256": "dada91e51dd910beedb068a6952d4430264aac0ca18fc2616ef2160089d313d1"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-native-attempts.json",
+          "sha256": "3ec7cacf15c69aa58e586281ecc3ca5428b2eacfaa946ca639c5fb04c341d874"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-live-qualification.json",
+          "sha256": "8a0bf7f846af6bde258dc934082e4e059d0a4b65e92def9984498e761b4593f3"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-source-review.json",
+          "sha256": "794b687f4b5557fc7528cad56e040d04fa75789137287cbd60941982e6454b86"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-qualification.json",
+          "sha256": "0a9cb1b55f589f36c6723f2a517f40db7813ece0dfa4087145eafa9daf244935"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-main-failure.json",
+          "sha256": "49adbf6805dc0c891cf9362c2176be88798ef6e40e841ddb24c92eec0a183907"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-diagnostic-native.json",
+          "sha256": "09b758a5967951ccbe15f2b811927aa48b2b97b4162e02baf15b0b5a0b9f578a"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-diagnostic-qualification.json",
+          "sha256": "08d6b61c068e0fad2ac02c1c21ec89dfa4afe2ccbd4f5ea4b3bf680c5e2220d2"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-diagnostic-review.json",
+          "sha256": "4a117e5749aed210657ad6eb082af592d8433df6381299be4c6b692b2f99086b"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-win32-x64.json",
+          "sha256": "5884b9d25079a083211183476f4f00d429eba19c75a21c9c5b606f0f00fa10d2"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-diagnostic-linux-x64.json",
+          "sha256": "c80bd531b27bc7511ab8e04c7d5c31908d7ddc8efd3066464df31ff5f60e64f5"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-darwin-arm64.json",
+          "sha256": "07f9ab94806707d7809f47284cdee477afa49f38ec10efc6a1ec1b989cd73414"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-darwin-x64.json",
+          "sha256": "261a6e58f575b2c17dcf66d1a98d92ee8dc065d6ca6070df77be974abd982331"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-lifecycle-development.json",
+          "sha256": "795d79c1a4e28e2519d7b0e15c16b89406a912f01ab03b378b3ab1899ffd97bc"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-lifecycle-failure.json",
+          "sha256": "40329c24916d23890891462d20b6127bcc576b087ae410d2b1e75b55bd88b558"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-cgroup-driver-development.json",
+          "sha256": "266ade572f0afc76e9cce7ee27d55082d4157c643ad0ae7075770ba8e1b69d01"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-cgroup-driver-qualification.json",
+          "sha256": "134e3257f2ef58ace73a9c846f1be67055beb7808025301980f8000284fa3810"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-cgroup-driver-review.json",
+          "sha256": "afd84ce0b0a9289b04b6393a387210e4b2180f2928dda1ddc184f7dec6ac2055"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug005-merged-main.json",
+          "sha256": "6b57b10b74201f1d33a4c916f3aa7c6ff631767a91bfbef61d036eb4b845f848"
+        }
+      ],
+      "platforms": {
+        "win32-x64": {
+          "support": "unsupported",
+          "reason": "Production host denial is observed before backend contact; the other four containment cases remain not_run.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI isolated-execution product host gate (no daemon contact)",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-win32-x64.json",
+                "sha256": "f09bf7f7d5eb87486db3a2b7bea3a17378685168e7bc3489cf5f80baa5997e22"
+              }
+            }
+          }
+        },
+        "linux-x64": {
+          "support": "supported",
+          "reason": "Actual source12/12 and installed12/12 passed with16strict raw OOM probes,38cgroupfs/v2 observations and144cleanup steps. Unsupported-backend case is explicitly synthetic.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "Docker Engine native Linux / cgroupfs/v2 observed image store",
+              "version": "29.9.3"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "success": {
+              "status": "passed",
+              "fixtureId": "fixture-2",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-linux-x64.json",
+                "sha256": "9f60b74fb39de7370b1fdc6a9d61bfb22480572446baf03daa2a2fb3c828836f"
+              }
+            },
+            "permission_denied": {
+              "status": "passed",
+              "fixtureId": "fixture-2",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-linux-x64.json",
+                "sha256": "9f60b74fb39de7370b1fdc6a9d61bfb22480572446baf03daa2a2fb3c828836f"
+              }
+            },
+            "cancelled": {
+              "status": "passed",
+              "fixtureId": "fixture-2",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-linux-x64.json",
+                "sha256": "9f60b74fb39de7370b1fdc6a9d61bfb22480572446baf03daa2a2fb3c828836f"
+              }
+            },
+            "deadline": {
+              "status": "passed",
+              "fixtureId": "fixture-2",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-linux-x64.json",
+                "sha256": "9f60b74fb39de7370b1fdc6a9d61bfb22480572446baf03daa2a2fb3c828836f"
+              }
+            },
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-linux-x64.json",
+                "sha256": "9f60b74fb39de7370b1fdc6a9d61bfb22480572446baf03daa2a2fb3c828836f"
+              }
+            }
+          }
+        },
+        "darwin-arm64": {
+          "support": "unsupported",
+          "reason": "Production host denial is observed before backend contact; the other four containment cases remain not_run.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI isolated-execution product host gate (no daemon contact)",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-darwin-arm64.json",
+                "sha256": "b9abdd99c3d766e97eb84a1860f87f03b5c62707678b83097a5e1694730c6f40"
+              }
+            }
+          }
+        },
+        "darwin-x64": {
+          "support": "unsupported",
+          "reason": "Production host denial is observed before backend contact; the other four containment cases remain not_run.",
+          "subject": {
+            "testedCommit": "4eeedaed2cccd07412e80fa8e8d174469667b7fe",
+            "subjectFingerprint": "9b5103001393707c986ebb157bb377b15ceb9b0afc20767d1103eaa0adb3de91",
+            "backend": {
+              "name": "MTerm-CLI isolated-execution product host gate (no daemon contact)",
+              "version": "0.0.1-preview.1"
+            },
+            "runtime": {
+              "name": "node",
+              "version": "v24.21.0"
+            }
+          },
+          "cases": {
+            "unsupported_platform": {
+              "status": "passed",
+              "fixtureId": "fixture-1",
+              "receipt": {
+                "path": "docs/validation/2026-11-08-aug005-cgroup-driver-darwin-x64.json",
+                "sha256": "57bbf420c9a649fbd66bb9f2c7065bc463b7321d6a9eae6de0f139d710bb4b10"
+              }
+            }
+          }
+        }
+      },
+      "acceptanceReview": null
+    },
+    "AUG-011": {
+      "scope": "Offline selected local ABI1 candidate comparison; prerequisite only, no transactional installation.",
+      "limitations": [
+        "Transactional installation, upstream discovery and full CLI165 execution/import closure remain open.",
+        "Pinned local review is not authenticated legal authority; synthetic fixtures supply no third-party rights.",
+        "RootPolicy is pathname based; cooperative deadlines cannot interrupt an OS read.",
+        "Installed/four-host gates pending; no capability accepted."
+      ],
+      "fixtures": [
+        {
+          "id": "update-check-1",
+          "path": "tests/pack-updates.test.mjs",
+          "sha256": "269bf868d6dc2e3de6d4efc3f59fae3ac0cb88e43543094aa66cd9e323b73133"
+        }
+      ],
+      "references": [
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug011-development.json",
+          "sha256": "de5f3ae6e9c9c6a240f8f5cbbdf587aeaa44270d468f354961ab3d6fa7ef758c"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug011-integration-development.json",
+          "sha256": "c9e6a8c775f62b6e8b6b18d8431cf09a3f448bcd4cb23264ed62fc02c86d5d60"
+        },
+        {
+          "kind": "historical-qualification",
+          "path": "docs/validation/2026-11-08-aug011-registry-integration.json",
+          "sha256": "a495ea508d0e32322db9b926dd3f3858e74e9161405e270056cb307ac28a6eaf"
+        }
+      ],
+      "platforms": {},
+      "acceptanceReview": null
+    }
+  }
+}

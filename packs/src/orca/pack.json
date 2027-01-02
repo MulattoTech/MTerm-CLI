@@ -1,0 +1,46 @@
+{
+  "id": "orca",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "help",
+      "description": "Call this first for any Orca or orchestration command, instead of loading an Orca skill (orca-cli, orchestration) or reading orca --help. Gives the exact command, rule or recovery step, with its source and the Orca version it was checked on, or says it has no good match. q is a job (report my task done), several jobs, a question (is release_unknown safe) or a command (orchestration send). q \"brief ROLE\" (build, review, fix-ci, lead) gives the facts for a worker's task.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 40000
+          }
+        },
+        "required": ["q"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "timeoutMs": 10000
+    }
+  ]
+}

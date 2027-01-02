@@ -1,0 +1,83 @@
+{
+  "change_id": "2026-12-10-ngm-continuity-capacity",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "provenance": "Self-reported; original MIT implementation and synthetic fixtures.",
+  "updated_at": "2026-12-10T20:06:44.9454682Z",
+  "base_sha": "8995a509fedd75515d75fa85a3afedf6b6c4dc96",
+  "issues": [
+    87,
+    267,
+    269,
+    138
+  ],
+  "requirements": [
+    "CLI-200",
+    "CLI-240",
+    "CLI-243",
+    "CLI-266"
+  ],
+  "files": [
+    "src/continuity/workspace-record.ts",
+    "src/continuity/audit-receipt.ts",
+    "src/continuity/checkpoint-archive.ts",
+    "tests/continuity-capacity.test.mjs",
+    "tests/fixtures/continuity-capacity-worker.mjs",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json",
+    "docs/ai/changes/2026-12-10-ngm-continuity-capacity.json"
+  ],
+  "decisions": [
+    "Add insertion-count checks to the existing immutable metadata tables in the same SQL statement as insertion; no new table, raw content, execution behavior or runtime integration.",
+    "Selected prototype limits: workspace 128 per owner/project/client; receipt and archive 256 per owner/project/client/workspace; archive retains 64 per task. Each table has 4096 rows maximum through its store. Existing project-decision 128/workspace,4096/table unchanged.",
+    "No automatic eviction; identical duplicates remain readable and idempotent; conflicting existing bytes fail. New entries at limits fail with explicit limit errors.",
+    "Three synthetic two-connection last-slot race fixtures use fixed test-only worker operations and temporary databases. No production DB, permissions or process-management changes."
+  ],
+  "tests": [
+    {
+      "command": "Frozen 9-case fixture against pre-capacity compiled source",
+      "result": "RED 9/9 intended failures: six missing limit exceptions; three competing writers both created entries",
+      "sha256": "0A51EBD871AE248AF73BCBEC5B779E56B8EBF45CB7C17A2CB14BE8BAE7B1F2B1"
+    },
+    {
+      "command": "Combined focused compiled JS suite on archive-verified Windows Node24.21.0",
+      "result": "GREEN 57/57; 9 capacity cases including 3 competing SQLite connections; no skips/fails",
+      "sha256": "0ABDE922BE5CBEB44CCE0ADE228008E783AAC64CB6C9FFF21339B04A86CAC32F"
+    },
+    {
+      "command": "Strict focused TypeScript 7.0.2 compile and Prettier 3.9.9",
+      "result": "PASS using existing pinned tooling read-only"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-200",
+      "stage_change": false,
+      "reason": "No diagnostic exposure changes."
+    },
+    {
+      "id": "CLI-240",
+      "stage_change": false,
+      "reason": "Prototype storage record-count safeguards; no whole runtime acceptance."
+    },
+    {
+      "id": "CLI-243",
+      "stage_change": false,
+      "reason": "No live operation recovery, replay or restoration changes."
+    },
+    {
+      "id": "CLI-266",
+      "stage_change": false,
+      "reason": "No trusted-root or authorization changes."
+    }
+  ],
+  "limitations": [
+    "Limits enforced through store write methods, not an OS sandbox, arbitrary database writer control, or complete byte/disk budget. Selected constants are provisional; fairness, owner-configurable policy and migration/retention review pending.",
+    "Concurrent last-slot tests cover two competing connections for scoped limits only; global concurrent fault/crash and cross-platform qualification remain pending.",
+    "No full package install due EALLOWREMOTE and confirmed allow-remote=none; independent review, host admission and live connector parity remain pending."
+  ],
+  "independent_review": {
+    "result": "NOT_PERFORMED; author self-review only"
+  },
+  "next_unverified_action": "Continue bounded read-only/manual taskbook and handoff evidence, scope-specific issue reconciliation and independent review; full supported package qualification remains blocked."
+}

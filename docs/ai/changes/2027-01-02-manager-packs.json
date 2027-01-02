@@ -1,0 +1,50 @@
+{
+  "change_id": "2027-01-02-manager-packs",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported. The files keep their own history and notices from MTechLabs-Access PR 62.",
+  "updated_at": "2027-01-02T03:47:30Z",
+  "base_sha": "8f2797b9fd9673c6c6ac29b3ec6de21a4f436fc3",
+  "issues": [],
+  "requirements": [
+    "CLI-265",
+    "CLI-276",
+    "CLI-287"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-manager-packs.json",
+    "manager/"
+  ],
+  "decisions": [
+    "The owner asked for the gateway tool packs and router to be merged here. They stay off by default.",
+    "manager/lib/packs is a hardened copy of sources also under packs/. Reducing them to one copy is a follow-up."
+  ],
+  "tests": [
+    {
+      "command": "npm test in manager/",
+      "result": "Windows: 522 passed, 2 skipped."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Optional packs, off by default; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Optional packs, off by default; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Optional packs, off by default; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "No token test and no trials in the four client apps.",
+    "Nothing was deployed or turned on."
+  ],
+  "next_unverified_action": "Token test and client trials before turning the packs on."
+}

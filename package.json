@@ -20,28 +20,29 @@
     "versions.json"
   ],
   "scripts": {
-    "build": "npm run roadmap:check && npm run parity:check && npm run build:code",
+    "build": "npm run roadmap:check && npm run parity:check && npm run capabilities:check && npm run build:code",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "check": "npm run roadmap:check && npm run parity:check && npm run typecheck && npm run format:check && npm test",
+    "check": "npm run roadmap:check && npm run parity:check && npm run capabilities:check && npm run typecheck && npm run format:check && npm test",
     "roadmap:check": "node scripts/roadmap.mjs --check",
-    "build:code": "tsc -p tsconfig.json",
-    "format:check": "prettier --check \"src/**/*.ts\" \"bin/*.js\" \"scripts/*.mjs\" \"tests/*.mjs\"",
-    "prepack": "npm run check && npm run build:code",
+    "build:code": "tsc -p tsconfig.json && node scripts/copy-runtime-assets.mjs",
+    "format:check": "prettier --check \"src/**/*.ts\" \"bin/*.js\" \"scripts/*.mjs\" \"tests/*.mjs\" \"gateway/*.mjs\"",
+    "prepack": "npm run build && npm run check",
     "roadmap:render": "node scripts/roadmap.mjs --render",
     "parity:check": "node scripts/parity-baseline.mjs --check",
-    "parity:probe": "node scripts/parity-baseline.mjs --probe"
+    "parity:probe": "node scripts/parity-baseline.mjs --probe",
+    "capabilities:check": "node scripts/capability-register.mjs --check",
+    "capabilities:render": "node scripts/capability-register.mjs --render"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.3.0",
-    "zod": "4.6.5"
+    "@modelcontextprotocol/server": "https://raw.githubusercontent.com/MulattoTech/MTerm-CLI/8e6f2336d995b5c1cb5ff044071ed186cce03567/vendor/modelcontextprotocol-server/server-2.3.0-mterm.1.tgz",
+    "acorn": "8.19.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.3.0",
     "@types/node": "26.6.4",
-    "playwright": "^1.65.1",
     "prettier": "3.9.9",
-    "typescript": "7.0.2",
-    "vitest": "^5.1.2"
+    "typescript": "7.0.2"
   }
 }

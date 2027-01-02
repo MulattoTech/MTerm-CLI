@@ -1,0 +1,8 @@
+- insert:
+    - id: mcp-mterm
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: mterm
+        transport: stdio
+        command: "<NODE_24>"
+        args: ["<MTERM_CLI>/bin/mterm-cli.js", "mcp", "--stdio", "--packs-only", "--root", "<PACKS_OUT>", "--pack-registry", "<PACKS_OUT>/registry.json", "--allow-exec", "--allow-pack", "orca", "--allow-pack", "github"]

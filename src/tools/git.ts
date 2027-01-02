@@ -20,7 +20,11 @@ const refName = z
   .refine((v) => !v.startsWith('-') && !v.includes('..'), 'Invalid git reference name');
 
 export const gitToolSchemas = {
-  log: z.strictObject({ path: repoPath, limit: z.number().int().min(1).max(100).default(15), ref: refName.optional() }),
+  log: z.strictObject({
+    path: repoPath,
+    limit: z.number().int().min(1).max(100).default(15),
+    ref: refName.optional(),
+  }),
   diff: z.strictObject({ path: repoPath, staged: z.boolean().default(false), base: refName.optional() }),
   blame: z.strictObject({
     path: repoPath,
@@ -62,7 +66,17 @@ async function runScopedGit(
   const gitBin = await resolveExecutable('git');
   const { stdout } = await execFileAsync(
     gitBin,
-    ['--no-pager', '--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', dir, ...args],
+    [
+      '--no-pager',
+      '--no-optional-locks',
+      '-c',
+      'core.fsmonitor=false',
+      '-c',
+      'core.hooksPath=/dev/null',
+      '-C',
+      dir,
+      ...args,
+    ],
     {
       windowsHide: true,
       shell: false,
@@ -100,7 +114,8 @@ async function runScopedGit(
       env: childEnvironment(),
     })
   ).stdout.trim();
-  if (!gitService.policy.inside(path.resolve(gitDir))) fail('GIT_OUTSIDE_ROOT', 'Git metadata lies outside allowed roots.');
+  if (!gitService.policy.inside(path.resolve(gitDir)))
+    fail('GIT_OUTSIDE_ROOT', 'Git metadata lies outside allowed roots.');
   return { repoRoot, stdout };
 }
 
@@ -109,7 +124,10 @@ export async function gitLog(gitService: GitService, input: unknown, signal?: Ab
   const args = ['log', '-n', String(parsed.limit), '--oneline', '--decorate'];
   if (parsed.ref) args.push(parsed.ref);
   const res = await runScopedGit(gitService, parsed.path, args, signal);
-  return { path: gitService.policy.relative(res.repoRoot), commits: res.stdout.trim().split(/\r?\n/).filter(Boolean) };
+  return {
+    path: gitService.policy.relative(res.repoRoot),
+    commits: res.stdout.trim().split(/\r?\n/).filter(Boolean),
+  };
 }
 
 export async function gitBlame(gitService: GitService, input: unknown, signal?: AbortSignal) {
@@ -144,12 +162,23 @@ export async function gitBranch(gitService: GitService, input: unknown, signal?:
     const res = await runScopedGit(gitService, parsed.path, ['branch', '-d', parsed.deleteBranch], signal);
     return { action: 'delete', branch: parsed.deleteBranch, stdout: res.stdout.trim() };
   }
-  const res = await runScopedGit(gitService, parsed.path, ['branch', '-a', '--format=%(refname:short)'], signal);
+  const res = await runScopedGit(
+    gitService,
+    parsed.path,
+    ['branch', '-a', '--format=%(refname:short)'],
+    signal,
+  );
   return { action: 'list', branches: res.stdout.trim().split(/\r?\n/).filter(Boolean) };
 }
 
-export async function gitCommit(gitService: GitService, input: unknown, signal?: AbortSignal, allowWrite = true) {
-  if (!allowWrite || !gitService.policy.inside(gitService.policy.root)) fail('WRITE_DISABLED', 'Git mutation disabled.');
+export async function gitCommit(
+  gitService: GitService,
+  input: unknown,
+  signal?: AbortSignal,
+  allowWrite = true,
+) {
+  if (!allowWrite || !gitService.policy.inside(gitService.policy.root))
+    fail('WRITE_DISABLED', 'Git mutation disabled.');
   const parsed = gitToolSchemas.commit.parse(input);
   if (parsed.stageAll) await runScopedGit(gitService, parsed.path, ['add', '-A'], signal);
   const args = ['commit', '-m', parsed.message];
@@ -158,12 +187,22 @@ export async function gitCommit(gitService: GitService, input: unknown, signal?:
   return { committed: true, stdout: res.stdout.trim() };
 }
 
-export async function gitSync(gitService: GitService, input: unknown, signal?: AbortSignal, allowWrite = true) {
+export async function gitSync(
+  gitService: GitService,
+  input: unknown,
+  signal?: AbortSignal,
+  allowWrite = true,
+) {
   if (!allowWrite) fail('WRITE_DISABLED', 'Git remote sync requires --allow-write.');
   const parsed = gitToolSchemas.sync.parse(input);
   const args =
     parsed.direction === 'pull'
-      ? ['pull', ...(parsed.ffOnly ? ['--ff-only'] : []), parsed.remote, ...(parsed.branch ? [parsed.branch] : [])]
+      ? [
+          'pull',
+          ...(parsed.ffOnly ? ['--ff-only'] : []),
+          parsed.remote,
+          ...(parsed.branch ? [parsed.branch] : []),
+        ]
       : ['push', parsed.remote, ...(parsed.branch ? [parsed.branch] : [])];
   const res = await runScopedGit(gitService, parsed.path, args, signal);
   return { direction: parsed.direction, remote: parsed.remote, stdout: res.stdout.trim() };
@@ -171,7 +210,11 @@ export async function gitSync(gitService: GitService, input: unknown, signal?: A
 
 function formatResult(payload: unknown, isError = false) {
   const text = JSON.stringify(payload);
-  return { content: [{ type: 'text' as const, text }], structuredContent: payload as Record<string, unknown>, isError };
+  return {
+    content: [{ type: 'text' as const, text }],
+    structuredContent: payload as Record<string, unknown>,
+    isError,
+  };
 }
 
 export function registerGitTools(server: McpServer, gitService: GitService, allowWrite: boolean): void {
@@ -185,11 +228,51 @@ export function registerGitTools(server: McpServer, gitService: GitService, allo
       }
     };
 
-  server.registerTool('mterm_git_log', { description: 'Inspect bounded commit history for a repository within trusted roots.', inputSchema: gitToolSchemas.log, annotations: { readOnlyHint: true } }, wrap((a, s) => gitLog(gitService, a, s)));
-  server.registerTool('mterm_git_blame', { description: 'Inspect line-level git blame for a file within trusted roots.', inputSchema: gitToolSchemas.blame, annotations: { readOnlyHint: true } }, wrap((a, s) => gitBlame(gitService, a, s)));
-  server.registerTool('mterm_git_branch', { description: 'List, create, switch, or delete local git branches within trusted roots.', inputSchema: gitToolSchemas.branch, annotations: { readOnlyHint: false } }, wrap((a, s) => gitBranch(gitService, a, s)));
+  server.registerTool(
+    'mterm_git_log',
+    {
+      description: 'Inspect bounded commit history for a repository within trusted roots.',
+      inputSchema: gitToolSchemas.log,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => gitLog(gitService, a, s)),
+  );
+  server.registerTool(
+    'mterm_git_blame',
+    {
+      description: 'Inspect line-level git blame for a file within trusted roots.',
+      inputSchema: gitToolSchemas.blame,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => gitBlame(gitService, a, s)),
+  );
+  server.registerTool(
+    'mterm_git_branch',
+    {
+      description: 'List, create, switch, or delete local git branches within trusted roots.',
+      inputSchema: gitToolSchemas.branch,
+      annotations: { readOnlyHint: false },
+    },
+    wrap((a, s) => gitBranch(gitService, a, s)),
+  );
   if (allowWrite) {
-    server.registerTool('mterm_git_commit', { description: 'Commit staged (or all tracked/untracked when stageAll=true) changes with a message.', inputSchema: gitToolSchemas.commit, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => gitCommit(gitService, a, s, allowWrite)));
-    server.registerTool('mterm_git_sync', { description: 'Pull or push changes with a configured remote inside trusted roots.', inputSchema: gitToolSchemas.sync, annotations: { readOnlyHint: false, destructiveHint: true } }, wrap((a, s) => gitSync(gitService, a, s, allowWrite)));
+    server.registerTool(
+      'mterm_git_commit',
+      {
+        description: 'Commit staged (or all tracked/untracked when stageAll=true) changes with a message.',
+        inputSchema: gitToolSchemas.commit,
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      wrap((a, s) => gitCommit(gitService, a, s, allowWrite)),
+    );
+    server.registerTool(
+      'mterm_git_sync',
+      {
+        description: 'Pull or push changes with a configured remote inside trusted roots.',
+        inputSchema: gitToolSchemas.sync,
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      wrap((a, s) => gitSync(gitService, a, s, allowWrite)),
+    );
   }
 }

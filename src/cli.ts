@@ -1,39 +1,141 @@
 // SPDX-License-Identifier: MIT
+// Modified: 2027-01-01-pack-router; router options for the packs-only MCP host.
+// Modified: 2026-12-31-orca-tool-packs; packs-only MCP host option.
+// Modified: 2026-11-09-managed-process-budgets; preserve selected budgets through managed setup.
+// Modified: 2026-11-08-aug012-resource-budgets; explicit immutable startup budgets and no silent registration downgrade.
+// Modified: 2026-11-07-aug001-pack-boundary; explicit local pack registration and execution grants.
 // AI-Change: 2026-10-04-local-mcp (OpenAI / GPT-6 Astra Pro; self-reported)
 import path from 'node:path';
 import { safeError, fail } from './errors.js';
+import { parseProcessBudget, type ProcessBudget } from './resource-budget-policy.js';
+import { parseIsolationPolicy, type IsolationPolicy } from './isolation-policy.js';
+import { getEnvironmentName, configPath } from './config.js';
 export const VERSION = '0.0.1-preview.1';
 export function parseHost(args: string[]) {
-  const roots: string[] = [], allowedShells: string[] = [];
-  let stdio=false,allowWrite=false,allowExec=false,compatDesktopCommander=false,allowConfigWrite=false;
+  const roots: string[] = [],
+    allowedShells: string[] = [],
+    allowPacks: string[] = [],
+    showPacks: string[] = [];
+  let stdio = false,
+    allowWrite = false,
+    allowExec = false,
+    allowIsolatedExec = false,
+    compatDesktopCommander = false,
+    allowConfigWrite = false,
+    packsOnly = false,
+    router = false;
+  let upstream: string | undefined;
   let compatConfig: string | undefined;
-  for (let i=0;i<args.length;i++) {
-    const option=args[i];
-    if (option==='--root' || option==='--compat-config' || option==='--allow-shell') {
-      const value=args[++i];
-      if (!value || value.startsWith('--')) fail('USAGE', option+' requires a value.');
-      if (option==='--root') roots.push(path.resolve(value));
-      else if(option==='--compat-config') {
-        if(compatConfig || !path.isAbsolute(value)) fail('USAGE','--compat-config requires one absolute file path.');
-        compatConfig=path.resolve(value);
+  let packRegistry: string | undefined;
+  let processBudget: ProcessBudget | undefined;
+  let isolationPolicy: IsolationPolicy | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const option = args[i];
+    if (
+      option === '--root' ||
+      option === '--compat-config' ||
+      option === '--allow-shell' ||
+      option === '--pack-registry' ||
+      option === '--allow-pack' ||
+      option === '--show-pack' ||
+      option === '--upstream' ||
+      option === '--process-budget' ||
+      option === '--isolation-policy'
+    ) {
+      const value = args[++i];
+      if (!value || value.startsWith('--')) fail('USAGE', option + ' requires a value.');
+      if (option === '--root') roots.push(path.resolve(value));
+      else if (option === '--compat-config') {
+        if (compatConfig || !path.isAbsolute(value))
+          fail('USAGE', '--compat-config requires one absolute file path.');
+        compatConfig = path.resolve(value);
+      } else if (option === '--pack-registry') {
+        if (packRegistry || !path.isAbsolute(value))
+          fail('USAGE', '--pack-registry requires one absolute file path.');
+        packRegistry = path.resolve(value);
+      } else if (option === '--allow-pack') {
+        if (value.length > 24 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) || allowPacks.includes(value))
+          fail('USAGE', '--allow-pack requires a distinct supported pack ID.');
+        allowPacks.push(value);
+      } else if (option === '--show-pack') {
+        if (showPacks.includes(value)) fail('USAGE', '--show-pack requires a distinct pack ID.');
+        showPacks.push(value);
+      } else if (option === '--upstream') {
+        if (upstream || !path.isAbsolute(value)) fail('USAGE', '--upstream requires one absolute file path.');
+        upstream = path.resolve(value);
+      } else if (option === '--isolation-policy') {
+        if (isolationPolicy || Buffer.byteLength(value) > 2048)
+          fail('USAGE', '--isolation-policy requires one JSON object of at most 2048 UTF-8 bytes.');
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(value);
+        } catch {
+          fail('USAGE', '--isolation-policy requires valid JSON.');
+        }
+        isolationPolicy = parseIsolationPolicy(parsed);
+      } else if (option === '--process-budget') {
+        if (processBudget || Buffer.byteLength(value) > 1024)
+          fail('USAGE', '--process-budget requires one JSON object of at most 1024 UTF-8 bytes.');
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(value);
+        } catch {
+          fail('USAGE', '--process-budget requires valid JSON.');
+        }
+        processBudget = parseProcessBudget(parsed);
       } else allowedShells.push(value);
-    } else if(option==='--stdio') stdio=true;
-    else if(option==='--allow-write') allowWrite=true;
-    else if(option==='--allow-exec') allowExec=true;
-    else if(option==='--compat-desktop-commander') compatDesktopCommander=true;
-    else if(option==='--allow-config-write') allowConfigWrite=true;
-    else fail('USAGE','Unsupported MCP option.');
+    } else if (option === '--stdio') stdio = true;
+    else if (option === '--allow-write') allowWrite = true;
+    else if (option === '--allow-exec') allowExec = true;
+    else if (option === '--allow-isolated-exec') allowIsolatedExec = true;
+    else if (option === '--compat-desktop-commander') compatDesktopCommander = true;
+    else if (option === '--allow-config-write') allowConfigWrite = true;
+    else if (option === '--packs-only') packsOnly = true;
+    else if (option === '--router') router = true;
+    else fail('USAGE', 'Unsupported MCP option.');
   }
-  if(roots.length<1 || roots.length>16) fail('USAGE','MCP requires between one and sixteen explicit --root directories.');
-  if(!stdio) fail('USAGE','Only --stdio transport is implemented.');
-  if(!compatDesktopCommander && (compatConfig || allowConfigWrite || allowedShells.length))
-    fail('USAGE','Compatibility configuration options require --compat-desktop-commander.');
-  if(allowedShells.length>16) fail('USAGE','At most sixteen owner-selected shells are supported.');
-  return {root:roots[0]!,roots,allowWrite,allowExec,compatDesktopCommander,compatConfig,allowConfigWrite,allowedShells};
+  if (roots.length < 1 || roots.length > 16)
+    fail('USAGE', 'MCP requires between one and sixteen explicit --root directories.');
+  if (!stdio) fail('USAGE', 'Only --stdio transport is implemented.');
+  if (!compatDesktopCommander && (compatConfig || allowConfigWrite || allowedShells.length))
+    fail('USAGE', 'Compatibility configuration options require --compat-desktop-commander.');
+  if (allowedShells.length > 16) fail('USAGE', 'At most sixteen owner-selected shells are supported.');
+  if (allowPacks.length > 16 || (allowPacks.length && !packRegistry))
+    fail('USAGE', 'At most sixteen --allow-pack grants require an explicit --pack-registry.');
+  if (packsOnly && (!allowPacks.length || !allowExec))
+    fail('USAGE', '--packs-only requires --pack-registry, --allow-exec and at least one --allow-pack.');
+  if (packsOnly && (compatDesktopCommander || allowWrite || allowIsolatedExec))
+    fail('USAGE', '--packs-only advertises pack tools alone; drop the other tool options.');
+  if (router && !packsOnly) fail('USAGE', '--router works with --packs-only.');
+  if (!router && (upstream || showPacks.length))
+    fail('USAGE', '--upstream and --show-pack require --router.');
+  if (showPacks.some((id) => !allowPacks.includes(id)))
+    fail('USAGE', '--show-pack takes packs that --allow-pack also names.');
+  if (allowIsolatedExec && !isolationPolicy)
+    fail('USAGE', '--allow-isolated-exec requires an explicit --isolation-policy.');
+  return {
+    root: roots[0]!,
+    roots,
+    allowWrite,
+    allowExec,
+    allowIsolatedExec,
+    isolationPolicy,
+    compatDesktopCommander,
+    compatConfig,
+    allowConfigWrite,
+    allowedShells,
+    packRegistry,
+    allowPacks,
+    packsOnly,
+    router,
+    showPacks,
+    upstream,
+    processBudget,
+  };
 }
 
 function help() {
-  return `MTerm-CLI ${VERSION} — local workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nNo browser, Web relay, network listener, daemon, quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
+  return `MTerm-CLI ${VERSION} — workstation preview\n\n  mterm-cli                         Launch existing Codex, unchanged TUI\n  mterm-cli -- <codex arguments>     Explicit pass-through, no injected flags\n  mterm-cli mcp --stdio --root PATH [--root OTHER] [--allow-write] [--allow-exec]\n  mterm-cli provenance help          Verify pinned source/license evidence\n  mterm-cli packs help               Inspect and register optional local packs\n  mterm-cli remote help              Configure and pair an outbound read-only agent\n  mterm-cli knowledge preflight --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC\n  mterm-cli knowledge gate --root PATH --manifest-sha256 HASH --version VERSION --topic TOPIC --family FAMILY --enabled on --session new --fast off --mode canary\n  mterm-cli doctor --json [--root PATH]\n  mterm-cli setup codex --root PATH [--allow-write] [--allow-exec] [--apply]\n  mterm-cli remove codex [--name NAME] [--apply]\n  mterm-cli config [show|get KEY|set KEY VALUE|path] [--json]\n  mterm-cli status [--json|--line]    Quota integration not implemented yet\n  mterm-cli update                   Managed updater not implemented yet\n\nOptional --compat-desktop-commander exposes eight implemented text/file aliases, not full26-tool parity.\nCompatibility options: --compat-desktop-commander [--compat-config ABSOLUTE_FILE] [--allow-config-write] [--allow-shell EXECUTABLE].\nOptional pack execution: --pack-registry ABS_FILE --allow-exec --allow-pack ID (repeat per pack) [--packs-only [--router [--show-pack ID] [--upstream ABS_FILE]]].\nMCP defaults to read-only. Execution is separate and runs as your OS user, not a sandbox.\nRemote access requires explicit setup, authenticated pairing and foreground remote start.\nDefault local commands open no listener, start no daemon and make no quota request or automatic installation.\nsetup previews by default; --apply performs explicit backed-up registration. remove codex --apply removes only the exact owned block.\n`;
 }
 async function doctor(args: string[]) {
   const { settings } = await import('./config.js');
@@ -68,6 +170,8 @@ async function doctor(args: string[]) {
     schemaVersion: 1,
     ok: rootState.ready,
     version: VERSION,
+    environment: getEnvironmentName(),
+    configPath: configPath(),
     platform: process.platform,
     arch: process.arch,
     node: process.version,
@@ -75,20 +179,31 @@ async function doctor(args: string[]) {
     nodeIsLts: !!process.release.lts,
     localMcp: { ...rootState, transport: 'stdio', defaultReadOnly: true, execIsNotSandbox: true },
     codex,
-    remoteWebRelay: { ready: false, reason: 'Not implemented' },
+    remoteWebRelay: {
+      ready: false,
+      implemented: true,
+      optIn: true,
+      permissions: 'read-only',
+      reason:
+        'Use remote status to inspect the explicitly configured agent. This doctor does not contact the gateway.',
+    },
     quota: { ready: false, reason: 'Not integrated' },
     networkChecked: false,
   };
   console.log(
     args.includes('--json')
       ? JSON.stringify(report, null, 2)
-      : `MTerm-CLI ${VERSION}\nLocal MCP: ${rootState.ready ? 'ready for the selected root' : 'root not verified'}\nNode: ${process.version} (${process.release.lts ?? 'not LTS; use Node 24 LTS'})\nWeb relay: not implemented\nNo network or account checks performed.`,
+      : `MTerm-CLI ${VERSION}\nLocal MCP: ${rootState.ready ? 'ready for the selected root' : 'root not verified'}\nNode: ${process.version} (${process.release.lts ?? 'not LTS; use Node 24 LTS'})\nRemote agent: opt-in read-only mode; use remote status\nNo network or account checks performed.`,
   );
   return report.ok ? 0 : 2;
 }
 export async function main(args: string[]): Promise<number> {
   if (args[0] === '--help' || args[0] === 'help') {
-    console.log(help());
+    console.log(
+      help() +
+        '\nOptional isolated JavaScript: --allow-isolated-exec --isolation-policy JSON. Qualified native Linux x64 Docker only; no host mounts, network, image pulls or native-process grant. See docs/parity/ISOLATION.md.\n' +
+        '\nProcess admission: --process-budget JSON sets immutable owner limits for this stdio host. See docs/parity/RESOURCE_BUDGETS.md. No hard CPU/GPU/RAM/disk-write or cross-host quota.\n',
+    );
     return 0;
   }
   if (args[0] === '--version' || args[0] === 'version') {
@@ -105,6 +220,11 @@ export async function main(args: string[]): Promise<number> {
     await (await import('./mcp.js')).runMcp(options);
     return 0;
   }
+  if (args[0] === 'knowledge')
+    return (await import('./orca-knowledge-preflight.js')).knowledgeMain(args.slice(1));
+  if (args[0] === 'remote') return (await import('./remote/cli.js')).remoteMain(args.slice(1));
+  if (args[0] === 'packs') return (await import('./tool-packs.js')).packsMain(args.slice(1));
+  if (args[0] === 'provenance') return (await import('./provenance.js')).provenanceMain(args.slice(1));
   if (args[0] === 'doctor') return doctor(args.slice(1));
   if (args[0] === 'tools') {
     const opts = parseHost(['--stdio', ...args.slice(1)]);
@@ -118,6 +238,14 @@ export async function main(args: string[]): Promise<number> {
           configWriteEnabled: opts.allowConfigWrite,
           writeEnabled: opts.allowWrite,
           executionEnabled: opts.allowExec,
+          executionMode: 'unsandboxed-os-user',
+          isolation: {
+            configured: !!opts.isolationPolicy,
+            enabled: opts.allowIsolatedExec,
+            policy: opts.isolationPolicy ?? null,
+            backendChecked: false,
+          },
+          processBudget: opts.processBudget ?? parseProcessBudget(),
           transport: 'stdio',
           networkListener: false,
           note: 'Full exact tool list is available through MCP tools/list.',
@@ -171,6 +299,16 @@ export async function main(args: string[]): Promise<number> {
       return 0;
     }
     const opts = parseHost(['--stdio', ...host]);
+    if (opts.isolationPolicy || opts.allowIsolatedExec)
+      fail(
+        'USAGE',
+        'Managed Codex registration does not yet preserve isolation policy. Use explicit stdio arguments.',
+      );
+    if (opts.packRegistry)
+      fail(
+        'USAGE',
+        'Managed Codex registration does not yet preserve optional-pack grants. Use explicit stdio arguments.',
+      );
     const plan = await registration.planCodexRegistration({ ...opts, name });
     if (apply) console.log(JSON.stringify(await registration.applyCodexRegistration(plan), null, 2));
     else

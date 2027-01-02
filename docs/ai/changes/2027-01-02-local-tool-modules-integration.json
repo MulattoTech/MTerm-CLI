@@ -1,0 +1,60 @@
+{
+  "change_id": "2027-01-02-local-tool-modules-integration",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T06:09:11Z",
+  "base_sha": "e8782536e4285756b1619e31a9d64fd4d009b05a",
+  "issues": [],
+  "requirements": [
+    "CLI-264",
+    "CLI-265"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-local-tool-modules-integration.json",
+    "docs/roadmap/review.json",
+    "docs/SECURITY.md",
+    "src/tools/code-search.ts",
+    "src/tools/desktop.ts",
+    "src/tools/filesystem.ts",
+    "src/tools/git.ts",
+    "src/tools/sequential-thinking.ts",
+    "src/tools/vision.ts",
+    "tests/tools-filesystem.test.mjs",
+    "tests/tools-git.test.mjs",
+    "tests/tools-unwired.test.mjs"
+  ],
+  "decisions": [
+    "Owner asked for the saved local tool modules to be brought into main.",
+    "Only the new modules were taken; main keeps its newer versions of every shared file.",
+    "They stay unwired and a test enforces that.",
+    "Desktop script values are now single-quoted, closing a PowerShell injection.",
+    "The browser module and the tests that needed uninstalled packages were left out."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/tools-*.test.mjs",
+      "result": "Windows local: 7 of 7 passed."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Code search, vision, sequential thinking and desktop actions have no behaviour tests."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

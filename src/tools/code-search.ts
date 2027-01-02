@@ -23,13 +23,31 @@ export const codeSearchSchemas = {
   }),
   symbolDefinition: z.strictObject({
     path: z.string().min(1).max(4096).default('.'),
-    symbol: z.string().min(1).max(128).regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/),
+    symbol: z
+      .string()
+      .min(1)
+      .max(128)
+      .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/),
     maxResults: z.number().int().min(1).max(100).default(25),
   }),
 };
 
 const CODE_EXTS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.ps1', '.psm1', '.go', '.rs', '.java', '.cs', '.json', '.md',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.py',
+  '.ps1',
+  '.psm1',
+  '.go',
+  '.rs',
+  '.java',
+  '.cs',
+  '.json',
+  '.md',
 ]);
 
 async function scanSourceFiles(
@@ -95,8 +113,16 @@ export async function readFileLineRange(files: FileService, input: unknown, sign
   const lines = doc.text.split(/\r?\n/);
   const end = parsed.endLine ?? Math.min(lines.length, parsed.startLine + 100);
   if (end < parsed.startLine) fail('INVALID_ARGUMENT', 'endLine must be greater than or equal to startLine.');
-  const slice = lines.slice(parsed.startLine - 1, end).map((text, idx) => ({ line: parsed.startLine + idx, text }));
-  return { path: doc.path, startLine: parsed.startLine, endLine: Math.min(end, lines.length), totalLines: lines.length, lines: slice };
+  const slice = lines
+    .slice(parsed.startLine - 1, end)
+    .map((text, idx) => ({ line: parsed.startLine + idx, text }));
+  return {
+    path: doc.path,
+    startLine: parsed.startLine,
+    endLine: Math.min(end, lines.length),
+    totalLines: lines.length,
+    lines: slice,
+  };
 }
 
 export async function findSymbolDefinitions(files: FileService, input: unknown, signal?: AbortSignal) {
@@ -105,7 +131,9 @@ export async function findSymbolDefinitions(files: FileService, input: unknown, 
   const candidates: string[] = [];
   await scanSourceFiles(files, root, 0, 10, candidates, signal);
   const escaped = parsed.symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const defRegex = new RegExp(`\\b(function|class|interface|type|const|let|var|def|fn|struct|enum)\\s+${escaped}\\b`);
+  const defRegex = new RegExp(
+    `\\b(function|class|interface|type|const|let|var|def|fn|struct|enum)\\s+${escaped}\\b`,
+  );
   const definitions: Array<{ path: string; line: number; signature: string }> = [];
   for (const file of candidates) {
     cancelled(signal);
@@ -128,7 +156,11 @@ export async function findSymbolDefinitions(files: FileService, input: unknown, 
 
 function formatResult(payload: unknown, isError = false) {
   const text = JSON.stringify(payload);
-  return { content: [{ type: 'text' as const, text }], structuredContent: payload as Record<string, unknown>, isError };
+  return {
+    content: [{ type: 'text' as const, text }],
+    structuredContent: payload as Record<string, unknown>,
+    isError,
+  };
 }
 
 export function registerCodeSearchTools(server: McpServer, files: FileService): void {
@@ -142,7 +174,32 @@ export function registerCodeSearchTools(server: McpServer, files: FileService): 
       }
     };
 
-  server.registerTool('mterm_code_search', { description: 'Search across source files within trusted roots with line numbers.', inputSchema: codeSearchSchemas.searchCode, annotations: { readOnlyHint: true } }, wrap((a, s) => searchCodebase(files, a, s)));
-  server.registerTool('mterm_code_read_range', { description: 'Read a specific 1-based line range from a source file within trusted roots.', inputSchema: codeSearchSchemas.readRange, annotations: { readOnlyHint: true } }, wrap((a, s) => readFileLineRange(files, a, s)));
-  server.registerTool('mterm_code_symbol_definition', { description: 'Find symbol definitions (functions, classes, types, interfaces, variables) across trusted roots.', inputSchema: codeSearchSchemas.symbolDefinition, annotations: { readOnlyHint: true } }, wrap((a, s) => findSymbolDefinitions(files, a, s)));
+  server.registerTool(
+    'mterm_code_search',
+    {
+      description: 'Search across source files within trusted roots with line numbers.',
+      inputSchema: codeSearchSchemas.searchCode,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => searchCodebase(files, a, s)),
+  );
+  server.registerTool(
+    'mterm_code_read_range',
+    {
+      description: 'Read a specific 1-based line range from a source file within trusted roots.',
+      inputSchema: codeSearchSchemas.readRange,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => readFileLineRange(files, a, s)),
+  );
+  server.registerTool(
+    'mterm_code_symbol_definition',
+    {
+      description:
+        'Find symbol definitions (functions, classes, types, interfaces, variables) across trusted roots.',
+      inputSchema: codeSearchSchemas.symbolDefinition,
+      annotations: { readOnlyHint: true },
+    },
+    wrap((a, s) => findSymbolDefinitions(files, a, s)),
+  );
 }

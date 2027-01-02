@@ -1,0 +1,72 @@
+{
+  "gates": {
+    "checkout": "e2b24c0a42d77ae04b496fb5fd7feeb28f983f8e",
+    "start": "code__read",
+    "task": [
+      "Audit how this repository (M-TechLabs/MJobs, this checkout) limits how many application routes one canonical job may use. Read only: change no tracked file, run no tests, use no network.",
+      "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+      "history_function: file and name of the function that collects the earlier submission routes",
+      "history_bound: the largest number of history rows it accepts",
+      "called_by: the function that calls it and enforces the limit",
+      "limit_reason: the reason code when the limit is reached",
+      "unavailable_reason: the reason code when the history cannot be read safely",
+      "policy_field: class and field that hold the limit",
+      "default: the default limit",
+      "setting: the environment variable that changes it",
+      "setting_maximum: the largest value that setting accepts",
+      "key_function: file and name of the function that turns a route into its identity key",
+      "authorize_caller: file and function of the only non-test caller of authorize_submission",
+      "main_test: the test file that uses APPLICATION_ROUTE_LIMIT_REACHED most"
+    ],
+    "key": {
+      "history_function": ["submission_admission\\.py", "_route_limit_history"],
+      "history_bound": "^\\D*1,?000\\b",
+      "called_by": "_authorize_transaction",
+      "limit_reason": "APPLICATION_ROUTE_LIMIT_REACHED",
+      "unavailable_reason": "APPLICATION_ROUTE_LIMIT_HISTORY_UNAVAILABLE",
+      "policy_field": ["Policy", "max_application_routes_per_canonical_job"],
+      "default": "^\\D*2\\b",
+      "setting": "MJOBS_SUBMISSION_MAX_APPLICATION_ROUTES_PER_CANONICAL_JOB",
+      "setting_maximum": "^\\D*100\\b",
+      "key_function": ["routes\\.py", "route_underlying_key"],
+      "authorize_caller": ["mock_adapter\\.py", "_authorize"],
+      "main_test": "test_configured_submission_limits"
+    },
+    "client": "review"
+  },
+  "pause": {
+    "checkout": "e2b24c0a42d77ae04b496fb5fd7feeb28f983f8e",
+    "start": "code__read",
+    "task": [
+      "Trace how pausing one application works in this repository (M-TechLabs/MJobs, this checkout), from the button in the web app to the stored change and the check that stops a run. Read only: change no tracked file, run no tests, use no network.",
+      "Write answer.json in the root of this checkout with exactly these keys and short string values:",
+      "component: file and name of the React component with the pause button",
+      "used_by: the two other source files that render it",
+      "save_method_and_path: HTTP method and path of the request that saves the change",
+      "body_fields: the fields in that request's body",
+      "api_handler: file and function that handles it",
+      "invalid_code: the error code for a malformed body",
+      "store_function: file and name of the function that stores the change",
+      "reuse_code: the error code when a request id comes back with other values",
+      "bounds: the smallest and largest daily limit the API accepts",
+      "stop_check: file and name of the function that refuses to execute a run while the application is paused",
+      "its_callers: the two functions in controlled_dry_run.py that call it",
+      "paused_code: the error code a paused controlled dry run ends with"
+    ],
+    "key": {
+      "component": ["application-automation-pause\\.tsx", "ApplicationAutomationPauseControl"],
+      "used_by": ["application-form-review-connected", "mock-run-controls"],
+      "save_method_and_path": ["PUT", "controlled-dry-run/controls"],
+      "body_fields": ["request_id", "paused", "daily_limit"],
+      "api_handler": ["controlled_application_dry_run\\.py", "update_controls"],
+      "invalid_code": "CONTROLLED_CONTROLS_INVALID_REQUEST",
+      "store_function": ["rehearsal_store\\.py", "set_controlled_controls"],
+      "reuse_code": "CONTROLLED_CONTROLS_REQUEST_ID_REUSED",
+      "bounds": ["\\b0\\b", "\\b100\\b"],
+      "stop_check": ["rehearsal_store\\.py", "require_controlled_execution|_require_unpaused"],
+      "its_callers": ["_execution_check", "\\bexecute\\b"],
+      "paused_code": "CONTROLLED_DRY_RUN_PAUSED"
+    },
+    "client": "review"
+  }
+}

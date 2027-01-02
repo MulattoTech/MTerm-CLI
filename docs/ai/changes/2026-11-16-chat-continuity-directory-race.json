@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-directory-race",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "6210c4f52500ab404f74c7d74fb90ac637fecb9f",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "tests/conversation-retention-directory-race.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-native-handle-acceptance.md",
+    "docs/validation/2026-11-16-chat-continuity-directory-race.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-directory-race.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Disposable Windows tests demonstrate persistent replacement detection and an ABA blind spot for pathname identity snapshots.",
+    "Stable before/after hashes are diagnostic only; no mutation authority is derived from them.",
+    "Native handle-pinned strategy and independent acceptance requirements documented from official Windows API docs.",
+    "No native code, ACL mutation, owner grant or browser capture was introduced."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-directory-race.test.mjs",
+      "result": "PASS 3/3."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Race diagnostics, no capture."
+    }
+  ],
+  "limitations": [
+    "ABA test proves snapshots can miss transient replacement; it is not evidence of a corrected native boundary.",
+    "Native handle-relative ACL manipulation remains unimplemented and requires independent review.",
+    "No production browser capture or transcript persistence."
+  ]
+}

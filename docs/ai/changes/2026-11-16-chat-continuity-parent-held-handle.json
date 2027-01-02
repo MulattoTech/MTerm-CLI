@@ -1,0 +1,46 @@
+{
+  "change_id": "2026-11-16-chat-continuity-parent-held-handle",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "98a9fde2629d1e4611e2a1b3c6dcd1b534037058",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-native-process-observer.ps1",
+    "tests/conversation-retention-native-process-observer.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-parent-held-handle.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-parent-held-handle.json"
+  ],
+  "decisions": [
+    "Open parent process with QUERY_LIMITED_INFORMATION and verify held-handle PID, creation time and image.",
+    "Close parent handle regardless of verification outcome; preserve parentageAuthenticated false."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-process-observer.test.mjs",
+      "result": "3 PASS, 0 FAIL against disposable child"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No browser consent or live source attestation."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Parent snapshot is not authenticated native messaging caller provenance."
+    }
+  ],
+  "limitations": [
+    "CIM parent PID snapshot may be stale/reused before parent handle open.",
+    "No native host integration, recording, installation or Codex inference."
+  ],
+  "next_unverified_action": "Investigate reliable browser-launched native messaging handshake with explicit consent and immutable origin evidence in sandbox; do not infer authentication from PID alone."
+}

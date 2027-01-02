@@ -1,0 +1,47 @@
+{
+  "change_id": "2026-11-16-chat-continuity-session-expiry-status",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "235f6758a5b1d68515136a2bf90a9c3b73d58781",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-gate.ts",
+    "src/conversation-retention-native-host.ts",
+    "tests/conversation-retention-native-host.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-session-expiry-status.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-session-expiry-status.json"
+  ],
+  "decisions": [
+    "Make native host recording status reflect the same gate expiration used by writes.",
+    "Do not extend or silently renew expired authorization; preserve existing explicit owner-only enable."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-host.test.mjs",
+      "result": "5 PASS, 0 FAIL including exact deadline test"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Status parity does not authenticate live browser source."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No trusted native host launch/caller binding."
+    }
+  ],
+  "limitations": [
+    "Session status correctness does not establish owner consent or origin trust.",
+    "No production browser/native host installation or capture."
+  ],
+  "next_unverified_action": "Test nonmonotonic clock and invalid clock behavior and ensure status is fail-closed; then return to trusted owner-origin integration."
+}

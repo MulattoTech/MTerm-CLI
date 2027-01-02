@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-authority",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T21:00:00.000Z",
+  "base_sha": "a678fbb53829cce124a256465fdd7c70be8bcf7b",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-authority.ts",
+    "tests/conversation-retention-authority.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-authority.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-authority.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "No implicit consent: absent authority state denies any authorized write.",
+    "State is persisted atomically under a shared cross-process journal lock.",
+    "Grant issues a new epoch and preserves conversation exclusions; revoke and exclude rotate epoch.",
+    "Authorized callback executes entirely under authority lock; revoked or stale epochs cannot enter it.",
+    "This module is not yet connected to the synthetic gap bridge or production recorder."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-authority.test.mjs",
+      "result": "PASS 6/6."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only authority gate, not integrated."
+    }
+  ],
+  "limitations": [
+    "No OS-specific owner verification or authenticated consent UI is implemented.",
+    "Consumers must use withAuthorizedWrite across the complete durable write; existing bridge remains unbound.",
+    "No production capture, consent activation, or external synchronization."
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-guarded-factory",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:00:00.000Z",
+  "base_sha": "cf969357aea2c1094009543da167fe746315b146",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-guarded-factory.ts",
+    "tests/conversation-retention-guarded-factory.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-guarded-factory.json",
+    "docs/validation/2026-11-16-chat-continuity-guarded-factory.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Guarded factory binds durable authority and gap journal to the same caller-supplied root.",
+    "Factory never invokes grant and never accepts an authority-free bridge path.",
+    "Missing, invalid, corrupt or stale epochs are denied before returning a bridge.",
+    "Legacy unguarded constructor remains available for existing synthetic fixtures; no production assembly exists yet.",
+    "No browser capture or production service changes."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-guarded-factory.test.mjs",
+      "result": "PASS 6/6 including child Node process."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only guarded construction."
+    }
+  ],
+  "limitations": [
+    "The underlying public bridge constructor still permits unguarded synthetic use; future production entry points must require the factory.",
+    "No authenticated owner grant path or OS ACL audit yet.",
+    "The multi-process test proves stale-denial in one child process; not a hostile filesystem race certification."
+  ]
+}

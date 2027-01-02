@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-process-instance",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "caff1bc3be48fd5de07998628f879912d5b71190",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-process-instance.ts",
+    "tests/conversation-retention-process-instance.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-process-instance.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-process-instance.json"
+  ],
+  "decisions": [
+    "Require process creation FILETIME in addition to PID when reviewing continuity.",
+    "Compare observer handle marker and image identity across snapshots; any change fails closed.",
+    "No JavaScript claim or match authorizes process authentication, capture or ACL mutation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-process-instance.test.mjs",
+      "result": "3 passed, 0 failed"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No real browser or owner consent integration."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Process snapshot contract lacks native handle-backed attestation."
+    }
+  ],
+  "limitations": [
+    "No real Win32 process query; synthetic handle marker is not a native HANDLE.",
+    "Matching claims are candidate-only; no proof of source integrity.",
+    "No Codex inference, recording or ACL mutation."
+  ],
+  "next_unverified_action": "Implement supported native OS handle-owning observer and synthetic lifecycle tests before browser integration."
+}

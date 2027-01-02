@@ -1,0 +1,47 @@
+{
+  "change_id": "2026-11-16-chat-continuity-recovery-integration",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "27576d50f06a53c433f4fdd76433cfa15cc2628f",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "tests/conversation-retention-recovery-integration.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-recovery-integration.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-recovery-integration.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Add disposable end-to-end integration tests composing existing journaling, export, preview, consent and handoff layers.",
+    "Verify post-consent tampering refusal, selection invalidation and re-preview invalidation.",
+    "Keep all sources and data synthetic, with no live browser or clipboard activation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recovery-integration.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic integrated recovery does not demonstrate live ChatGPT continuation."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Tests do not activate browser capture or prove user identity."
+    }
+  ],
+  "limitations": [
+    "Only synthetic fixtures and simulated consent events.",
+    "No real capture, manual UI, clipboard or browser submission.",
+    "Native caller provenance and complete history not established."
+  ]
+}

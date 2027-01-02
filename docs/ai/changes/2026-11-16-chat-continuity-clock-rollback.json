@@ -1,0 +1,47 @@
+{
+  "change_id": "2026-11-16-chat-continuity-clock-rollback",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "f163489975a17d26451fa01b42f8152e8426c285",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-gate.ts",
+    "tests/conversation-retention-gate.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-clock-rollback.md",
+    "docs/HANDOFF.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-clock-rollback.json"
+  ],
+  "decisions": [
+    "Revoke active session on clock rollback or non-finite observation.",
+    "Reject unsafe or invalid session deadlines; do not claim monotonic elapsed-time enforcement."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-gate.test.mjs",
+      "result": "6 PASS, 0 FAIL including rollback and invalid clock cases"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic clock tests do not establish trusted browser source."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No authenticated owner or native host launch binding."
+    }
+  ],
+  "limitations": [
+    "Rollback between clock observations may still extend elapsed lifetime; monotonic clock source remains needed.",
+    "No live recording or production integration.",
+    "An initial full-suite run had an intermittent assertion failure; two subsequent full-suite runs passed, but the original failure was not isolated."
+  ],
+  "next_unverified_action": "Evaluate host-owned monotonic time source and its restart semantics without increasing recording authority."
+}

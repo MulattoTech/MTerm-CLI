@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-recovery-packet",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "97877514a078c9f90e58998c1cb123831e40a05f",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recovery-packet.ts",
+    "tests/conversation-retention-recovery-packet.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-recovery-packet.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-recovery-packet.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Compose existing journal and metadata replay into a bounded, in-memory local recovery packet.",
+    "Include only latest observed revision per stable message, preserve content digest and metadata, mark capture incomplete.",
+    "Refuse tampered or missing local history; never fetch remote chats, publish transcripts or activate recording."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recovery-packet.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic recovery only; no live interrupted chat handoff."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Local packet builder does not activate capture."
+    }
+  ],
+  "limitations": [
+    "No real browser capture, attachment downloads or full-history guarantee.",
+    "No user-facing export file or automated new-chat import yet.",
+    "No production recorder activation."
+  ]
+}

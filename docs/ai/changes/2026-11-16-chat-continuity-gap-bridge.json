@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-gap-bridge",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T19:20:00.000Z",
+  "base_sha": "834763cb44128e22832eef790dd79842fde6ec8d",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-gap-bridge.ts",
+    "src/conversation-retention-tab-lifecycle.ts",
+    "tests/conversation-retention-gap-bridge.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-gap-bridge.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-gap-bridge.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Only an explicit flush while recording enabled can persist sanitized lifecycle gaps.",
+    "Per-conversation exclusion immediately removes that conversation's queued gaps and prevents subsequent gap generation.",
+    "Acknowledgment occurs only after journal append success; failed append leaves pending gap for deliberate retry.",
+    "No recording of transcript text; no extension, production listener or network synchronization."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-gap-bridge.test.mjs tests/conversation-retention-tab-lifecycle.test.mjs",
+      "result": "PASS 10/10."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only synthetic bridge."
+    }
+  ],
+  "limitations": [
+    "Opt-out or disable racing an already-started asynchronous write cannot cancel bytes in flight; transactional authority fencing needed before production.",
+    "Crash after append but before in-memory acknowledgment may duplicate a gap upon retry; durable event identity needed for exactly-once.",
+    "The bridge is not wired to any real browser observer or plugin service."
+  ]
+}

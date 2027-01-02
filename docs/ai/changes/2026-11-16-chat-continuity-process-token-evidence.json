@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-process-token-evidence",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "640941c9f06fba9802ec3a3ca937ed48c00c2541",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-process-token-evidence.ps1",
+    "tests/conversation-retention-process-token-evidence.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-process-token-evidence.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-process-token-evidence.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use isolated WindowsIdentity.GetCurrent as read-only self-process token evidence only.",
+    "Hash SID for redacted pseudonymous output; never expose raw SID or claim IPC caller authentication.",
+    "Keep all output mutation authority false, no production integration."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-process-token-evidence.test.mjs",
+      "result": "PASS 3/3."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Self-token diagnostic does not enable capture."
+    }
+  ],
+  "limitations": [
+    "Self-token identity is not authenticated remote caller provenance.",
+    "Deterministic SID fingerprint may be guessable, not a secret.",
+    "No trusted root chain or ACL transaction."
+  ]
+}

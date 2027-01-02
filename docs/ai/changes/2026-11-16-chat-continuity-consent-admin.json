@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-consent-admin",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:30:00.000Z",
+  "base_sha": "8c617b4bfbcbbef159876083de6cfc85519ebe8e",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-consent-admin.ts",
+    "tests/conversation-retention-consent-admin.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-consent-admin.json",
+    "docs/validation/2026-11-16-chat-continuity-consent-admin.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Owner check is host-injected, fail-closed and evaluated before request parsing or filesystem access.",
+    "Strict fixed request shapes expose status, grant, revoke and exclude; no caller-chosen root or owner identity.",
+    "Failures return sanitized unavailable without exposing internal paths or credentials.",
+    "Explicit source-only grant returns an epoch only to authorized owner facade caller.",
+    "No host command, MCP tool, browser listener or real owner identity is connected."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-consent-admin.test.mjs",
+      "result": "PASS 6/6."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only owner consent facade not deployed."
+    }
+  ],
+  "limitations": [
+    "Injected ownerCheck is an interface, not a verified authenticated OS identity or production owner command.",
+    "Actual grant is available only through source-created object; production wiring requires an independent security review.",
+    "No real browser capture or personal transcript persistence."
+  ]
+}

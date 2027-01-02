@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-provisioning-evidence",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:45.000Z",
+  "base_sha": "4ddba1cdf21a474cc4a70a943a1b1f252dde8c88",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-provisioning-evidence.ts",
+    "tests/conversation-retention-provisioning-evidence.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-provisioning-evidence.json",
+    "docs/validation/2026-11-16-chat-continuity-provisioning-evidence.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Structured evidence includes only fixed storage roles, booleans, reason codes, action codes and UTC observation time.",
+    "Stable SHA-256 checksum detects accidental modifications but does not provide authenticity.",
+    "Live capture is read-only and never writes report, creates folders, changes ACLs, or uploads data.",
+    "Malformed/tampered plan input is refused before report construction."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-provisioning-evidence.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Synthetic read-only evidence report."
+    }
+  ],
+  "limitations": [
+    "Report checksum is not signed, attested or immune to same-account tampering.",
+    "Preview is not a secure ACL provisioner, nor a production acceptance gate.",
+    "No real browser capture or personal transcript persistence."
+  ]
+}

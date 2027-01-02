@@ -1,0 +1,57 @@
+{
+  "change_id": "2026-11-16-chat-continuity-native-protocol",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T13:45:00.000Z",
+  "base_sha": "137bcf16314fc004cf392e5b47305d92a209088f",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-native-protocol.ts",
+    "tests/conversation-retention-native-protocol.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-native-protocol.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-native-protocol.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Build pure byte codec for Chrome Native Messaging little-endian 32-bit length, capped payload/chunk, fatal UTF-8/JSON parser.",
+    "Use host-issued 24-byte random challenge with 30-second expiry; HMAC-SHA256 proof binds pinned extension ID and challenge nonce; consume challenges once.",
+    "Require an out-of-band 32-byte pairing secret, never provided by untrusted browser page content or recorded to transcript.",
+    "Do not create executable, browser scripts, registry entry or active listener; pure source only."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-protocol.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-native-protocol.test.mjs tests/conversation-retention-handoff.test.mjs tests/conversation-retention-pipe.test.mjs tests/conversation-retention-gate.test.mjs tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 45/45 focused synthetic tests."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No actual chat interruption recovery accepted."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Native protocol primitives are not integrated or production-qualified."
+    }
+  ],
+  "limitations": [
+    "No active native messaging host or signed binary, browser code, installed registry binding or user browser permission.",
+    "Extension identity in challenge input is not process attestation without browser-enforced registration and secure secret provisioning.",
+    "Full repository test suite remains unverified after Windows broad-run EPERM."
+  ]
+}

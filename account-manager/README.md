@@ -2,15 +2,11 @@
 
 Windows WPF account manager for Remote Desktop Commander (RDC). This is a **manager and forward-looking scheduler project**, not yet a production automatic load balancer.
 
-## Release status — December 31, 2026
+## What it does
 
-- Isolated **@wonderwhy-er/desktop-commander 0.3.9** pinned via `runtime-manifest/package-lock.json`, installed under `vendor/dc-0.3.9`.
-- All four managed remote accounts verified independently by the RDC service as **online v0.3.9**.
-- The stale fourth-account pairing terminal and its exact child process were terminated after process identity verification; the account was restarted under the isolated 0.3.9 runtime.
-- Existing shared MTerm-CLI bridge remains on **0.3.1** as a working fallback. This repo never updates `H:\MTechLabs\MCP`.
-- New modern dark WPF interface, independent left-list/right-details scrolling, first-time pairing, account add, guarded start/stop and local unpair, and remote-device dashboard link.
-- Local process-PID and pairing-PID records are archived when the recorded process no longer exists. Existing live processes are not forcibly reclaimed.
-- The GUI has a timestamped **Usage & Health** viewer, a **Record provider snapshot** dialog for verified percentages, stale-state labeling, and local snapshot/history files. It does **not** automatically poll the authenticated provider. No automatic ChatGPT routing or multi-account parallel command execution yet. See [ROADMAP.md](ROADMAP.md) and [TOOL-COMPARISON.md](TOOL-COMPARISON.md).
+- Runs an isolated **@wonderwhy-er/desktop-commander 0.3.9** runtime, pinned by `runtime-manifest/package-lock.json` and installed under `vendor/dc-0.3.9`.
+- Adds, pairs, starts, stops and unpairs separate profiles, each with its own home directory.
+- Shows a timestamped **Usage & Health** view from snapshots you record yourself. It does not poll the provider, pool quotas or route calls.
 
 ## Open the GUI
 
@@ -48,22 +44,12 @@ Run `pwsh -NoProfile -STA -File .\Test-UsageMeter.ps1` for isolated synthetic di
 
 The displayed email is a **user-provided label**, not an authenticated provider assertion. Two different email strings can map to the same mailbox. The actual account identity and quota are established only by the provider.
 
-## Security and GitHub
+## Security
 
-This repo must be **private**. The following are deliberately ignored and must never be uploaded:
+The following stay on your own computer and are ignored by Git. Never commit them:
 
-- `accounts.json` — account identities and local preferences
-- `profiles/` — remote tokens, `device.json`, browser data
-- `runtime/` — PID markers, process state, logs
-- `vendor/` — generated dependency tree
-- Local backups, credential files, diagnostic logs, temp evidence
-
-Source files may include machine-specific installation paths, but contain no authentication tokens. See [ROADMAP.md](ROADMAP.md) for the intentionally gated four-worker scheduler.
-
-## Verification record
-
-- Pinned npm version: 0.3.9
-- WPF XAML parsed and rendered; all named GUI buttons available.
-- Non-destructive tests: `Test-Manager.ps1`.
-- RDC remote status: three of four isolated managed registrations responded online as v0.3.9.
-- Existing 0.3.1 process preserved for MTerm-CLI and fallback.
+- `accounts.json`: account labels and local preferences
+- `profiles/`: remote tokens, `device.json`, browser data
+- `runtime/`: PID markers, process state, logs
+- `vendor/`: generated dependency tree
+- Backups, credential files, diagnostic logs, temporary evidence

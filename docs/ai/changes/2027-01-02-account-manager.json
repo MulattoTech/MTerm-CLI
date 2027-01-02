@@ -10,15 +10,12 @@
   "files": [
     "account-manager/.gitignore",
     "account-manager/DC-Manager-GUI.ps1",
-    "account-manager/GUI-USAGE-QUALIFICATION.md",
     "account-manager/Install-Dependencies.ps1",
     "account-manager/Launch-Manager.cmd",
     "account-manager/Launch-Manager.vbs",
     "account-manager/Manage-DC.ps1",
     "account-manager/Pair-DC.ps1",
     "account-manager/README.md",
-    "account-manager/ROADMAP.md",
-    "account-manager/TOOL-COMPARISON.md",
     "account-manager/Test-Manager.ps1",
     "account-manager/Test-UsageMeter.ps1",
     "account-manager/UI-Theme.xaml",
@@ -35,7 +32,8 @@
     "tests/account-manager.test.mjs"
   ],
   "decisions": [
-    "Imported the account manager from the separate RDC GUI repository into account-manager/, with paths relative to the folder and the machine name removed."
+    "Imported the account manager from the separate RDC GUI repository into account-manager/, with paths relative to the folder and the machine name removed.",
+    "Status, audit and plan notes about the original machine accounts are not carried over; the README describes the program only."
   ],
   "tests": [
     {

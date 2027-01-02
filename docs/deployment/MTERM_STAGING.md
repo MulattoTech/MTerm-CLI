@@ -10,14 +10,14 @@ The template is not a Wrangler file or an executable deployment script. It defau
 to `MCP_ENABLED=false` and an empty `ALLOWED_EMAILS` value, which denies human
 identities until the exact permitted owner identities are configured outside Git.
 
-The latest qualified code deployment is the [2026-11-09 checkpoint](../validation/2026-11-09-staging-deployment.md):
-source `9e2d6633294e22ff63053564bad1ebeda2dd4059`, Worker version
-`88e1a5ff-ac1e-4b9a-a4c2-31ba32d6221e`, deployment
-`e9b702fb-c6c0-4b15-b101-a9c8307a654f` at 100%. Public discovery, ordinary health and
+The latest code deployment is the [2027-01-02 record](../validation/2027-01-02-staging-deployment.md):
+source `fb75a1f5f977531dab97659c25a3c0f53194c4bf`, Worker version
+`319d17ee-cf6e-4efc-9716-761970f2d747`, deployment
+`43072ad0-de83-40a8-bb18-03a9c13e3d97` at 100%. Public discovery, health and
 anonymous denial were observed after deployment. Authenticated registry adoption
-and a fresh live Windows smoke remain unqualified. The November 2 smoke below is
-historical evidence for its own source and version.
-
+and a fresh live Windows smoke remain unqualified. The
+[2026-11-09 checkpoint](../validation/2026-11-09-staging-deployment.md) and the
+November 2 smoke below are historical evidence for their own source and version.
 ## Resource inventory
 
 | Resource | Recorded staging identity |

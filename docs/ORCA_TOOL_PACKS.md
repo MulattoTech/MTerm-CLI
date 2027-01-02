@@ -167,6 +167,8 @@ DeepSeek Harness with `deepseek-flash`, outside Orca, packs built from `5f1998d`
 
 Same setup with `--upstream`, its list cut to four math and three read-only code tools. A job that asks for four exact figures. Both runs whose job said to use a math tool found one through `mterm_find_tool` and got 4 of 4. Of the two whose job only said the figures must be checked, one did the same. The other never reached the finder: DeepSeek's Windows sandbox could not set permissions on the checkout, its request for full access was refused, and it wrote no answer. Off-peak estimate: $0.012.
 
+To repeat runs like these, in `packs/bench/runs`: `prepare-router.mjs` writes the setups for the jobs in `router-jobs.json` (your own checkouts of the named commits), `stand-in.mjs` rehearses one against a stand-in model for free, `acp-series.mjs` runs them through `acp.mjs` with a cost cap, and `summary.mjs` compares them.
+
 ### With few other tools: 24 runs, 1 January 2027
 
 Each agent started with 52 tools and about 14,600 tokens. The packs added 2 or 5 tools and 600 to 1,400 tokens.

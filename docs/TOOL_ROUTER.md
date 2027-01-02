@@ -97,6 +97,7 @@ To repeat: `packs/bench/route-eval.mjs` and `packs/bench/finder-eval.mjs`. Past 
 ## Limits
 
 - The larger server runs with the same rights as if the client had started it, and needs `--allow-exec`. The host adds no sandbox or approval of its own. Codex asks before a call, or refuses it, unless its approval setting lets it through.
+- A harness's own sandbox does not cover what the finder runs. With a shell or file tool in the upstream list, an agent can leave its sandbox through the finder. Leave such tools out with `--omit` unless you mean to allow that.
 - The upstream file holds a command and its arguments. Put no secrets in it.
 - If the larger server cannot start or stops during a call, the answer says so and the packs keep working. A stopped call may have run, so nothing is repeated.
 - Answers over 512 KiB are refused by the host.

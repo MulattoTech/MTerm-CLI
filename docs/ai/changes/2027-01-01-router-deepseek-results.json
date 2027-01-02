@@ -1,0 +1,53 @@
+{
+  "change_id": "2027-01-01-router-deepseek-results",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author.",
+  "updated_at": "2027-01-02T03:27:24Z",
+  "base_sha": "5f1998d5dff9ba3115053c3b74f90606415a3433",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/TOOL_ROUTER.md",
+    "docs/ai/changes/2027-01-01-router-deepseek-results.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Results only. Packs stay off by default and nothing is installed or switched on by this change."
+  ],
+  "tests": [
+    {
+      "command": "16 DeepSeek Harness runs (deepseek-flash), no packs against five packs with the router, on four read-only jobs, outside Orca",
+      "result": "48% fewer input tokens per run overall, score 95/96 against 96/96; the pull request review job is a miss. See docs/ORCA_TOOL_PACKS.md."
+    },
+    {
+      "command": "4 DeepSeek Harness runs with the finder and a seven tool upstream list",
+      "result": "3 used the finder and got 4/4; 1 stopped on a DeepSeek sandbox permission error with no answer."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Records measurements only; no source or behavior change."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Records measurements only; no source or behavior change."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Records measurements only; no source or behavior change."
+    }
+  ],
+  "limitations": [
+    "Two rounds per job. Not measured: real agent work in Orca, and a full larger server behind the finder with an agent."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "Switch on in Orca, which needs the owner, then measure real agent work."
+}

@@ -747,3 +747,14 @@ or failed lookup retains the lock and the original initialization error. Exact I
 do not make pathname checks followed by unlink atomic: hostile final-check races,
 inode reuse and same-inode content changes remain outside the private-directory
 guarantee. No stale-lock stealing or automatic retry is added.
+
+## Conversation retention: unwired, with open findings - 2027-01-02
+
+The source is in the tree but no CLI command, MCP tool or package entry uses it.
+Do not connect it until these review findings are fixed and re-reviewed:
+
+- Some record and append functions, and the coverage-gap flush, write without an owner consent check.
+- Disabling the recorder does not stop writes already in flight.
+- The tab lifecycle model keeps the full URL and conversation ID while disabled.
+- The event journal stores chat text unencrypted with default permissions and keeps unvalidated extra fields.
+- The owner status script uses a fixed local storage path.

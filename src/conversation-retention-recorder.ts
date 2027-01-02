@@ -141,6 +141,7 @@ async function replayUnlocked(directory: string, id: string): Promise<MetadataRe
   }
   const revisions: MetadataRevision[] = [asRevision(initial, 1)];
   const journal = join(directory, 'metadata-revisions.v1.jsonl');
+  await assertPlainJournal(journal);
   let file;
   try {
     file = await open(journal, 'r+');
@@ -178,6 +179,15 @@ async function replayUnlocked(directory: string, id: string): Promise<MetadataRe
     return revisions;
   } finally {
     await file.close();
+  }
+}
+// A linked journal could redirect reads, truncation or appends outside the archive.
+async function assertPlainJournal(path: string): Promise<void> {
+  try {
+    const stat = await lstat(path);
+    if (!stat.isFile() || stat.nlink > 1) throw new Error('Unsafe metadata journal.');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 }
 export async function replayConversationMetadata(
@@ -218,6 +228,7 @@ export async function recordLocalConversationObservation(
     }
     if (signature(revisions[revisions.length - 1]!) === signature(validated)) return;
     const revision = asRevision(validated, revisions.length + 1);
+    await assertPlainJournal(join(directory, 'metadata-revisions.v1.jsonl'));
     const file = await open(join(directory, 'metadata-revisions.v1.jsonl'), 'a', 0o600);
     try {
       const stat = await file.stat();

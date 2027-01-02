@@ -6,13 +6,15 @@ import { lstat, readFile } from 'node:fs/promises';
 import { PairingSecretStore, WindowsDpapiProtector } from './conversation-retention-secret.js';
 import { OwnerConversationStatus } from './conversation-retention-admin.js';
 import { OwnerGapConsentAdministration } from './conversation-retention-consent-admin.js';
+// Absolute system path, so a planted executable cannot answer for this.
+const WHOAMI = (process.env.SystemRoot ?? 'C:\\Windows') + '\\System32\\whoami.exe';
 
 const exec = promisify(execFile);
 const SID = /^S-1-(?:\d+-){2,}\d+$/;
 
 async function currentWindowsSid(): Promise<string> {
   if (process.platform !== 'win32') throw new Error('Unavailable OS identity.');
-  const { stdout } = await exec('whoami.exe', ['/user', '/fo', 'csv', '/nh'], {
+  const { stdout } = await exec(WHOAMI, ['/user', '/fo', 'csv', '/nh'], {
     windowsHide: true,
     timeout: 5000,
     maxBuffer: 4096,

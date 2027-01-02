@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process';
 import { mkdir, open, readFile, rename, lstat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { lockOwnerRecord } from './conversation-retention-lock.js';
+// Absolute system paths, so a planted executable cannot answer for these.
+const PWSH = (process.env.ProgramFiles ?? 'C:\\Program Files') + '\\PowerShell\\7\\pwsh.exe';
 
 export interface SecretProtector {
   seal(plain: Buffer): Promise<Buffer>;
@@ -30,7 +32,7 @@ export class WindowsDpapiProtector implements SecretProtector {
       '[Console]::Out.WriteLine([Convert]::ToBase64String($result))',
     ].join('; ');
     return new Promise<Buffer>((resolve, reject) => {
-      const child = spawn('pwsh.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      const child = spawn(PWSH, ['-NoProfile', '-NonInteractive', '-Command', script], {
         stdio: ['pipe', 'pipe', 'ignore'],
         windowsHide: true,
       });

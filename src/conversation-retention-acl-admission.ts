@@ -2,6 +2,8 @@
 // AI-Change: 2026-11-16-chat-continuity-acl-admission (OpenAI / GPT-6; self-reported)
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+// Absolute system paths, so a planted executable cannot answer for these.
+const PWSH = (process.env.ProgramFiles ?? 'C:\\Program Files') + '\\PowerShell\\7\\pwsh.exe';
 
 const exec = promisify(execFile);
 const SID = /^S-1-(?:\d+-)+\d+$/;
@@ -76,7 +78,7 @@ export async function inspectWindowsConsentAcl(path: string): Promise<AclAdmissi
   if (process.platform !== 'win32' || typeof path !== 'string' || !path.trim())
     return { admissible: false, reason: 'inspection_unavailable' };
   try {
-    const { stdout } = await exec('pwsh.exe', ['-NoProfile', '-NonInteractive', '-Command', ACL_SCRIPT], {
+    const { stdout } = await exec(PWSH, ['-NoProfile', '-NonInteractive', '-Command', ACL_SCRIPT], {
       windowsHide: true,
       timeout: 8000,
       maxBuffer: 65536,

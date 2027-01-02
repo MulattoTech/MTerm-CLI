@@ -112,9 +112,7 @@ export function validateToolSurfaceEvidence(value, ref) {
   pin(host.privateReceiptSha256, HASH);
   const shared = [...standalone].filter((name) => managed.has(name)).length;
   // Only a shared name can be counted by both overlaps.
-  ensure(
-    host.matchedStandaloneLiteralCount + host.matchedManagedLiteralCount - shared <= host.count,
-  );
+  ensure(host.matchedStandaloneLiteralCount + host.matchedManagedLiteralCount - shared <= host.count);
   return {
     id: ref.id,
     observedAt: ref.observedAt,

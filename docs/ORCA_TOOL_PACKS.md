@@ -111,12 +111,12 @@ The runs under the other headings: one low-cost model in one agent app, in Orca,
 
 Outside any orchestrator, on two fixed read-only jobs of 12 questions that neither pack was tuned on: trace one feature through a large repository (`pause` in `packs/bench/runs/code-jobs.json`), and collect the state of five PRs and two issues (that job is not in this repository). Codex ran GPT Luna and Claude ran Haiku, both at low effort. "Pack" means the packs plus the line below in the job; "without" means neither. Input tokens include cached ones.
 
-| Job, app              | Without                | Pack                   | Input tokens | Seconds        | Right answers of 12                  |
-| --------------------- | ---------------------- | ---------------------- | ------------ | -------------- | ------------------------------------ |
-| Trace code, Codex     | 552k, 495k, 299k       | 260k, 285k, 346k       | 34% less     | 61 against 42  | 12, 12, 10 against 12, 12, 10        |
-| Trace code, Claude    | 536k, 653k, 744k       | 358k, 310k, 294k       | 50% less     | 27 against 22  | all 12                               |
-| State on GitHub, Codex  | 259k, 283k           | 172k, 229k             | 26% less     | 71 against 39  | 7 and 11 without, 12 and 12 with it  |
-| State on GitHub, Claude | 281k, 223k           | 121k, 122k             | 52% less     | 38 against 12  | all 12                               |
+| Job, app                | Without          | Pack             | Input tokens | Seconds       | Right answers of 12                 |
+| ----------------------- | ---------------- | ---------------- | ------------ | ------------- | ----------------------------------- |
+| Trace code, Codex       | 552k, 495k, 299k | 260k, 285k, 346k | 34% less     | 61 against 42 | 12, 12, 10 against 12, 12, 10       |
+| Trace code, Claude      | 536k, 653k, 744k | 358k, 310k, 294k | 50% less     | 27 against 22 | all 12                              |
+| State on GitHub, Codex  | 259k, 283k       | 172k, 229k       | 26% less     | 71 against 39 | 7 and 11 without, 12 and 12 with it |
+| State on GitHub, Claude | 281k, 223k       | 121k, 122k       | 52% less     | 38 against 12 | all 12                              |
 
 - **The packs have to be named.** In four earlier runs they were only listed, and three of the four ignored them. This line, the same for every job, is what the runs above had (Claude's version names the tools without the `exec` form). `mterm-cli packs route --packs ...,code,github --dir ABS_CHECKOUT [--codex] JOB_FILE` prints it, after the call for the job when one fits ([tool router](TOOL_ROUTER.md)):
 
@@ -136,16 +136,36 @@ text((await tools.mcp__mterm__github_read({repo:"OWNER/NAME",numbers:[12,34]})).
 
 DeepSeek Harness with `deepseek-flash`, outside Orca. Two read-only jobs, three rounds, three setups: no packs; the `code` pack listed; the same with "Start with the tool mterm_pack_code__read." in the job. Only the `code` pack was on, under its long names, without the router, from the build before the link and `core.fsmonitor` fix. Means of six runs:
 
-| Setup       | Input tokens | Not from cache | Output | Requests | Seconds | Cost     | Score |
-| ----------- | ------------ | -------------- | ------ | -------- | ------- | -------- | ----- |
-| No packs    | 224k         | 31k            | 2.8k   | 7.5      | 15      | $0.0070  | 72/72 |
-| Pack listed | 248k         | 37k            | 2.8k   | 7.3      | 15      | $0.0079  | 72/72 |
-| Pack named  | 261k         | 28k            | 3.6k   | 9.0      | 21      | $0.0070  | 71/72 |
+| Setup       | Input tokens | Not from cache | Output | Requests | Seconds | Cost    | Score |
+| ----------- | ------------ | -------------- | ------ | -------- | ------- | ------- | ----- |
+| No packs    | 224k         | 31k            | 2.8k   | 7.5      | 15      | $0.0070 | 72/72 |
+| Pack listed | 248k         | 37k            | 2.8k   | 7.3      | 15      | $0.0079 | 72/72 |
+| Pack named  | 261k         | 28k            | 3.6k   | 9.0      | 21      | $0.0070 | 71/72 |
 
 - Listed only, 0 of 6 runs used the pack. Named, 6 of 6 did.
 - With the pack named, DeepSeek did not gain: 17% more input tokens, 11% fewer that missed the cache, 35% more time and the same cost. One run named a hashing helper where the key asks for the function that builds the route key.
 - Runs of one setup differ widely (109k to 436k input tokens on one job), so small differences mean nothing here.
-- Not measured: the `github` pack, the routed call and the standing sentence with DeepSeek.
+- Not measured in these 18: the `github` pack, the routed call and the standing sentence with DeepSeek. The runs below cover them.
+
+### All five packs with the router, DeepSeek: 16 runs, 2 January 2027
+
+DeepSeek Harness with `deepseek-flash`, outside Orca, packs built from `5f1998d`. Four read-only jobs, two rounds, two setups: no MTerm tools; all five packs behind the router, with the lines that `packs route` prints at the top of the job. Means of two runs:
+
+| Job                          | Input tokens, no packs | With packs | Change | Seconds   | Score, of 24 |
+| ---------------------------- | ---------------------- | ---------- | ------ | --------- | ------------ |
+| Trace a feature in the code  | 273k                   | 156k       | -43%   | 28 to 23  | 24 to 24     |
+| Handover from GitHub         | 324k                   | 95k        | -71%   | 73 to 30  | 24 to 24     |
+| Find why CI failed and where | 556k                   | 99k        | -82%   | 55 to 26  | 24 to 24     |
+| Review a pull request        | 486k                   | 502k       | +3%    | 99 to 113 | 24 to 23     |
+| All, per run                 | 410k                   | 213k       | -48%   | 64 to 48  | 96 to 95     |
+
+- The review is a miss: no fewer tokens, slower, and one answer of 24 wrong. Its output was also larger, and its cost a third higher.
+- Off-peak estimate: $0.16 for all 16.
+- Two jobs and two rounds say little about any one pack. The 18 runs above, of the `code` pack alone, showed no gain.
+
+### The finder with DeepSeek: 4 runs, 2 January 2027
+
+Same setup with `--upstream`, its list cut to four math and three read-only code tools. A job that asks for four exact figures. Both runs whose job said to use a math tool found one through `mterm_find_tool` and got 4 of 4. Of the two whose job only said the figures must be checked, one did the same. The other never reached the finder: DeepSeek's Windows sandbox could not set permissions on the checkout, its request for full access was refused, and it wrote no answer. Off-peak estimate: $0.012.
 
 ### With few other tools: 24 runs, 1 January 2027
 

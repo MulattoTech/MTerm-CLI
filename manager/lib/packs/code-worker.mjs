@@ -11,8 +11,8 @@ const TEST = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.\w+$|(^|\/)test_[^/]
 const CODE = ['*.py', '*.pyi', '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs'];
 
 async function root(dir) {
+  if (network(dir ?? '')) throw new PackError('dir must not be a network path.');
   if (!path.isAbsolute(dir ?? '')) throw new PackError('dir must be the absolute path of the checkout.');
-  if (network(dir)) throw new PackError('dir must not be a network path.');
   try {
     return await lockCheckout(dir);
   } catch (error) {

@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chooseVersions, compareTools, compareVersions, judgeUsageGate, outdatedShortTexts, PACKAGE, retarget, retargetStartScript, startScriptEntry, trialGuards, workUnder } from '../updater/plan.mjs';
 import { runSwitch } from '../updater/switch.mjs';
-import { copyAt, entryIn, operations } from '../updater/system.mjs';
+import { copyAt, entryIn, listProcesses, operations } from '../updater/system.mjs';
 import { validateConfig } from '../lib/config.mjs';
 
 test('versions sort with test builds before their release', () => {
@@ -172,11 +172,15 @@ test('the backup is restarted alone, and comes back when the new one stops', { s
   const second = newest();
   assert.equal(startScriptEntry(fs.readFileSync(script, 'utf8')), next.entry);
   assert.deepEqual([alive(running.pid), alive(neighbour.pid), alive(second)], [false, true, true]);
+  // Windows can give a freed process number to the next program, so the start time identifies the second copy.
+  const startedAt = async pid => (await listProcesses()).find(item => item.pid === pid)?.started;
+  const secondStarted = await startedAt(second);
 
   ops.verify = async () => {}; // There is no MTerm-CLI in this test.
   const result = await runSwitch({ target: null, remote: { target: broken, previous: next } }, ops);
   const third = newest();
-  assert.deepEqual([result.remote.switched, result.remote.wentBack, alive(second), alive(third)], [false, true, false, true]);
+  const secondRuns = await startedAt(second) === secondStarted;
+  assert.deepEqual([result.remote.switched, result.remote.wentBack, secondRuns, alive(third)], [false, true, false, true]);
   assert.equal(startScriptEntry(fs.readFileSync(script, 'utf8')), next.entry);
 });
 

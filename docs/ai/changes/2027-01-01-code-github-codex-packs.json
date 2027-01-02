@@ -3,10 +3,14 @@
   "provider": "Anthropic",
   "model": "unknown",
   "provenance": "Self-reported author; original MIT source.",
-  "updated_at": "2027-01-01T23:22:21Z",
+  "updated_at": "2027-01-02T00:45:52Z",
   "base_sha": "fe84c8e0cb58846f11fe87ba49c7637d557021cb",
   "issues": [],
-  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "requirements": [
+    "CLI-265",
+    "CLI-276",
+    "CLI-287"
+  ],
   "files": [
     "docs/HANDOFF.md",
     "docs/ORCA_TOOL_PACKS.md",
@@ -37,7 +41,8 @@
     "The build writes a codex client file meant for a separate Codex profile. Nothing writes to a Codex home folder.",
     "The codex client file uses the router host of change 2027-01-01-pack-router, whose short names Codex can call. This change merges after that one.",
     "packs route adds one standing sentence that names code_read and github_read when those packs are given.",
-    "Pack ABI, admission, pins and defaults are unchanged."
+    "Pack ABI, admission, pins and defaults are unchanged.",
+    "Follow-up by Anthropic claude-sonnet-5-6 (self-reported) on head ba6fd0c: the code pack now refuses files that a link or junction places outside the checkout, and runs git with core.fsmonitor=false so a lookup cannot start a program named in the checkout settings."
   ],
   "tests": [
     {
@@ -51,6 +56,10 @@
     {
       "command": "20 runs with Codex and Claude on two unseen read-only jobs, with and without the packs",
       "result": "code 34% (Codex) and 50% (Claude) fewer input tokens, github 26% and 52%; no slower in the means, answers as good or better. The packs must be named in the job. See docs/ORCA_TOOL_PACKS.md."
+    },
+    {
+      "command": "node --test --test-concurrency=1 tests/pack-router.test.mjs tests/orca-tool-packs.test.mjs",
+      "result": "Windows, Node 24.21.0: 34 pass, 1 skipped, 1 fails (the installed-Orca build test, which reads the real Orca of this PC). The new link and fsmonitor test fails without either fix."
     }
   ],
   "roadmap_updates": [
@@ -76,7 +85,7 @@
     "Past-chat counts come from one project and sort commands by pattern."
   ],
   "independent_review": {
-    "result": "NOT_PERFORMED; author review only"
+    "result": "PARTIAL; a second model (claude-sonnet-5-6, self-reported) read the code and github pack workers, shared helpers and router diff. Not a full independent review of the change."
   },
   "next_unverified_action": "Hosted checks on this head. Then 18 fixed model runs of the code pack outside Orca."
 }

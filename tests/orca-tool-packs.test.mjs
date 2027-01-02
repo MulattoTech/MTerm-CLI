@@ -999,3 +999,34 @@ test('every recipe names only commands and flags that the captured Orca CLI has'
         assert.ok(common.includes(flag) || usage.includes(flag), `${recipe.id}: ${name} has no ${flag}`);
     }
 });
+
+test('code does not follow a link out of the checkout', async () => {
+  const dir = await dist();
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mterm-code-link-')));
+  const work = path.join(base, 'work');
+  try {
+    await fs.mkdir(path.join(base, 'outside'), { recursive: true });
+    await fs.writeFile(
+      path.join(base, 'outside', 'secret.py'),
+      'def leaked_name():\n    return "OUTSIDE_TEXT"\n',
+    );
+    await fs.mkdir(work);
+    await exec('git', ['-C', work, 'init', '-q']);
+    // A junction on Windows needs no extra rights; elsewhere this is a directory link.
+    await fs.symlink(path.join(base, 'outside'), path.join(work, 'linked'), 'junction');
+    for (const want of ['linked/secret.py', 'linked/secret.py:1-2', 'leaked_name', 'OUTSIDE_TEXT']) {
+      const text = await call(dir, 'code', 'read', `dir=${work}`, `want=${want}`);
+      assert.doesNotMatch(text, /return "OUTSIDE_TEXT"/, want);
+    }
+    assert.doesNotMatch(await call(dir, 'code', 'read', `dir=${work}`, 'want=linked'), /secret\.py/);
+    // A program named in the checkout's own git settings must not be started by a lookup.
+    const mark = path.join(base, 'ran');
+    const hook = path.join(base, 'hook.sh').replaceAll('\\', '/');
+    await fs.writeFile(hook, `#!/bin/sh\necho ran > '${mark.replaceAll('\\', '/')}'\n`, { mode: 0o755 });
+    await exec('git', ['-C', work, 'config', 'core.fsmonitor', hook]);
+    await call(dir, 'code', 'read', `dir=${work}`, 'want=missing.py');
+    await assert.rejects(fs.stat(mark), 'the checkout started its own program');
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
+});

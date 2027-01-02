@@ -13,15 +13,22 @@ async function root(dir) {
   const top = (await run('git', ['-C', dir, 'rev-parse', '--show-toplevel'])).trim();
   return path.resolve(top);
 }
+// core.fsmonitor names a program that git would start while listing files: a checkout must not run one here.
 const git = (top, args, okCodes = [0]) =>
-  run('git', ['-C', top, '-c', 'core.quotepath=off', ...args], { okCodes });
+  run('git', ['-C', top, '-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', ...args], { okCodes });
 const inside = (top, file) => {
   const full = path.resolve(top, file);
   const rel = path.relative(top, full);
   if (rel.startsWith('..') || path.isAbsolute(rel)) throw new PackError('path is outside the checkout.');
   return { full, rel: rel.split(path.sep).join('/') };
 };
-const readLines = async (top, file) => (await fs.readFile(inside(top, file).full, 'utf8')).split(/\r?\n/);
+/** Where a file really is. A link inside the checkout must not lead a read or a search out of it. */
+async function real(top, file) {
+  const full = await fs.realpath(inside(top, file).full);
+  inside(await fs.realpath(top), full);
+  return full;
+}
+const readLines = async (top, file) => (await fs.readFile(await real(top, file), 'utf8')).split(/\r?\n/);
 
 /** git leaves \s, \d, \w and \b to the system's regex library: macOS has none of them and silently finds nothing. */
 const CLASS = { s: '[:space:]', d: '0-9', w: '[:alnum:]_' };
@@ -50,7 +57,18 @@ async function grep(top, flags, pattern, globs) {
     if (a > 0 && b > 0)
       hits.push({ file: row.slice(0, a), line: Number(row.slice(a + 1, b)), text: row.slice(b + 1) });
   }
-  return hits;
+  // git walks through links, Windows junctions included, so what it found has to be checked too.
+  const files = [...new Set(hits.map((h) => h.file))];
+  const kept = new Set();
+  await Promise.all(
+    files.map((f) =>
+      real(top, f).then(
+        () => kept.add(f),
+        () => {},
+      ),
+    ),
+  );
+  return hits.filter((h) => kept.has(h.file));
 }
 const byFile = (hits) => {
   const map = new Map();
@@ -338,6 +356,7 @@ async function read(a) {
     if (path.isAbsolute(p)) rel = inside(top, p).rel;
     else inside(top, rel);
     const stat = await fs.stat(path.join(top, rel)).catch(() => undefined);
+    if (stat) await real(top, rel);
     if (stat) return { rel: rel.replace(/^\.\//, ''), dir: stat.isDirectory() };
     if (!/[/.]/.test(rel)) return {};
     const like = (await files()).filter((f) => f.endsWith('/' + rel.replace(/^.*\.\.\//, '')));

@@ -784,3 +784,13 @@ Do not connect it until these review findings are fixed and re-reviewed:
 - The tab lifecycle model keeps the full URL and conversation ID while disabled.
 - The event journal stores chat text unencrypted with default permissions and keeps unvalidated extra fields.
 - The owner status script uses a fixed local storage path.
+
+## Local tool modules: unwired - 2027-01-02
+
+`src/tools/` holds saved modules (code search, desktop input and clipboard, filesystem, git,
+sequential thinking, screen image) that no command or MCP tool list loads. Before any is registered:
+
+- Desktop, clipboard and screen capture each need their own explicit opt-in, never reachable remotely.
+- The screenshot output path is not confined to the configured roots.
+- The git module has not been given main's protection against hooks and repository configuration.
+- The browser module was left out: it needs the Playwright package.

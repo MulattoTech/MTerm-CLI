@@ -1,5 +1,7 @@
 # MTerm-CLI
 
+[Android-only MCP preview](docs/ANDROID.md) — Opt in to a dedicated app profile, local observation and verified named gestures. Dashboard integration requires the companion manager. Live game and hosted client qualification are pending.
+
 [![Reviewed delivery maturity](docs/roadmap/bars/overall.svg)](docs/ROADMAP.md)
 
 [Cross-layer capability report](docs/capabilities/REPORT.md) ·

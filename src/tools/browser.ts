@@ -51,6 +51,7 @@ async function loadChromium(): Promise<BrowserType> {
 export class BrowserController {
   private launching: Promise<Browser> | undefined;
   private page: Page | undefined;
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly policy: RootPolicy,
@@ -90,13 +91,26 @@ export class BrowserController {
     return this.page;
   }
 
-  /** Bounds one page action; a timeout or cancel closes the browser so nothing keeps running. */
-  private async run<T>(
+  /**
+   * Actions share one page, so they take turns: stopping one never pulls the browser from under another.
+   * The limit covers starting the browser too. A timeout or cancel closes it so nothing keeps running.
+   */
+  private run<T>(
     signal: AbortSignal | undefined,
     limit: number,
     action: (page: Page) => Promise<T>,
   ): Promise<T> {
-    const page = await this.activePage(signal);
+    const turn = this.queue.then(() => this.bounded(signal, limit, action));
+    this.queue = turn.catch(() => {});
+    return turn;
+  }
+
+  private async bounded<T>(
+    signal: AbortSignal | undefined,
+    limit: number,
+    action: (page: Page) => Promise<T>,
+  ): Promise<T> {
+    cancelled(signal);
     let timer: NodeJS.Timeout | undefined;
     let abort: (() => void) | undefined;
     const stopped = new Promise<never>((_, reject) => {
@@ -109,7 +123,7 @@ export class BrowserController {
       signal?.addEventListener('abort', abort, { once: true });
     });
     try {
-      return await Promise.race([action(page), stopped]);
+      return await Promise.race([this.activePage(signal).then(action), stopped]);
     } catch (error) {
       if (error instanceof ToolError) throw error;
       return fail(
@@ -161,6 +175,9 @@ export class BrowserController {
     }
     const image = await this.run(signal, 20000, (page) => page.screenshot({ fullPage: a.fullPage }));
     if (!target) return { saved: false, mimeType: 'image/png', base64: image.toString('base64') };
+    // Checked again here, as a folder could have been swapped for a link while the page was drawn.
+    if ((await this.policy.resolve(a.outPath!, true)) !== target)
+      fail('WRITE_FAILED', 'The screenshot folder changed while it was being taken.');
     // 'wx' never overwrites an existing file.
     await fs.writeFile(target, image, { flag: 'wx' }).catch(() => {
       fail('WRITE_FAILED', 'The screenshot file already exists or cannot be created.');
@@ -174,10 +191,15 @@ export class BrowserController {
       const tree = await page.evaluate(
         ({ maxDepth, maxNodes }) => {
           let left = maxNodes;
+          let dropped = false;
           function walk(el: Element, depth: number): Record<string, unknown> | null {
-            if (depth > maxDepth || left-- <= 0) return null;
+            if (depth > maxDepth || left-- <= 0) {
+              dropped = true;
+              return null;
+            }
             const role = el.getAttribute('role') || el.tagName.toLowerCase();
             const name = (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 120);
+            if (el.children.length > 100) dropped = true;
             const children = Array.from(el.children)
               .slice(0, 100)
               .map((child) => walk(child, depth + 1))
@@ -185,7 +207,7 @@ export class BrowserController {
             return { role, name, ...(children.length ? { children } : {}) };
           }
           const result = document.body ? walk(document.body, 0) : null;
-          return { root: result, truncated: left <= 0 };
+          return { root: result, truncated: dropped };
         },
         { maxDepth: a.maxDepth, maxNodes: MAX_NODES },
       );

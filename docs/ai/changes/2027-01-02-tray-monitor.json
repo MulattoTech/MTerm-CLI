@@ -1,0 +1,50 @@
+{
+  "change_id": "2027-01-02-tray-monitor",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Source copied from the installed tray monitor on the owner’s PC; original author not recorded. Build script, test and README self-reported.",
+  "updated_at": "2027-01-02T07:19:47Z",
+  "base_sha": "b954143",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ai/changes/2027-01-02-tray-monitor.json",
+    "docs/roadmap/review.json",
+    "tests/tray-monitor.test.mjs",
+    "tray/MTermTrayMonitor.cs",
+    "tray/README.md",
+    "tray/build.ps1"
+  ],
+  "decisions": ["Only the current (v2) source is kept; no compiled program is committed."],
+  "tests": [
+    {
+      "command": "node --test tests/tray-monitor.test.mjs",
+      "result": "Windows, Node 24.21.0: failed without the build script, passes with it."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Records an existing local tool; no acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Records an existing local tool; no acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Records an existing local tool; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The tray menu itself was not exercised by hand from this build.",
+    "The installed program was not replaced."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "None."
+}

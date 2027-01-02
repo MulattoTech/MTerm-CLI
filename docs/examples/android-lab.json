@@ -1,0 +1,81 @@
+{
+  "label": "Synthetic Android Lab",
+  "adb": "C:\\Android\\platform-tools\\adb.exe",
+  "serial": "emulator-5554",
+  "package": "org.example.syntheticlab",
+  "width": 96,
+  "height": 64,
+  "preview": true,
+  "ocr": false,
+  "control": false,
+  "seconds": 300,
+  "steps": 8,
+  "tolerance": 0,
+  "screens": [
+    {
+      "id": "home",
+      "anchors": [
+        [1, 1, "1c3760"],
+        [94, 1, "1c3760"],
+        [1, 62, "1c3760"]
+      ]
+    },
+    {
+      "id": "menu",
+      "anchors": [
+        [1, 1, "277da1"],
+        [94, 1, "277da1"],
+        [1, 62, "277da1"]
+      ]
+    },
+    {
+      "id": "squad",
+      "anchors": [
+        [1, 1, "43aa8b"],
+        [94, 1, "43aa8b"],
+        [1, 62, "43aa8b"]
+      ]
+    },
+    {
+      "id": "turn",
+      "anchors": [
+        [1, 1, "f9c74f"],
+        [94, 1, "f9c74f"],
+        [1, 62, "f9c74f"]
+      ]
+    },
+    {
+      "id": "enemy_choice",
+      "anchors": [
+        [1, 1, "f9844a"],
+        [94, 1, "f9844a"],
+        [1, 62, "f9844a"]
+      ]
+    },
+    {
+      "id": "results",
+      "anchors": [
+        [1, 1, "90be6d"],
+        [94, 1, "90be6d"],
+        [1, 62, "90be6d"]
+      ]
+    },
+    {
+      "id": "leaderboard",
+      "anchors": [
+        [1, 1, "577590"],
+        [94, 1, "577590"],
+        [1, 62, "577590"]
+      ]
+    }
+  ],
+  "actions": [
+    { "id": "open_menu", "from": "home", "to": "menu", "tap": [15, 52] },
+    { "id": "choose_squad", "from": "menu", "to": "squad", "tap": [26, 48] },
+    { "id": "begin_turn", "from": "squad", "to": "turn", "tap": [76, 53] },
+    { "id": "select_enemy", "from": "turn", "to": "enemy_choice", "tap": [66, 33] },
+    { "id": "finish_encounter", "from": "enemy_choice", "to": "results", "tap": [81, 54] },
+    { "id": "open_leaderboard", "from": "results", "to": "leaderboard", "tap": [74, 51] },
+    { "id": "return_home", "from": "leaderboard", "to": "home", "tap": [8, 7] }
+  ]
+}

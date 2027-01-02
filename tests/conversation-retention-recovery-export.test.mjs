@@ -2,7 +2,7 @@
 // AI-Change: 2026-11-16-chat-continuity-recovery-export (OpenAI / GPT-6; self-reported)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, symlink, writeFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ import { exportLocalRecoveryPacket } from '../dist/conversation-retention-recove
 
 const id = 'synthetic-export-52';
 async function fixture() {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-export-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-export-')));
   const archiveRoot = join(root, 'archive');
   const exportDirectory = join(root, 'exports');
   await mkdir(archiveRoot);

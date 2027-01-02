@@ -2,7 +2,7 @@
 // AI-Change: 2026-11-16-chat-continuity-recovery-handoff (OpenAI / GPT-6; self-reported)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, writeFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { recordLocalConversationObservation } from '../dist/conversation-retention-recorder.js';
@@ -11,7 +11,7 @@ import { buildLocalRecoveryHandoffDraft } from '../dist/conversation-retention-r
 
 const id = 'synthetic-handoff-54';
 async function fixture(content = 'Synthetic Sample goal') {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-handoff-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-handoff-')));
   const archiveRoot = join(root, 'archive'),
     exportDirectory = join(root, 'exports');
   await mkdir(archiveRoot);

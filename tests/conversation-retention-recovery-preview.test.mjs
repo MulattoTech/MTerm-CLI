@@ -2,7 +2,7 @@
 // AI-Change: 2026-11-16-chat-continuity-recovery-preview (OpenAI / GPT-6; self-reported)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, symlink, writeFile, realpath } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import { previewLocalRecoveryExport } from '../dist/conversation-retention-recov
 
 const id = 'synthetic-preview-53';
 async function fixture() {
-  const root = await mkdtemp(join(tmpdir(), 'mterm-preview-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'mterm-preview-')));
   const archiveRoot = join(root, 'archive'),
     exportDirectory = join(root, 'exports');
   await mkdir(archiveRoot);

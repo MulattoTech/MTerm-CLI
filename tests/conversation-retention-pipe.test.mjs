@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 // AI-Change: 2026-11-16-chat-continuity-pipe (OpenAI / GPT-6; self-reported)
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+// Needs Windows (named pipes, DPAPI, whoami, NT paths).
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

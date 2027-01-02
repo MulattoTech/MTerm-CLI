@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 // AI-Change: 2026-11-16-chat-continuity-process-token-evidence (OpenAI / GPT-6; self-reported)
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+// Needs Windows (named pipes, DPAPI, whoami, NT paths).
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip;
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

@@ -31,6 +31,10 @@ const observedBlock = [
   "      });",
 ].join('\n') + '\n';
 
+// The qualifier moved from integrations/mcp-manager to manager/ in MTerm-CLI: one fixed path line differs.
+const oldRoot = "const sourceRoot = path.resolve(managerRoot, '../..');\n";
+const movedRoot = "const sourceRoot = path.resolve(managerRoot, '..');\n";
+
 function normalizeEol(text) {
   if (text.includes('\r\n')) {
     if (text.replaceAll('\r\n', '').includes('\n')) throw new Error('mixed_source_line_endings');
@@ -51,7 +55,8 @@ function reverseCandidateInstrumentation(source) {
   source = normalizeEol(source);
   exactlyOnce(source, importLine);
   exactlyOnce(source, observedBlock);
-  return source.replace(importLine, '').replace(observedBlock, oldBlock);
+  exactlyOnce(source, movedRoot);
+  return source.replace(importLine, '').replace(observedBlock, oldBlock).replace(movedRoot, oldRoot);
 }
 
 function gitBlobSha(text) {

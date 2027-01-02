@@ -10,7 +10,7 @@ This is not the six-tool staging gateway in `gateway/`.
 
 - **UTC date:** 2027-01-02
 - **Provider / model:** Anthropic Claude / unknown (self-reported)
-- **Base:** MTerm-CLI `5f1998d`; source MTechLabs-Access `integrations/mcp-manager` on `main`, brought over with its history
+- **Base:** MTerm-CLI `5f1998d`; source MTechLabs-Access `integrations/mcp-manager` on `main`, brought over with its history, up to its PRs 61 and 66
 - **Decision:** the owner asked for everything about the MTerm-CLI tool to live in this repository
 - **Changed after the copy:** the repository root that upstream qualification uses, the paths the updater uses for itself and for its record, the runbook's location note, one
   test for those paths, and `.github/workflows/manager.yml`

@@ -5,18 +5,23 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { serve, run, Budget, PackError, cut } from './pack.mjs';
 import { definitions, enclosing, languageOf, signature } from './lang.mjs';
+import { lockCheckout, network, GitRefused } from './git-lock.mjs';
 
 const TEST = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.\w+$|(^|\/)test_[^/]+\.py$/;
 const CODE = ['*.py', '*.pyi', '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs'];
 
 async function root(dir) {
   if (!path.isAbsolute(dir ?? '')) throw new PackError('dir must be the absolute path of the checkout.');
-  const top = (await run('git', ['-C', dir, 'rev-parse', '--show-toplevel'])).trim();
-  return path.resolve(top);
+  if (network(dir)) throw new PackError('dir must not be a network path.');
+  try {
+    return await lockCheckout(dir);
+  } catch (error) {
+    if (error instanceof GitRefused) throw new PackError(error.message);
+    throw new PackError('dir is not inside a git checkout.');
+  }
 }
-// core.fsmonitor names a program that git would start while listing files: a checkout must not run one here.
-const git = (top, args, okCodes = [0]) =>
-  run('git', ['-C', top, '-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', ...args], { okCodes });
+// lockCheckout has put the lock into the environment that these inherit.
+const git = (top, args, okCodes = [0]) => run('git', ['-C', top, '-c', 'core.quotepath=off', ...args], { okCodes });
 const inside = (top, file) => {
   const full = path.resolve(top, file);
   const rel = path.relative(top, full);

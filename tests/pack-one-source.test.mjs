@@ -33,6 +33,7 @@ async function read(dir, checkout, want) {
     ['code/worker.mjs', 'worker.mjs'],
     ['code/lang.mjs', 'lang.mjs'],
     ['shared/pack.mjs', 'pack.mjs'],
+    ['shared/git-lock.mjs', 'git-lock.mjs'],
   ])
     await fs.copyFile(path.join(repo, 'packs', 'src', from), path.join(dir, to));
   const child = spawn(process.execPath, [path.join(dir, 'worker.mjs')], {

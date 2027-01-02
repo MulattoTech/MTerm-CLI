@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 const src = path.join(import.meta.dirname, 'src');
 const target = path.join(import.meta.dirname, '..', 'manager', 'lib', 'packs');
 const PACKS = ['code', 'github', 'pr-review', 'test-logs'];
-const SHARED = ['github.mjs', 'logs.mjs', 'pack.mjs', 'parse.mjs'];
+const SHARED = ['git-lock.mjs', 'github.mjs', 'logs.mjs', 'pack.mjs', 'parse.mjs'];
 
 /** Name in the gateway's one folder, and the source it comes from. */
 export function gatewayFiles() {

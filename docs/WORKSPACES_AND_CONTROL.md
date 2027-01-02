@@ -12,6 +12,7 @@ Both features are off until you turn them on.
 | `mterm_handoff` | Record what is done and next, so another chat or app can continue |
 | `mterm_computer_look` | List the windows you allowed, or see one |
 | `mterm_computer_act` | Mouse and keyboard to one of those windows, then see it again |
+| `mterm_tactics` | Board positions, movement, threats, attack odds and a playbook for grid games |
 
 Memory is plain files in the folder you name. There is no database or server. Give Codex and the
 gateway the same folder and they share it. Text that looks like a password or key is refused.
@@ -60,3 +61,69 @@ window works; it needs no support from the game. Use windowed or borderless mode
   window comes to the front, and releases every key it held.
 - Use a window title that only the game has. `*` allows every window except sign-in prompts and
   password managers, which gives the model as much reach as you have.
+
+## Android games through scrcpy
+
+Any game on an Android phone or emulator can be played through [scrcpy](https://github.com/Genymobile/scrcpy),
+which shows the screen in a Windows window and turns the mouse into touch.
+
+```powershell
+scrcpy --window-title "Tacticus" --stay-awake
+```
+
+Then allow that window: `--computer-window Tacticus`, or `"windows": ["Tacticus"]` in the gateway.
+
+| Touch | Action |
+| --- | --- |
+| Tap | `{ "type": "click", "x": 200, "y": 400 }` |
+| Long press | the same with `"ms": 800` |
+| Swipe or drag a unit | `{ "type": "drag", "x": 200, "y": 700, "toX": 200, "toY": 300, "ms": 400 }` |
+| Back | `{ "type": "click", "x": 200, "y": 400, "button": "right" }` |
+| Pinch | `down ctrl`, a `drag`, `up ctrl` in one call |
+
+- Any phone resolution and either orientation works: positions are pixels of the picture, which is
+  the window scaled to at most `maxWidth` (1280 unless you give one, up to 1920). Make the window
+  large enough that the text is readable, and keep it fully on screen.
+- After a rotation or resize, the next action is refused with `CHANGED` until the model looks again.
+- Keep scrcpy's default mouse mode. `--mouse=uhid` captures the pointer and positions stop working.
+- Use it for your own game or one that allows automation. Warhammer 40,000: Tacticus itself is an
+  online game; check its terms, as accounts can be banned for automation.
+
+## Grid and hex games
+
+`mterm_tactics` gives the model the arithmetic it does badly by eye:
+
+| `op` | Gives |
+| --- | --- |
+| `guide` | A turn-by-turn playbook: resume, identify the screen, calibrate, plan, act, verify, remember |
+| `cells` | The screen position of every cell |
+| `moves` | Where a unit can go, whom it can strike from there, and who can strike it next turn |
+| `odds` | Average, low and high damage and the chance to kill, with armour, piercing, variance and crits |
+
+A board is `{ "layout": "rows", "cols": 9, "rows": 7, "origin": {"x":120,"y":300}, "step": {"x":70,"y":60} }`:
+the centre of cell `[0,0]` and the spacing between cell centres on the picture. Use `columns` for
+flat-topped hexes and `square` for square grids; `shift: -1` if the first offset row sits left or
+up. Pass `board` to `look` or `act` to have `column,row` written on each cell, and to click with
+`{ "type": "click", "cell": [3,4] }`.
+
+Boards drawn in strong perspective do not fit this model. Movement costs, line of sight and special
+abilities differ between games and are left to the model, which can record what it learns with
+`mterm_remember`.
+
+### Warhammer 40,000: Tacticus
+
+Add `"game": "tacticus"`. `guide` then includes the default damage, damage-type and terrain rules,
+and `odds` takes `type` (for example `power` or `bolter`) and `highGround`, `trench`, `razorWire`,
+`tallGrass`, `targetVehicle`, `gravis` and `heavyWeapon`.
+
+The rules are a dated summary of the community wiki. Character, ability, item, upgrade and event
+data is not included: it changes with each update, so the model reads it from the screen or looks it
+up when needed and saves it with `mterm_remember`. Blocks, traits beyond those named, and character
+abilities are not calculated. This project is not affiliated with Snowprint Studios or Games
+Workshop.
+
+## What the window check cannot do
+
+A window is chosen by its title, so another program with the same title would match. Input and
+pictures are refused when another window covers the target, but a click-through overlay is not
+detected and would appear in a picture.

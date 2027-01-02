@@ -9,12 +9,12 @@ import { checkToolPolicy } from '../lib/policy.mjs';
 
 const temp = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mterm-local-')));
 
-test('both features are off unless the configuration turns them on', () => {
+test('all features are off unless the configuration turns them on', () => {
   assert.deepEqual(localTools({}), []);
   assert.equal(isLocalTool({ computer: { enabled: false, windows: ['*'] } }, 'mterm_computer_act'), false);
   const names = localTools({ workspace: { enabled: true }, computer: { enabled: true } }).map(t => t.name);
   assert.deepEqual(names, ['mterm_workspace', 'mterm_remember', 'mterm_recall', 'mterm_handoff',
-    'mterm_computer_look', 'mterm_computer_act']);
+    'mterm_tactics', 'mterm_computer_look', 'mterm_computer_act']);
 });
 
 test('a web chat can open a workspace and resume it', async () => {
@@ -33,6 +33,7 @@ test('read-only mode allows searching memory but not control or saving', () => {
   const policy = { enabled: true, readOnly: true, maxInflight: 2 };
   const allowed = name => checkToolPolicy(policy, name, {}, {});
   assert.equal(allowed('mterm_recall'), null);
+  assert.equal(allowed('mterm_tactics'), null);
   for (const name of ['mterm_computer_act', 'mterm_computer_look', 'mterm_remember', 'mterm_handoff'])
     assert.equal(allowed(name).code, -32011, name);
 });

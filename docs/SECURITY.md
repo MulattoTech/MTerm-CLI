@@ -801,6 +801,6 @@ Off by default in the CLI and the gateway. Memory lives in an owner-named folder
 repository; project folders must lie inside named roots; Git state is read from files without
 starting Git; obvious keys and passwords are refused, which is not a complete secret scan.
 Computer control sends input and takes pictures only for windows whose titles the owner named,
-refuses sign-in prompts and password managers, checks the front window before every step, stops
+refuses sign-in prompts and password managers, checks the front window before every step and what lies under every point, refuses chords that switch windows, stops
 when the mouse is in the top-left corner and releases held keys. Screen text is untrusted data and
 may carry instructions aimed at the model. Allowing a terminal or `*` amounts to full command access.

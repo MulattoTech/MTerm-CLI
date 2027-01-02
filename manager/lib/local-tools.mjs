@@ -3,6 +3,7 @@
 // Both are off unless the configuration turns them on. The work is done by the shared modules in ./packs.
 import { createWorkspaces, WORKSPACE_TOOLS } from './packs/workspace.mjs';
 import { createComputer, computerContent, ACTION_HELP } from './packs/computer.mjs';
+import { tactics } from './packs/tactics.mjs';
 
 const object = (properties, required) => ({ type: 'object', additionalProperties: false, properties, required });
 const listed = (name, description, inputSchema, readOnly) => ({
@@ -16,13 +17,25 @@ const workspaceTools = WORKSPACE_TOOLS.map(tool => listed(tool.name, tool.descri
 
 const window = { type: 'string', maxLength: 200 };
 const maxWidth = { type: 'integer', minimum: 320, maximum: 1920 };
+const cell = { type: 'array', minItems: 2, maxItems: 2, items: { type: 'integer' } };
+const board = { type: 'object' };
+const amount = { type: 'number' };
 const computerTools = [
+  listed('mterm_tactics',
+    'For grid games; game tacticus adds its default rules. op guide: how to play well. moves: where a unit can go, what it can strike and who can strike it. odds: damage and kill chance. cells: screen positions.',
+    object({ op: { type: 'string', enum: ['guide', 'cells', 'moves', 'odds'] }, board, from: cell, move: amount,
+      range: amount, blocked: { type: 'array', maxItems: 400, items: cell },
+      enemies: { type: 'array', maxItems: 40, items: { type: 'object' } }, hits: amount, damage: amount, armour: amount,
+      pierce: amount, variance: amount, critChance: amount, critDamage: amount, health: amount, game: { type: 'string', enum: ['tacticus'] },
+      type: { type: 'string', maxLength: 20 },
+      ...Object.fromEntries(['highGround', 'trench', 'razorWire', 'tallGrass', 'targetVehicle', 'gravis', 'heavyWeapon']
+        .map(flag => [flag, { type: 'boolean' }])) }, ['op']), true),
   listed('mterm_computer_look',
     'No window: list the windows you may control. With window: a picture of it, to read positions from.',
-    object({ window, maxWidth }, []), true),
+    object({ window, maxWidth, board }, []), true),
   listed('mterm_computer_act',
     'Send mouse and keyboard to one allowed window, then see it again. Batch several steps per call. ' + ACTION_HELP,
-    object({ window, maxWidth, look: { type: 'boolean' }, actions: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object' } } },
+    object({ window, maxWidth, board, look: { type: 'boolean' }, actions: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object' } } },
       ['window', 'actions']), false),
 ];
 
@@ -46,6 +59,7 @@ export async function executeLocalTool(config, name, args = {}) {
         Object.keys(args).some(key => !Object.hasOwn(tool.inputSchema.properties, key))) {
       throw Object.assign(new Error('Unsupported input.'), { code: 'INVALID_ARGUMENT' });
     }
+    if (name === 'mterm_tactics') return { content: [{ type: 'text', text: JSON.stringify(tactics(args)) }] };
     if (name.startsWith('mterm_computer_')) {
       computer ??= createComputer({ windows: config.computer.windows });
       return computerContent(await (name.endsWith('_look') ? computer.look(args) : computer.act(args)));

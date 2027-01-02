@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Project workspaces with notes and handoffs, kept as plain files in a folder the owner picks.
 // Shared by the CLI and the gateway (packs/sync-gateway.mjs copies it), so it uses Node alone and starts no process.
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -40,7 +41,9 @@ async function gitState(folder) {
   if (/^[\\/]{2}/.test(dir)) return null;
   const head = (await read(path.join(dir, 'HEAD')))?.trim();
   if (!head) return null;
-  if (!head.startsWith('ref: ')) return { branch: null, commit: head.slice(0, 12) };
+  // Only a commit hash is ever shown, so a redirected file cannot be read out through these.
+  const hash = (value) => (/^[0-9a-f]{40,64}$/.test(value ?? '') ? value.slice(0, 12) : null);
+  if (!head.startsWith('ref: ')) return hash(head) && { branch: null, commit: hash(head) };
   const ref = head.slice(5);
   if (!/^refs\/[A-Za-z0-9._\/-]+$/.test(ref) || ref.includes('..')) return null;
   const shared = (await read(path.join(dir, 'commondir')))?.trim();
@@ -51,7 +54,7 @@ async function gitState(folder) {
       ?.split('\n')
       .find((line) => line.endsWith(' ' + ref))
       ?.split(' ')[0];
-  return { branch: ref.replace('refs/heads/', ''), commit: commit?.slice(0, 12) ?? null };
+  return { branch: ref.replace('refs/heads/', ''), commit: hash(commit) };
 }
 
 export async function createWorkspaces({ dir, roots, allowWrite = false, now = () => new Date() }) {
@@ -65,13 +68,25 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
       refuse('INVALID_ARGUMENT', 'A workspace name is 1 to 48 lowercase letters, digits or dashes.');
     return path.join(home, name);
   };
+  // Nothing in the memory folder may be a link that leads somewhere else.
+  async function plain(target) {
+    const stat = await fs.lstat(target).catch(() => null);
+    if (stat?.isSymbolicLink() || (stat?.isFile() && stat.nlink > 1))
+      refuse('LINK_REFUSED', 'The memory folder holds a link; remove it.');
+    return target;
+  }
+  const memory = async (name, file) => plain(path.join(await plain(folderOf(name)), file));
+  /** The saved workspace, whose project must still lie inside the roots. */
   async function record(name) {
-    const raw = await fs.readFile(path.join(folderOf(name), 'workspace.json'), 'utf8').catch(() => null);
+    const raw = await fs.readFile(await memory(name, 'workspace.json'), 'utf8').catch(() => null);
     if (raw === null) refuse('NO_WORKSPACE', `No workspace called ${name}. Open it with a path first.`);
-    return JSON.parse(raw);
+    const saved = JSON.parse(raw);
+    if (typeof saved.path !== 'string' || !allowed.some((root) => inside(root, path.resolve(saved.path))))
+      refuse('OUTSIDE_ROOT', 'That workspace is outside the allowed folders.');
+    return saved;
   }
   async function entries(name, file) {
-    const raw = await fs.readFile(path.join(folderOf(name), file), 'utf8').catch(() => '');
+    const raw = await fs.readFile(await memory(name, file), 'utf8').catch(() => '');
     return raw
       .split('\n')
       .filter(Boolean)
@@ -85,7 +100,7 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
   }
   async function append(name, file, entry) {
     await record(name);
-    const target = path.join(folderOf(name), file);
+    const target = await memory(name, file);
     const size = (await fs.stat(target).catch(() => ({ size: 0 }))).size;
     if (size > MAX_FILE) refuse('MEMORY_FULL', `${file} is full; start a new workspace.`);
     await fs.appendFile(target, JSON.stringify(entry) + '\n', { mode: 0o600 });
@@ -94,6 +109,9 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
   /** The project folder, which must already lie inside a root; it is made when writing is allowed. */
   async function projectFolder(input) {
     const target = path.resolve(allowed[0], input);
+    // Checked on the name first, so no outside or network location is ever touched.
+    if (/^[\\/]{2}/.test(target) || ![...allowed, ...roots].some((root) => inside(path.resolve(root), target)))
+      refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
     let existing = target;
     while (!(await fs.stat(existing).catch(() => null))) {
       if (path.dirname(existing) === existing) refuse('OUTSIDE_ROOT', 'That folder is outside the allowed folders.');
@@ -147,15 +165,14 @@ export async function createWorkspaces({ dir, roots, allowWrite = false, now = (
       const folder = folderOf(name);
       if (input !== undefined) {
         const project = await projectFolder(text(input, 'path', 1024));
-        await fs.mkdir(folder, { recursive: true, mode: 0o700 });
-        const temp = path.join(folder, `.workspace-${process.pid}.tmp`);
-        await fs.writeFile(temp, JSON.stringify({ name, path: project, opened: now().toISOString() }), { mode: 0o600 });
+        await fs.mkdir(await plain(folder), { recursive: true, mode: 0o700 });
+        const temp = path.join(folder, `.workspace-${randomUUID()}.tmp`);
+        await fs.writeFile(temp, JSON.stringify({ name, path: project, opened: now().toISOString() }), {
+          mode: 0o600,
+          flag: 'wx',
+        });
         await fs.rename(temp, path.join(folder, 'workspace.json'));
       }
-      const { path: saved } = await record(name);
-      // The roots may have narrowed since the workspace was saved.
-      if (!allowed.some((root) => inside(root, saved)))
-        refuse('OUTSIDE_ROOT', 'That workspace is outside the allowed folders.');
       return briefing(name);
     },
     async remember({ workspace, kind = 'note', text: value } = {}) {

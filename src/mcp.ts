@@ -160,6 +160,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
     allowWrite: options.allowWrite,
   });
   const computerModule = options.allowComputer ? await import('./shared/computer.mjs') : undefined;
+  const tacticsModule = computerModule ? await import('./shared/tactics.mjs') : undefined;
   const computer = computerModule?.createComputer({ windows: options.computerWindows ?? [] });
   const admission = new WorkAdmission();
   const audit: Array<{ at: string; tool: string; outcome: string; durationMs: number }> = [];
@@ -587,15 +588,63 @@ export async function runMcp(options: HostOptions): Promise<void> {
           );
         }
       }
-      if (computer && computerModule) {
+      if (computer && computerModule && tacticsModule) {
         const picture = (work: () => Promise<Record<string, unknown>>) =>
           passOn(async () => computerModule.computerContent(await work()) as unknown as DesktopTextResult);
         const window = z.string().min(1).max(200);
         const maxWidth = z.number().int().min(320).max(1920).optional();
+        const cell = z.array(z.number().int().min(0).max(39)).length(2);
+        const point = z.strictObject({ x: z.number(), y: z.number() });
+        const board = z
+          .strictObject({
+            layout: z.enum(['rows', 'columns', 'square']).optional(),
+            shift: z.union([z.literal(1), z.literal(-1)]).optional(),
+            cols: z.number().int(),
+            rows: z.number().int(),
+            origin: point,
+            step: point,
+          })
+          .optional();
+        const amount = z.number().optional();
+        add(
+          'mterm_tactics',
+          'For grid games; game tacticus adds its default rules. op guide: how to play well. moves: where a unit can go, what it can strike and who can strike it. odds: damage and kill chance. cells: screen positions.',
+          z.strictObject({
+            op: z.enum(['guide', 'cells', 'moves', 'odds']),
+            game: z.literal('tacticus').optional(),
+            type: z.string().max(20).optional(),
+            highGround: z.boolean().optional(),
+            trench: z.boolean().optional(),
+            razorWire: z.boolean().optional(),
+            tallGrass: z.boolean().optional(),
+            targetVehicle: z.boolean().optional(),
+            gravis: z.boolean().optional(),
+            heavyWeapon: z.boolean().optional(),
+            board,
+            from: cell.optional(),
+            move: amount,
+            range: amount,
+            blocked: z.array(cell).max(400).optional(),
+            enemies: z
+              .array(z.strictObject({ cell, move: amount, range: amount }))
+              .max(40)
+              .optional(),
+            hits: amount,
+            damage: amount,
+            armour: amount,
+            pierce: amount,
+            variance: amount,
+            critChance: amount,
+            critDamage: amount,
+            health: amount,
+          }),
+          true,
+          (args) => passOn(async () => tacticsModule.tactics(args as never)),
+        );
         add(
           'mterm_computer_look',
           'No window: list the windows you may control. With window: a picture of it, to read positions from.',
-          z.strictObject({ window: window.optional(), maxWidth }),
+          z.strictObject({ window: window.optional(), maxWidth, board }),
           true,
           (args) => picture(() => computer.look(args as never)),
           true,
@@ -609,6 +658,7 @@ export async function runMcp(options: HostOptions): Promise<void> {
             actions: z.array(z.record(z.string(), z.unknown())).min(1).max(60),
             maxWidth,
             look: z.boolean().optional(),
+            board,
           }),
           false,
           (args) => picture(() => computer.act(args as never)),

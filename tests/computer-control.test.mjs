@@ -45,6 +45,11 @@ test('actions are checked and bounded before anything runs', async () => {
     [],
     [{ type: 'run' }],
     [{ type: 'key', key: 'win+r' }],
+    [{ type: 'key', key: 'alt+tab' }],
+    [
+      { type: 'down', key: 'alt' },
+      { type: 'key', key: 'tab' },
+    ],
     [{ type: 'click', x: -1, y: 1 }],
     [
       { type: 'wait', ms: 10000 },
@@ -77,4 +82,12 @@ test('the CLI flag needs named windows', () => {
   ]);
   assert.throws(() => parseHost([...base, '--memory-dir', 'relative']));
   assert.ok(parseHost([...base, '--memory-dir', path.resolve('m')]).memoryDir);
+});
+
+test('a picture of another size is reported to the helper, which refuses', async () => {
+  const calls = [];
+  const computer = fake(['*'], calls);
+  await computer.look({ window: 'My Game' });
+  await computer.act({ window: 'My Game', actions: [{ type: 'wait', ms: 10 }] });
+  assert.deepEqual(calls.at(-1).seen, { width: 10, height: 10 });
 });

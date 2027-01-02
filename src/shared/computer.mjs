@@ -3,6 +3,7 @@
 // Windows only. One PowerShell helper stays running, so actions are not slowed by a new process each time.
 // Shared by the CLI and the gateway (packs/sync-gateway.mjs copies it), so it uses Node alone.
 import { spawn } from 'node:child_process';
+import { centre, readBoard } from './tactics.mjs';
 
 export class ComputerRefused extends Error {
   constructor(code, message) {
@@ -46,7 +47,8 @@ const keyCode = (name) => {
 };
 
 /** Checks a list of actions and turns it into the small steps the helper runs. */
-export function planActions(actions) {
+export function planActions(actions, board) {
+  const grid = board === undefined ? undefined : readBoard(board);
   if (!Array.isArray(actions) || actions.length < 1 || actions.length > MAX_ACTIONS)
     refuse('INVALID_ARGUMENT', `Give 1 to ${MAX_ACTIONS} actions.`);
   let total = 0;
@@ -61,15 +63,31 @@ export function planActions(actions) {
     if (!BUTTONS.includes(name)) refuse('INVALID_ARGUMENT', 'button is left, right or middle.');
     return name;
   };
-  return actions.map((a) => {
+  // Chords that leave the window are refused, however the keys are put together.
+  const held = new Set();
+  const noEscape = (codes) => {
+    const all = new Set([...held, ...codes]);
+    if ((all.has(KEYS.alt) && (all.has(KEYS.tab) || all.has(KEYS.esc))) || (all.has(KEYS.ctrl) && all.has(KEYS.esc)))
+      refuse('INVALID_ARGUMENT', 'Keys that switch away from the window are not allowed.');
+    return codes;
+  };
+  // A board cell may stand in for a position.
+  const place = (a) => {
+    if (!a?.cell && !a?.toCell) return a;
+    if (!grid) refuse('INVALID_ARGUMENT', 'Give the board to use cells.');
+    const to = a.toCell ? centre(grid, a.toCell) : undefined;
+    return { ...a, ...(a.cell ? centre(grid, a.cell) : {}), ...(to ? { toX: to.x, toY: to.y } : {}) };
+  };
+  return actions.map(place).map((a) => {
     switch (a?.type) {
       case 'move':
         return { do: 'move', ...point(a) };
-      case 'click':
-        return {
-          do: 'click', ...point(a), button: button(a),
-          count: number(a.count, 'count', 1, 3, 1), ms: spend(number(a.ms, 'ms', 10, 5000, 40)),
-        };
+      case 'click': {
+        const count = number(a.count, 'count', 1, 3, 1);
+        const ms = number(a.ms, 'ms', 10, 5000, 40);
+        spend(ms * count);
+        return { do: 'click', ...point(a), button: button(a), count, ms };
+      }
       case 'drag':
         return {
           do: 'drag', ...point(a), toX: number(a.toX, 'toX', 0, 20000), toY: number(a.toY, 'toY', 0, 20000),
@@ -85,12 +103,18 @@ export function planActions(actions) {
       case 'key': {
         const names = String(a.key ?? '').split('+');
         if (names.length > 4) refuse('INVALID_ARGUMENT', 'At most four keys together.');
-        return { do: 'key', keys: names.map(keyCode), ms: spend(number(a.ms, 'ms', 10, 10000, 50)) };
+        return { do: 'key', keys: noEscape(names.map(keyCode)), ms: spend(number(a.ms, 'ms', 10, 10000, 50)) };
       }
-      case 'down':
-        return { do: 'down', keys: [keyCode(a.key)] };
-      case 'up':
-        return { do: 'up', keys: [keyCode(a.key)] };
+      case 'down': {
+        const keys = noEscape([keyCode(a.key)]);
+        held.add(keys[0]);
+        return { do: 'down', keys };
+      }
+      case 'up': {
+        const keys = [keyCode(a.key)];
+        held.delete(keys[0]);
+        return { do: 'up', keys };
+      }
       case 'text': {
         if (typeof a.text !== 'string' || !a.text || a.text.length > 500)
           refuse('INVALID_ARGUMENT', 'text needs 1 to 500 characters.');
@@ -109,6 +133,7 @@ export function planActions(actions) {
 
 const HOST = String.raw`
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
@@ -124,6 +149,7 @@ public static class Mt {
   [StructLayout(LayoutKind.Explicit)] public struct U { [FieldOffset(0)] public MOUSE mi; [FieldOffset(0)] public KEY ki; }
   [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public U u; }
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
   [DllImport("user32.dll")] public static extern bool EnumWindows(Each f, IntPtr l);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
@@ -136,6 +162,12 @@ public static class Mt {
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  public static bool OnTop(IntPtr h, int x, int y) {
+    var p = new POINT { X = x, Y = y };
+    return GetAncestor(WindowFromPoint(p), 2) == h;
+  }
   [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
   [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, INPUT[] i, int size);
   public static List<object[]> List() {
@@ -174,14 +206,15 @@ public static class Mt {
   }
 }
 '@
-[void][Mt]::SetProcessDPIAware()
+# Real pixels on every monitor, whatever its scaling; older Windows has only the simpler call.
+try { if (-not [Mt]::SetProcessDpiAwarenessContext([IntPtr](-4))) { throw 'no' } } catch { [void][Mt]::SetProcessDPIAware() }
 $down = @{ left = 2; right = 8; middle = 32 }
 $up = @{ left = 4; right = 16; middle = 64 }
 
 function Get-Windows {
   foreach ($w in [Mt]::List()) {
     $p = Get-Process -Id $w[2] -ErrorAction SilentlyContinue
-    @{ id = $w[0]; title = $w[1]; process = $(if ($p) { $p.ProcessName } else { '' }) }
+    @{ pid = $w[2]; id = $w[0]; title = $w[1]; process = $(if ($p) { $p.ProcessName } else { '' }) }
   }
 }
 function Get-Area($h) {
@@ -193,7 +226,8 @@ function Get-Area($h) {
 function Set-Front($h) {
   if ([Mt]::IsIconic($h)) { [void][Mt]::ShowWindow($h, 9) }
   if ([Mt]::GetForegroundWindow() -ne $h) {
-    [Mt]::Key(18, $false); [void][Mt]::SetForegroundWindow($h); [Mt]::Key(18, $true)
+    # An empty mouse movement lets this process set the front window without pressing any key.
+    [Mt]::Mouse(1, 0, 0, 0); [void][Mt]::SetForegroundWindow($h)
     Start-Sleep -Milliseconds 150
   }
   if ([Mt]::GetForegroundWindow() -ne $h) { throw 'FOCUS: the window could not be brought to the front' }
@@ -204,14 +238,45 @@ function Assert-Safe($h) {
   if ($c.X -le $v.Left + 2 -and $c.Y -le $v.Top + 2) { throw 'STOPPED: the mouse is in the top-left corner' }
   if ([Mt]::GetForegroundWindow() -ne $h) { throw 'FOCUS: another window came to the front' }
 }
-function Get-Shot($area, $maxWidth) {
+function Get-Size($area, $maxWidth) {
+  $width = [Math]::Min($area.w, $maxWidth)
+  @{ width = $width; height = [int][Math]::Max(1, $area.h * $width / $area.w) }
+}
+function Assert-Uncovered($h, $x, $y) {
+  if (-not [Mt]::OnTop($h, $x, $y)) { throw 'COVERED: another window is over that part' }
+}
+function Assert-Visible($h, $area) {
+  foreach ($i in 1..5) { foreach ($j in 1..5) {
+    Assert-Uncovered $h ($area.x + [int](($area.w - 1) * ($i - 0.5) / 5)) ($area.y + [int](($area.h - 1) * ($j - 0.5) / 5))
+  } }
+}
+# Scroll and camera turns act where the pointer is, so it must be over the window first.
+function Set-Pointer($h, $area) {
+  $c = New-Object Mt+POINT; [void][Mt]::GetCursorPos([ref]$c)
+  if (-not [Mt]::OnTop($h, $c.X, $c.Y)) { [void][Mt]::SetCursorPos($area.x + $area.w / 2, $area.y + $area.h / 2) }
+  [void][Mt]::GetCursorPos([ref]$c)
+  Assert-Uncovered $h $c.X $c.Y
+}
+function Get-Shot($area, $maxWidth, $labels) {
   $bmp = New-Object System.Drawing.Bitmap($area.w, $area.h)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($area.x, $area.y, 0, 0, $bmp.Size)
   $g.Dispose()
-  $width = [Math]::Min($area.w, $maxWidth)
-  $height = [int][Math]::Max(1, $area.h * $width / $area.w)
+  $size = Get-Size $area $maxWidth
+  $width = $size.width; $height = $size.height
   if ($width -ne $area.w) { $small = New-Object System.Drawing.Bitmap($bmp, $width, $height); $bmp.Dispose(); $bmp = $small }
+  if ($labels) {
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $font = New-Object System.Drawing.Font('Consolas', 9, [System.Drawing.FontStyle]::Bold)
+    $format = New-Object System.Drawing.StringFormat
+    $format.Alignment = 'Center'; $format.LineAlignment = 'Center'
+    foreach ($l in $labels) {
+      $box = $g.MeasureString($l.text, $font)
+      $g.FillRectangle([System.Drawing.Brushes]::Black, [single]($l.x - $box.Width / 2), [single]($l.y - $box.Height / 2), $box.Width, $box.Height)
+      $g.DrawString($l.text, $font, [System.Drawing.Brushes]::Yellow, [single]$l.x, [single]$l.y, $format)
+    }
+    $g.Dispose()
+  }
   $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
   $quality = 75
   do {
@@ -243,6 +308,7 @@ function Invoke-Steps($h, $area, $scale, $steps) {
       if ($null -ne $s.x) {
         $px = $area.x + [int]($s.x * $scale); $py = $area.y + [int]($s.y * $scale)
         if ($px -ge $area.x + $area.w -or $py -ge $area.y + $area.h) { throw 'OUTSIDE: a point is outside the window' }
+        Assert-Uncovered $h $px $py
       }
       switch ($s.do) {
         'move' { [void][Mt]::SetCursorPos($px, $py) }
@@ -256,6 +322,7 @@ function Invoke-Steps($h, $area, $scale, $steps) {
         'drag' {
           $tx = $area.x + [int]($s.toX * $scale); $ty = $area.y + [int]($s.toY * $scale)
           if ($tx -ge $area.x + $area.w -or $ty -ge $area.y + $area.h) { throw 'OUTSIDE: a point is outside the window' }
+          Assert-Uncovered $h $tx $ty
           [void][Mt]::SetCursorPos($px, $py); $pressed = $s.button; [Mt]::Mouse($down[$s.button], 0, 0, 0)
           for ($n = 1; $n -le 10; $n++) {
             Start-Sleep -Milliseconds ([int]($s.ms / 10))
@@ -265,9 +332,16 @@ function Invoke-Steps($h, $area, $scale, $steps) {
           [Mt]::Mouse($up[$s.button], 0, 0, 0); $pressed = $null
         }
         'turn' {
-          for ($n = 0; $n -lt 10; $n++) { [Mt]::Mouse(1, [int]($s.dx / 10), [int]($s.dy / 10), 0); Start-Sleep -Milliseconds ([int]($s.ms / 10)) }
+          # Small movements must add up exactly, so each step sends the difference of two rounded positions.
+          Set-Pointer $h $area
+          $sx = 0; $sy = 0
+          for ($n = 1; $n -le 10; $n++) {
+            $nx = [int]($s.dx * $n / 10); $ny = [int]($s.dy * $n / 10)
+            [Mt]::Mouse(1, $nx - $sx, $ny - $sy, 0); $sx = $nx; $sy = $ny
+            Start-Sleep -Milliseconds ([int]($s.ms / 10))
+          }
         }
-        'scroll' { [Mt]::Mouse(2048, 0, 0, 120 * $s.amount) }
+        'scroll' { Set-Pointer $h $area; [Mt]::Mouse(2048, 0, 0, 120 * $s.amount) }
         'key' {
           foreach ($k in $s.keys) { $held.Add($k); [Mt]::Key($k, $false) }
           $left = $s.ms
@@ -279,17 +353,21 @@ function Invoke-Steps($h, $area, $scale, $steps) {
         'text' { foreach ($c in $s.text.ToCharArray()) { Assert-Safe $h; [Mt]::Char($c); Start-Sleep -Milliseconds 5 } }
         'wait' { Start-Sleep -Milliseconds $s.ms }
         'change' {
-          $first = Get-Patch $px $py $s.size
+          # The watched square stays inside the window.
+          $side = [Math]::Min($s.size, [Math]::Min($area.w, $area.h))
+          $px = [Math]::Max($area.x + [int]($side / 2), [Math]::Min($px, $area.x + $area.w - [int]($side / 2) - 1))
+          $py = [Math]::Max($area.y + [int]($side / 2), [Math]::Min($py, $area.y + $area.h - [int]($side / 2) - 1))
+          $first = Get-Patch $px $py $side
           $watch = [Diagnostics.Stopwatch]::StartNew()
-          while ($watch.ElapsedMilliseconds -lt $s.ms -and (Get-Patch $px $py $s.size) -eq $first) { Start-Sleep -Milliseconds 20 }
+          while ($watch.ElapsedMilliseconds -lt $s.ms -and (Get-Patch $px $py $side) -eq $first) { Start-Sleep -Milliseconds 20 }
         }
       }
       $done++
     }
   } finally {
     # Nothing stays pressed, whatever stopped the run.
-    foreach ($k in @($held)) { [Mt]::Key($k, $true) }
-    if ($pressed) { [Mt]::Mouse($up[$pressed], 0, 0, 0) }
+    foreach ($k in @($held)) { try { [Mt]::Key($k, $true) } catch {} }
+    if ($pressed) { try { [Mt]::Mouse($up[$pressed], 0, 0, 0) } catch {} }
   }
   $done
 }
@@ -300,12 +378,22 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     if ($q.op -eq 'list') { $r = @{ windows = @(Get-Windows) } }
     else {
       $h = [IntPtr][long]$q.id
+      # A handle can be reused by Windows, so it must still belong to the same program.
+      $owner = [uint32]0; [void][Mt]::GetWindowThreadProcessId($h, [ref]$owner)
+      if ($owner -ne $q.pid) { throw 'CHANGED: that window is gone; look again' }
       Set-Front $h
       $area = Get-Area $h
       $scale = [double]$area.w / [Math]::Min($area.w, $q.maxWidth)
       $r = @{}
+      # Positions from an old picture are wrong once the window is resized or turned.
+      if ($q.seen) {
+        $size = Get-Size $area $q.maxWidth
+        if ($size.width -ne $q.seen.width -or $size.height -ne $q.seen.height) {
+          throw 'CHANGED: the window changed size since the last picture; look again'
+        }
+      }
       if ($q.op -eq 'act') { $r.performed = Invoke-Steps $h $area $scale $q.steps; Start-Sleep -Milliseconds 120 }
-      if ($q.look) { $r += Get-Shot (Get-Area $h) $q.maxWidth }
+      if ($q.look) { $after = Get-Area $h; Assert-Visible $h $after; $r += Get-Shot $after $q.maxWidth $q.labels }
     }
     $out = @{ ok = $true; result = $r }
   } catch { $out = @{ ok = $false; error = $_.Exception.Message } }
@@ -343,11 +431,19 @@ function startHost() {
       if (!line.startsWith('{')) continue;
       const pending = waiting;
       waiting = undefined;
-      pending?.resolve(JSON.parse(line));
+      try {
+        pending?.resolve(JSON.parse(line));
+      } catch {
+        pending?.reject(new Error('The screen helper answered with something unreadable.'));
+        child.kill();
+      }
     }
   });
   child.stderr.on('data', (chunk) => (errors = (errors + chunk).slice(-2000)));
   child.on('error', (error) => end(error));
+  child.stdin.on('error', (error) => end(error));
+  // An idle helper never holds the program open; the timer below does while a request waits.
+  for (const part of [child, child.stdin, child.stdout, child.stderr]) part.unref?.();
   child.on('exit', () => end(new Error('The screen helper stopped. ' + errors.slice(0, 300))));
   child.stdin.write(Buffer.from(HOST, 'utf8').toString('base64') + '\n');
   return {
@@ -362,7 +458,11 @@ function startHost() {
           resolve: (value) => (clearTimeout(timer), resolve(value)),
           reject: (error) => (clearTimeout(timer), reject(error)),
         };
-        child.stdin.write(JSON.stringify(request) + '\n');
+        // Sent as plain ASCII, so the console's code page cannot change any character.
+        const wire = JSON.stringify(request).replace(/[\u0080-\uffff]/g, (c) =>
+          '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'),
+        );
+        child.stdin.write(wire + '\n');
       });
     },
   };
@@ -378,14 +478,15 @@ export function createComputer({ windows, host = startHost, platform = process.p
     !BLOCKED.test(w.process) && windows.some((p) => p === '*' || w.title.toLowerCase().includes(p.toLowerCase()));
   let running;
   let queue = Promise.resolve();
+  const pictured = new Map(); // The size of the last picture of each window.
 
   const ask = (request) => {
     const next = queue.then(async () => {
       if (platform !== 'win32') refuse('UNSUPPORTED_PLATFORM', 'Screen control needs Windows.');
-      if (!running || running.child?.exitCode !== null) running = host();
+      if (!running || running.child?.exitCode !== null || running.child?.signalCode || running.child?.killed) running = host();
       const answer = await running.ask(request);
       if (answer.ok) return answer.result;
-      const [, code, message] = /^(FOCUS|STOPPED|OUTSIDE): (.*)$/.exec(answer.error) ?? [];
+      const [, code, message] = /^(FOCUS|STOPPED|OUTSIDE|COVERED|CHANGED): (.*)$/.exec(answer.error) ?? [];
       return refuse(code ?? 'COMPUTER_ERROR', (message ?? answer.error).slice(0, 300));
     });
     queue = next.catch(() => {});
@@ -403,24 +504,44 @@ export function createComputer({ windows, host = startHost, platform = process.p
     return chosen[0];
   }
   const width = (value) => number(value, 'maxWidth', 320, 1920, 1280);
-  const picture = ({ image, ...rest }) => ({ ...rest, ...(image ? { image, mimeType: 'image/jpeg' } : {}) });
+  // "column,row" written on each cell, so the model can check its measurements and name cells.
+  const labels = (board) => {
+    if (board === undefined) return undefined;
+    const grid = readBoard(board);
+    const found = [];
+    for (let r = 0; r < grid.rows; r++)
+      for (let c = 0; c < grid.cols; c++) found.push({ ...centre(grid, [c, r]), text: c + ',' + r });
+    return found.slice(0, 400);
+  };
+  const picture = (id, { image, ...rest }) => {
+    if (image) pictured.set(id, { width: rest.width, height: rest.height });
+    return { ...rest, ...(image ? { image, mimeType: 'image/jpeg' } : {}) };
+  };
 
   return {
     /** No window: the windows that may be controlled. A window: a picture of it. */
-    async look({ window, maxWidth } = {}) {
+    async look({ window, maxWidth, board } = {}) {
       if (window === undefined) return list();
       const w = await target(window);
-      return picture({ window: w.title, ...(await ask({ op: 'look', id: w.id, look: true, maxWidth: width(maxWidth) })) });
+      const seen = await ask({ op: 'look', id: w.id, pid: w.pid, look: true, maxWidth: width(maxWidth), labels: labels(board) });
+      return picture(w.id, { window: w.title, ...seen });
     },
     /** Positions are pixels of the picture look returned with the same maxWidth. */
-    async act({ window, actions, maxWidth, look = true } = {}) {
-      const steps = planActions(actions);
+    async act({ window, actions, maxWidth, look = true, board } = {}) {
+      const steps = planActions(actions, board);
+      const drawn = labels(board);
       const w = await target(window);
-      const result = await ask({ op: 'act', id: w.id, steps, look: look !== false, maxWidth: width(maxWidth) });
-      return picture({ window: w.title, ...result });
+      const result = await ask({
+        op: 'act', id: w.id, pid: w.pid, steps, look: look !== false, maxWidth: width(maxWidth), seen: pictured.get(w.id), labels: drawn,
+      });
+      return picture(w.id, { window: w.title, ...result });
     },
+    /** Lets a run finish, so its keys are released, before the helper is ended. */
     async close() {
-      running?.child?.kill();
+      const late = new Promise((resolve) => setTimeout(resolve, MAX_MS + 5000).unref?.());
+      await Promise.race([queue, late]);
+      running?.child?.stdin?.end?.();
+      running?.child?.kill?.();
       running = undefined;
     },
   };
@@ -437,4 +558,4 @@ export function computerContent({ image, mimeType, ...rest }) {
 }
 
 export const ACTION_HELP =
-  'actions: {type: click|move, x, y, button?, count?}, {type: drag, x, y, toX, toY}, {type: key, key: "w" or "ctrl+s", ms: hold time}, {type: down|up, key}, {type: text, text}, {type: look, dx, dy} to turn a game camera, {type: scroll, amount}, {type: wait, ms}, {type: wait_change, x, y, ms}. Positions are pixels of the last picture.';
+  'actions: {type: click|move, x, y, button?, count?}, {type: drag, x, y, toX, toY}, {type: key, key: "w" or "ctrl+s", ms: hold time}, {type: down|up, key}, {type: text, text}, {type: look, dx, dy} to turn a game camera, {type: scroll, amount}, {type: wait, ms}, {type: wait_change, x, y, ms}. Positions are pixels of the last picture; with a board, cell: [col,row] (and toCell) work instead.';

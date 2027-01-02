@@ -15,5 +15,5 @@ await fs.copyFile(source, destination);
 
 // Plain modules the gateway shares, which the compiler does not copy.
 await fs.mkdir(path.join(root, 'dist', 'shared'), { recursive: true });
-for (const name of ['workspace.mjs', 'computer.mjs'])
+for (const name of ['workspace.mjs', 'computer.mjs', 'tactics.mjs', 'tacticus.mjs'])
   await fs.copyFile(path.join(root, 'src', 'shared', name), path.join(root, 'dist', 'shared', name));

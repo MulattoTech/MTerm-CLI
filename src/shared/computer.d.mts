@@ -3,8 +3,8 @@ export class ComputerRefused extends Error {
   code: string;
 }
 export interface Computer {
-  look(input?: { window?: string; maxWidth?: number }): Promise<Record<string, unknown>>;
-  act(input: { window: string; actions: unknown[]; maxWidth?: number; look?: boolean }): Promise<Record<string, unknown>>;
+  look(input?: { window?: string; maxWidth?: number; board?: unknown }): Promise<Record<string, unknown>>;
+  act(input: { window: string; actions: unknown[]; maxWidth?: number; look?: boolean; board?: unknown }): Promise<Record<string, unknown>>;
   close(): Promise<void>;
 }
 export function createComputer(options: { windows: readonly string[] }): Computer;

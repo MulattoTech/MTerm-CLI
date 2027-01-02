@@ -42,6 +42,10 @@ const inventory = {
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
+// Ten quick checks keep short calls responsive; the steady rate keeps a full deadline near 50 checks.
+export function pollIntervalMs(pollCount) {
+  return pollCount <= 10 ? 120 : 500;
+}
 export async function registry(env, action, data = {}) {
   const stub = env.REGISTRY.get(env.REGISTRY.idFromName('mterm-registry-v1'));
   const response = await stub.fetch(
@@ -175,6 +179,7 @@ async function mcp(request, env) {
       registry(env, 'cancel', { token, rpcId: id, expectedRequestId: requestId }).catch(() => {});
     request.signal.addEventListener('abort', cancel, { once: true });
     try {
+      let pollCount = 0;
       while (Date.now() <= queued.deadline + 1000) {
         if (request.signal.aborted) {
           await cancel();
@@ -182,8 +187,8 @@ async function mcp(request, env) {
         }
         const result = await registry(env, 'jobResult', { token, requestId });
         if (!result.pending) return rpc(id, result.result);
-        // Keep the complete deadline below the conservative 50-subrequest budget.
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        pollCount += 1;
+        await new Promise((resolve) => setTimeout(resolve, pollIntervalMs(pollCount)));
       }
       await cancel();
       throw new HttpError(504, 'request_timeout');

@@ -22,6 +22,12 @@ Five optional ABI 1 packs under packs/ (test logs, GitHub status, PR review, cod
 
 PR #298 passed all six post-merge checks; PR #299 merged after six candidate successes at main a5d32486dc1cb18cb077aa42622599332b2ff3cc. The scoped follow-up retains each snapshot's existing staleReasons in the comparison report. Four baseline failures reproduced; all 31 affected compiled taskbook tests pass including four new tests. Source reconstruction, scope validation, conflict detection, partial-observation labels and manual review remain unchanged. No dependency installation, retrieval, execution, production, permission or model API changes. Author review only; hosted qualification pending. See docs/ai/changes/2026-12-11-taskbook-freshness-reasons.json.
 
+# Android MCP preview — 12 December 2026
+
+Local Android-only implementation for the owner's request. Base a5d32486dc1cb18cb077aa42622599332b2ff3cc. See [setup, limits and acceptance](ANDROID.md) and [the change record](ai/changes/2026-12-12-android-control.json). A separate MTechLabs-Access local branch integrates manager and dashboard controls. Satelligence has a separate local adapter. Grants are off by default in the manager. Individual stdio hosts require explicit startup flags. Roll back by omitting the Android startup arguments.
+
+Current evidence covers SDK discovery, simulated ADB frames and gestures, built-in Windows OCR on generated text and a private loopback manager fixture. Live device control, backend isolation, hosted OAuth clients, rollout and production deployment remain unverified. No roadmap credit awarded. Next verify the developer emulator's ABI and one observed foreground screen on a private test build before calibrating gestures.
+
 ---
 
 # Cross-snapshot taskbook reference consistency - December 11, 2026
@@ -120,13 +126,11 @@ Separate GPT-6.2 conversation partial static review of `71befdca5bcaf7a43216eef7
 
 ---
 
-
 # Next generation modernization refinement compatibility — December 10, 2026 UTC
 
 F39 / #277: unavailable requested compiler checks now report an explicit unavailable stage and fixed permission explanation without calling compiler discovery; selected-check write refusal and existing `.ts` applicability unchanged. Two intended baseline failures corrected, seven reporting tests pass. Actual local FileService/continuity suite 151/151 and evidence suite 90/90, total 241 focused passes. Exact locked registry subset Acorn/Zod admitted normally offline under unchanged policy; 73 source/test byte pins verified. Tracked consumer search found no additional clean-field consumers in inspected files; JSON serialization verified, README documents nullable result semantics. Installed/deployed clients, full SDK/package admission, hosted CI and independent review remain unqualified. No runtime tool or authorization expansion. See `docs/ai/changes/2026-12-10-ngm-refine-unavailable-compatibility.json`.
 
 ---
-
 
 # Next generation modernization refinement reporting qualification - December 10, 2026 UTC
 
@@ -134,13 +138,11 @@ F39 / #277: corrected the actual refinement report so omitted/unreached/inapplic
 
 ---
 
-
 # Next generation modernization evidence receipt structural hardening - December 10, 2026 UTC
 
 F20/F39 (related F30/F36/F34): corrected confirmed gaps in the existing offline flat test receipt validator. Require attached complete diagnostic sections, strict line formatting and duration bounds aligned with the verification summary. The corrected baseline reproduces three failures (14/17 pass), then 27/27 receipt/summary cases pass. Both retained summaries (207 and 217 historical test observations) reconstruct exactly; retained failed receipt remains failed. Fresh 118 continuity + 13 root-policy + 90 evidence tests = 221/221 on verified Windows Node24.21.0. No whole-feature acceptance, execution or policy change. GitHub modernization branch workflow query returned zero runs; local focused evidence is not hosted CI. Independent review and full installed-package/deployed qualification remain pending; npm allow-remote=none preserved. See `docs/ai/changes/2026-12-10-ngm-quality-receipt-structure.json`.
 
 ---
-
 
 # Next generation modernization diagnostic verification summary - December 10, 2026 UTC
 
@@ -148,13 +150,11 @@ F30/F36 / #278/#279: added a bounded development-only verification summary from 
 
 ---
 
-
 # Next generation modernization artifact manifest review - December 10, 2026 UTC
 
 F13 / #119: added a bounded development-only manifest consistency checker over exact pinned bytes and caller-supplied entry hash/size observations. Eleven synthetic tests passed; actual owner-private V32 archive re-read with 152/152 data-entry hashes matching and zero missing, unexpected or mismatched entries. No extraction or import authority, signature or provenance claim. Fresh focused tests: 118/118 continuity, 13/13 root-policy, 76/76 capability/quality/artifact (207 total), on verified Windows Node 24.21.0. F32 reused #247; F30/#278 and F36/#279 mapped separately. Existing refine skipped-check reporting remains unresolved: required Acorn 8.19.0 absent and full install blocked EALLOWREMOTE; allow-remote=none preserved. No authorization, production, main, model-cost or package-admission changes. Independent and full package/platform qualification pending. See `docs/ai/changes/2026-12-10-ngm-f13-artifact-manifest-review.json`.
 
 ---
-
 
 # Next generation modernization quality receipt verification - December 10, 2026 UTC
 
@@ -162,13 +162,11 @@ F20/F39 / #275/#277: development-only bounded flat Node TAP v13 consistency vali
 
 ---
 
-
 # Next generation modernization Phase 2 review metadata - December 10, 2026 UTC
 
 F03/F24/F25 / #272/#273/#274: three closely related review-only components in one candidate. F03 root-to-leaf report over explicitly supplied instruction-document metadata only; F24 exact arithmetic with reported measured/estimated/unknown values and stale observations; F25 source-reconstructed snapshot reference comparison, conflicts and partial-coverage labels. No filesystem discovery, provider calls, quota/routing change, automatic context retrieval, permission grant, task execution or restoration. 26 new cases, 118/118 compiled continuity, 13/13 existing root-policy, 52/52 capability evidence tests on verified Windows Node 24.21.0. Full dependency admission, independent review, actual host integration and cross-platform/package qualification remain pending. CLI-107/203/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-phase2-metadata-review.json`.
 
 ---
-
 
 # Next generation modernization scoped discovery and integrated recovery - December 10, 2026 UTC
 
@@ -176,13 +174,11 @@ F01/F02 / #87/#86, related #130/#132/#267: existing workspace metadata store now
 
 ---
 
-
 # Next generation modernization observation consistency review - December 10, 2026 UTC
 
 F27/F29 / #270/#271: added review-only comparison of caller-admitted checkpoint and audit receipt metadata plus bounded supplied evidence bytes. Exact scope, source, contract, operation/session/task IDs and digests; explicit unknown/denied/nonterminal/missing/conflicting observations. Every result requires manual review and accepted=false. Twelve new cases and 72 earlier continuity cases passed (84/84 compiled JS on verified pinned Windows Node 24.21.0). No actual completion, cancellation, cleanup, permission or safe replay claim; caller owns authentication and operation-to-task mapping. No dispatch, process control, restoration or production changes. Independent review, actual acceptance criteria, host admission and full package qualification remain pending. CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f27-f29-observation-review.json`.
 
 ---
-
 
 # Next generation modernization tool-surface register - December 10, 2026 UTC
 
@@ -190,13 +186,11 @@ F40 / #268: added bounded, hash-pinned historical tool-surface observations to t
 
 ---
 
-
 # Next generation modernization review-only taskbook - December 10, 2026 UTC
 
 F22 / #132 (related #138/#267): compact deterministic JSON handoff generated from caller-admitted checkpoint and decision metadata. Bound to owner/project/client/workspace/repository, observed revision and state digest; flags stale observations and requires manual review. Source reconstruction detects a rehashed altered summary when independently admitted source records are supplied. No raw conversation, notes, paths, commands, credentials, permissions, dispatch or restoration. Fifteen new fixtures and 57 previous tests passed (72/72 compiled JS on verified pinned Windows Node 24.21.0). Caller still owns actual tenant/repository/checkpoint-ID admission; matching pins do not establish authenticity or current authorization. File export, MCP/host integration, independent review and full package/platform qualification remain pending. CLI-240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f22-taskbook.json`.
 
 ---
-
 
 # Next generation modernization metadata capacity hardening - December 10, 2026 UTC
 
@@ -204,13 +198,11 @@ F01/F21/F28: added atomic per-scope and per-table record-count limits to existin
 
 ---
 
-
 # Next generation modernization project decision metadata - December 10, 2026 UTC
 
 F23 / #138 and #110: added scoped immutable project-decision metadata and exact source/note/evidence checksum checks on caller-admitted SQLite handles. Observation, model summary and hypothesis remain distinct. No raw note or evidence contents stored; no fetch, interpretation, permission or execution. Thirteen new cases and 35 earlier continuity cases passed (48/48 compiled JavaScript on verified pinned Windows Node 24.21.0). Table-only limits: 128 entries per workspace, 4096 overall; no automatic eviction. Full package install remains blocked by EALLOWREMOTE; npm allow-remote=none confirmed and unchanged. Host admission, source authenticity/redaction, export/delete, full package/platform and independent review remain pending. CLI-128/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f23-project-decisions.json`.
 
 ---
-
 
 # Next generation modernization checkpoint archive - December 10, 2026 UTC
 
@@ -218,20 +210,17 @@ F21 / #267 (related #130/#151): added scoped, bounded immutable SQLite checkpoin
 
 ---
 
-
 # Next generation modernization receipt foundation - December 10, 2026 UTC
 
 F28 / #269 (related #89/#130): added strict retrospective audit receipt metadata and an immutable SQLite fixture store on caller-admitted handles. No live MCP wiring, command or credential payload, permission decisions, automatic replay or execution deduplication. Identical receipt IDs are archival duplicates; conflicting bytes fail without replacement, and multiple observations may refer to one operation. Eleven new cases and 16 previous continuity cases passed (27/27 source and 27/27 compiled JavaScript) on verified pinned Windows Node 24.21.0, with focused type and format checks. Full package installation remains blocked by EALLOWREMOTE; no override. Independent review and actual operation reconciliation remain pending; CLI-200/240/243 stages unchanged. See `docs/ai/changes/2026-12-10-ngm-f28-audit-receipt.json`. Main and production remain untouched.
 
 ---
 
-
 # Next generation modernization continuation - December 10, 2026 UTC
 
 F01 / #87: a strict, immutable workspace metadata schema and caller-admitted SQLite metadata table have been added. The record's opaque identifiers and observed source revision are not permissions, paths or current authority. No production, MCP, process, provider or authorization integration. Ten new tests plus six existing checkpoint tests passed on Node 27 alpha and archive-verified pinned Windows Node 24.21.0. The same 16 focused tests passed against compiled JavaScript with import-only fixture adaptation. Full install is still blocked by the prior EALLOWREMOTE; no admission policy changes. Independent review, host database admission and runtime qualification remain pending. No CLI-266/240/243 stage uplift. See `docs/ai/changes/2026-12-10-ngm-f01-workspace-metadata.json`. Preserve current branches and no-main-merge gate.
 
 ---
-
 
 # Next generation modernization - December 10, 2026 UTC
 
@@ -2290,17 +2279,17 @@ stages and weights remain unchanged.
 
 ## Historical remote release checkpoint — 2026-11-02 01:24 UTC
 
-| Area | Observed result |
-| --- | --- |
-| Source | Validated code `b90432a1bc138d59305692a9f74f110a475d0881` integrates PR #52/#67 source, verified main and all eleven recovered unpublished files. Consult the final report and PR for later documentation/merge commits. |
-| Final deployed smoke | **11/11 PASS** at that code checkpoint, Windows Node 24.21.0 and official MCP SDK 2.3.0. Two real DPAPI agents served independent fixture reads through Cloudflare. Final run ended 2026-11-02 01:24:29 UTC. |
-| Identity and cleanup | Temporary Access service-principal proof exercised S256 PKCE and consent exchange. Temporary service policy, token and Worker binding were deleted; owner-only access remains. All fixture agents/devices/grants were cleaned. Human Google/ChatGPT acceptance remains separate. |
-| Windows RED | The earlier full run passed 143/144 groups and exposed one real canonical-leaf/Windows 8.3 guard defect. It was not waived. |
-| Windows GREEN | Final full workflow **PASS in 55.35 seconds**, including **149/149 tests**, no skips/cancellations, 32,829 ms. Earlier focused qualification passed 33/33 including five native 8.3 cases. |
-| Fix provenance | Canonical-leaf worker fix `28ff573c407a588489abe9545cdaf18a8af7b6b3` is integrated as `bbf1d0e9b75cf153243a4722ad1ab91392445540`; Windows fixture quoting/format is committed as `14971ac`. The Windows-tested bytes match that combination. Codex bounded rename repair is `2cb2f07`. |
-| Package and Codex | **PASS**: archive 55,636 bytes; unpacked payload 216,577 bytes; installed production footprint 14,163,947 bytes. Actual pack/install/link and eight aliases passed. Native Codex 0.160.1 parsed isolated registration and launched two MCP sessions; no user config or model calls. |
-| Hosted CI | All four PR matrix jobs in `41372073094`, fast run `41372073095`, and push matrix `41372068412` **PASS**. Final-document checks and merge status are recorded by the final report/PR. |
-| Enabled staging | Worker version `af4fd06e-c4a3-4545-ad22-31d0ae956215`; artifact SHA-256 `97a0457b78e113c058ae8da3d3a6a54fcd93c2b35d1dd1781316c41001ac10a6`; `MCP_ENABLED=true`, owner-only access. |
+| Area                 | Observed result                                                                                                                                                                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source               | Validated code `b90432a1bc138d59305692a9f74f110a475d0881` integrates PR #52/#67 source, verified main and all eleven recovered unpublished files. Consult the final report and PR for later documentation/merge commits.                                                               |
+| Final deployed smoke | **11/11 PASS** at that code checkpoint, Windows Node 24.21.0 and official MCP SDK 2.3.0. Two real DPAPI agents served independent fixture reads through Cloudflare. Final run ended 2026-11-02 01:24:29 UTC.                                                                           |
+| Identity and cleanup | Temporary Access service-principal proof exercised S256 PKCE and consent exchange. Temporary service policy, token and Worker binding were deleted; owner-only access remains. All fixture agents/devices/grants were cleaned. Human Google/ChatGPT acceptance remains separate.       |
+| Windows RED          | The earlier full run passed 143/144 groups and exposed one real canonical-leaf/Windows 8.3 guard defect. It was not waived.                                                                                                                                                            |
+| Windows GREEN        | Final full workflow **PASS in 55.35 seconds**, including **149/149 tests**, no skips/cancellations, 32,829 ms. Earlier focused qualification passed 33/33 including five native 8.3 cases.                                                                                             |
+| Fix provenance       | Canonical-leaf worker fix `28ff573c407a588489abe9545cdaf18a8af7b6b3` is integrated as `bbf1d0e9b75cf153243a4722ad1ab91392445540`; Windows fixture quoting/format is committed as `14971ac`. The Windows-tested bytes match that combination. Codex bounded rename repair is `2cb2f07`. |
+| Package and Codex    | **PASS**: archive 55,636 bytes; unpacked payload 216,577 bytes; installed production footprint 14,163,947 bytes. Actual pack/install/link and eight aliases passed. Native Codex 0.160.1 parsed isolated registration and launched two MCP sessions; no user config or model calls.    |
+| Hosted CI            | All four PR matrix jobs in `41372073094`, fast run `41372073095`, and push matrix `41372068412` **PASS**. Final-document checks and merge status are recorded by the final report/PR.                                                                                                  |
+| Enabled staging      | Worker version `af4fd06e-c4a3-4545-ad22-31d0ae956215`; artifact SHA-256 `97a0457b78e113c058ae8da3d3a6a54fcd93c2b35d1dd1781316c41001ac10a6`; `MCP_ENABLED=true`, owner-only access.                                                                                                     |
 
 The earlier remote verification clone is
 `C:\Tools\Dev\MTerm-CLI\artifacts\worktrees\remote-mcp-20261102`.
@@ -2389,7 +2378,7 @@ npm run build
 npm run check
 node scripts/verify-package.mjs
 node scripts/verify-managed-codex.mjs
-npm run parity:probe  # explicit network; never updates the target
+npm run parity:probe # explicit network; never updates the target
 
 Known UTF-8 text hashes normalize CRLF/LF; binaries and real content edits stay strict. Do not
 restore the old byte-mismatched review or disable the freshness gate. build:code is for red/green
@@ -2423,6 +2412,7 @@ are additive under artifacts/checkpoints/. Do not delete user files or the archi
 The owner supplied a private `mcp.desktopcommander.app.har` (251 requests, 4 pages). Its sanitized feature audit was already present in PR #67; a second structural review confirmed no additional **observed mandatory** remote feature beyond WEB-001..012. A remote MCP tool invocation was not captured. Do not place the raw HAR, tokens, billing URLs or proprietary frontend bundle in Git.
 
 The current branch adds the root `Install-MTermCLI.ps1` facade:
+
 - `-Mode Plan` (default): harmless setup preview;
 - `-Mode Install -Apply` or `-Mode Repair -Apply`: run the existing pinned build/check and owner-tracked Codex setup;
 - `-Mode Verify`: read-only local readiness JSON (`-FullTests` optionally runs project checks);
@@ -2435,6 +2425,7 @@ At that historical checkpoint, original `C:\Tools\Dev\MTerm-CLI` configuration w
 The user narrowed the replacement requirement to 100% DesktopCommanderMCP parity for Codex. Baseline is 0.2.52 / c774c3b505de990219637ecdc9a830c8772fae9d. Epic #2 indexes DCP-001 through DCP-048 (#3-#50). Work those issues independently; do not close the epic or claim PASS until all 48 are accepted. Claude-only preview UI and the Remote Device/Web relay are outside this Codex parity gate. Use docs/execution/DESKTOP_COMMANDER_100_PASS_PROMPT.md for the next full execution pass.
 
 ## Orchestration preparation (2026-10-21; historical)
+
 The docs/ORCHESTRATION.md and docs/GITHUB_ORCHESTRATION_SETUP.md files define AO project setup, worker ownership, bounded verification and GitHub policy. The primary checkout has unpublished edits and must not be reset. The AO Codex hook pilot remains unverified; do not start automated issue intake or a worker fleet or disturb unrelated MJobs processes. PR #52/#67 source is now integrated on the feature branch, while final main/PR/hosted-gate status must still be verified.
 
 ## 2026-11-02 foundation integration
@@ -2467,11 +2458,9 @@ and final Windows, package, managed Codex and hosted matrix results are recorded
 above. See the foundation-portability change record for historical evidence and
 the final sprint report/PR for delivery status.
 
-
 ## 2026-11-12 — comprehensive reconciliation in progress
 
 See [the current run record](engineering-runs/mterm-comprehensive-reconciliation-2026-11-12.md). Issue #248 integrates #245 on current main with new request-scope, file-bound, cancellation, session-isolation and formatting regressions. Compiler MCP execution and experimental Win32 attachment are inactive; original main process controls remain. No formal requirement acceptance or production deployment is claimed. Continue from the exact next action in that record.
-
 
 ## 2026-11-12 — qualified modernization and local remote-profile foundation
 
@@ -2480,7 +2469,6 @@ PR249 merged at `83a97daed6ef92b69e681b6b68f982f5d4266a51`; all six checks passe
 Issue250 now has a local named gateway-state implementation with explicit environment selection, scoped v2 credentials, profile-owned lifecycle controls and bounded public inventory. See REMOTE_MCP.md and the engineering checkpoint.104 focused tests pass;24 profile cases also run against installed packages. Windows case-alias and legacy-parent regressions were reproduced before repair. Exact-candidate independent review and full hosted qualification are still required at this source checkpoint. Full registry/provider/UI/two-computer acceptance remains open under250–253/62/65.
 
 Resume from the exact GitHub branch/head and current checks. Do not restart production, remove the working wrapper, or retry the232 token-create experiment without new evidence.
-
 
 ## 2026-11-12 — mission capability register and checked reports
 
@@ -2491,7 +2479,6 @@ PR256 successor d412b774 has independent source/delta approval and104 focused so
 ### Capability register packaging fixture correction — 2026-11-12
 
 Exact candidate `d61d280` received independent source approval but failed five hosted source-test jobs because the offline prepack fixture omitted the new `capabilities:check` leaf. Native Linux isolation passed; that does not qualify the failed platforms. The narrow follow-up adds that leaf, exercises its failure before compilation/packing, and requires every tested failed gate to execute. Local RED: 5 failures/7 tests; GREEN: 32/32 focused tests. Root build/check/prepack commands and capability acceptance rules are unchanged. Fresh exact candidate and actual main gates remain required; no progress or acceptance credit was added.
-
 
 ### Accounting local and independent validation checkpoint
 

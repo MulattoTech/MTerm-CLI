@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-recovery-consent",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "ca40d53d4dab374d89e9f34d3c043c9454e6a042",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-recovery-consent.ts",
+    "tests/conversation-retention-recovery-consent.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-recovery-consent.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-recovery-consent.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Model preview, selection, explicit consent, revocation and reset as pure local transitions.",
+    "Invalidate selection/consent upon every new preview or selection change, binding consent to exact SHA-256 and ordered IDs.",
+    "Generate only request parameters after copy-ready; no clipboard/browser/file/network effects."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-recovery-consent.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Isolated consent-state model does not provide a live user-facing recovery workflow."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No live capture activation or OS-authenticated consent."
+    }
+  ],
+  "limitations": [
+    "Pure events are not independent proof of owner interaction.",
+    "Copy-ready request is not single-use; UI adapter must enforce single-action semantics if needed.",
+    "No actual browser, clipboard, or production integration."
+  ]
+}

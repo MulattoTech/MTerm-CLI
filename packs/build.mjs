@@ -31,7 +31,7 @@ const SHARED = {
   'test-logs': ['pack.mjs', 'logs.mjs', 'parse.mjs'],
   github: ['pack.mjs', 'github.mjs'],
   'pr-review': ['pack.mjs', 'github.mjs', 'logs.mjs', 'parse.mjs'],
-  code: ['pack.mjs'],
+  code: ['pack.mjs', 'git-lock.mjs'],
   orca: ['pack.mjs'],
 };
 /** Which packs an agent needs for its job. Fewer tools cost less context on every turn. */

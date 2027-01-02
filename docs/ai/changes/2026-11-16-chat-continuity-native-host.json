@@ -1,0 +1,61 @@
+{
+  "change_id": "2026-11-16-chat-continuity-native-host",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T14:00:00.000Z",
+  "base_sha": "68dd860192c2c09ec85de52a98a5c0e0f71588c4",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-native-host.ts",
+    "tests/conversation-retention-native-host.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-native-host.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-native-host.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Implement in-memory NativeHostSession over framed bytes; no executable or stdio process yet.",
+    "Require hello -> challenge -> valid proof -> paired, and separate trusted host enableRecording before any record writes.",
+    "Consume invalid pairing proofs by closing session; corrupt frames close session; restart defaults to unpaired/disabled.",
+    "Bind record origin label only at host session layer but make no claim of true browser identity without registered native host."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-native-host.test.mjs before implementation",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-native-host.test.mjs tests/conversation-retention-native-protocol.test.mjs tests/conversation-retention-handoff.test.mjs tests/conversation-retention-pipe.test.mjs tests/conversation-retention-gate.test.mjs tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 49/49 synthetic tests."
+    },
+    {
+      "command": "npm run format:check",
+      "result": "PASS."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No deployed or verified chat recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Native host is source-only state machine, not executable/released capture integration."
+    }
+  ],
+  "limitations": [
+    "No installed extension, executable, stdio entrypoint, browser identity attestation or native registration.",
+    "Host enableRecording is an in-process trusted method; no UI/OS-local authorization workflow yet.",
+    "Full repository test suite remains unverified."
+  ]
+}

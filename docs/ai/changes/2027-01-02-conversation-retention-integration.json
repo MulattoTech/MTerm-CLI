@@ -1,0 +1,57 @@
+{
+  "change_id": "2027-01-02-conversation-retention-integration",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T06:07:47Z",
+  "base_sha": "e8782536e4285756b1619e31a9d64fd4d009b05a",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-conversation-retention-integration.json",
+    "docs/roadmap/review.json",
+    "docs/HANDOFF.md",
+    "docs/SECURITY.md",
+    "src/conversation-retention-recorder.ts",
+    "src/conversation-retention-secret.ts",
+    "src/conversation-retention-acl-admission.ts",
+    "src/conversation-retention-owner-command.ts",
+    "tests/conversation-retention-unwired.test.mjs"
+  ],
+  "decisions": [
+    "Owner asked for the saved source-only conversation retention work to be brought into main.",
+    "It stays unwired and a test enforces that.",
+    "The later polling and argument-summary commit was reverted.",
+    "Journal links are rejected and system helpers run by absolute path. Remaining review findings are listed in docs/SECURITY.md."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention*.test.mjs",
+      "result": "Windows local: 270 of 274 passed; 4 failures from this shell and the Node file name."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "Open consent and privacy findings; do not wire.",
+    "Not proven against a live browser or installed host."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

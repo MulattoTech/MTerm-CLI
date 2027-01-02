@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-live-readiness",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "e5abc8d4d1f3f170dc59da379e6bdc7c34ccc13a",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-live-readiness.ts",
+    "tests/conversation-retention-live-readiness.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-live-readiness.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-live-readiness.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "List seven independent live-capture assurance categories in a deterministic, redacted diagnostics report.",
+    "Treat supplied evidence as missing/review-only, never as attested authorization.",
+    "Hard-code no live activation, no permission mutation and no recorder start independent of claimed evidence."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-live-readiness.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "A diagnostic readiness inventory cannot demonstrate real interrupted-chat recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No trusted browser/native caller attestation or capture activation."
+    }
+  ],
+  "limitations": [
+    "No OS authenticated evidence verifier or genuine user consent UI.",
+    "No production enablement, ACL mutation, capture, or browser interaction.",
+    "Self-asserted evidence is review-only regardless of completeness."
+  ]
+}

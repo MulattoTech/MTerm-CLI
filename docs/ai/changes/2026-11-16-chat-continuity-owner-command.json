@@ -1,0 +1,51 @@
+{
+  "change_id": "2026-11-16-chat-continuity-owner-command",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T17:00:00.000Z",
+  "base_sha": "bb92e034158c0ebad5147ffec3b01fec5cb2c42a",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-owner-command.ts",
+    "bin/chat-continuity-status.js",
+    "tests/conversation-retention-owner-command.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-owner-command.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-owner-command.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Local source-only CLI fixes root to H:\\MTechLabs\\ChatContinuity and expected SID path to config\\owner.sid; refuses path overrides and all operations except status.",
+    "Read Windows account SID from whoami.exe via bounded non-shell invocation, compare against owner-pinned SID before file status access.",
+    "On denial emit exactly one generic sanitized JSON response to stdout with no paths, tokens, PIDs, SID or stderr details.",
+    "Do not create the owner SID file or install the CLI; source-only until separate owner-controlled provisioning."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-owner-command.test.mjs",
+      "result": "PASS 3/3 Windows subprocess tests."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No browser recording or restore."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Uninstalled source-only command entry."
+    }
+  ],
+  "limitations": [
+    "Same-Windows-user remote code can execute the CLI; a SID check does not prove a local interactive human or reject remote-origin processes.",
+    "Pinned owner SID file must be provisioned and protected by owner-only ACL in a separate approved step.",
+    "Production root/path is hardcoded; no environment override supported.",
+    "No live capture or deployment."
+  ]
+}

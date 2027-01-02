@@ -1,0 +1,58 @@
+{
+  "change_id": "2026-11-16-chat-continuity-lock",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T11:35:00.000Z",
+  "base_sha": "f5df3dac6f44616720dba013c45e647b1c5a8a74",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-store.ts",
+    "tests/conversation-retention-store.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-lock.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-lock.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use exclusive O_EXCL lockfile per conversation across Node processes, not a process-local mutex.",
+    "Never automatically steal an abandoned lock; require manual ownership verification and recovery procedure.",
+    "All append and replay/torn-tail repair operations must hold the same lock; verify token before lock removal.",
+    "Preserve production connections, original dirty checkout and private local-only archives."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-store.test.mjs prior to locking",
+      "result": "RED: two new race/lock tests failed (revision mismatch and missing lock rejection)."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    },
+    {
+      "command": "node --test tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 20/20 synthetic tests including two separate Node processes."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No real process recovery acceptance demonstrated."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No actual ChatGPT capture and durable verified progress checkpoint yet."
+    }
+  ],
+  "limitations": [
+    "Lock wait is bounded to 750ms; outstanding or abandoned locks require human-reviewed recovery.",
+    "Crash during initial lockfile write may leave a truncated lock; fail closed as EEXIST.",
+    "No browser capture, installed skill, real transcripts, network service, cloud storage or plugin publication.",
+    "Prior full npm run check did not produce an exit summary; baseline not yet reconciled."
+  ]
+}

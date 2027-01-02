@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-browser-adapter",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T18:00:00.000Z",
+  "base_sha": "34c503fa3f0d975d5e515c219754ad459bf73389",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-browser-adapter.ts",
+    "tests/conversation-retention-browser-adapter.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-browser-adapter.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-browser-adapter.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "OptInBrowserObserver stays disabled by default and invokes supplied snapshot reader only after explicit enable and per-conversation allow.",
+    "All DOM fixtures are synthetic; visible article nodes must have source stable IDs, user/assistant role and text/status; hidden articles and form inputs are excluded.",
+    "Snapshot revision history is in memory only; duplicate polling is idempotent and disable or per-conversation exclusion forgets associated records.",
+    "Epoch fencing cancels reads when disable or opt-out happens during callback; no write to storage or network."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-browser-adapter.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "Synthetic adapter only; no live recovery acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "No extension or production recording."
+    }
+  ],
+  "limitations": [
+    "Actual ChatGPT Web DOM selectors/stable IDs and viewport visibility have not been verified.",
+    "No installed extension, real conversation capture, background persistence, native host registration or cloud backup.",
+    "In-memory observer record buffering is not durable and is cleared on disable."
+  ]
+}

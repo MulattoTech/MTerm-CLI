@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GitRefused, gitEnvironment, lockedGit, network, refuseNetworkIncludes } from './packs/git-lock.mjs';
 
 const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'packs');
 export const FINDER = 'mterm_find_tool';
@@ -90,63 +91,6 @@ const within = (parent, child) => {
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 };
 
-// A checkout can name programs for git to run. These settings, passed in the environment, reach every git that
-// the gateway or a worker starts, submodules included, and outrank what the checkout says.
-const LOCKED = [
-  ['safe.bareRepository', 'explicit'], // A committed folder that looks like a repository is not one.
-  ['core.fsmonitor', 'false'],
-  ['core.hooksPath', '/dev/null'],
-  ['diff.autoRefreshIndex', 'false'], // A lookup does not write the index.
-  ['diff.ignoreSubmodules', 'all'], // Nor does it start git inside submodules, which have settings of their own.
-  ['protocol.allow', 'never'],
-  ['core.unsetenvvars', ''], // Git for Windows would otherwise drop these settings for the programs it starts.
-];
-function gitEnvironment(filters = []) {
-  const env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1' };
-  const settings = [...LOCKED, ...filters.flatMap(name => [
-    [`filter.${name}.clean`, ''], [`filter.${name}.smudge`, ''], [`filter.${name}.process`, ''], [`filter.${name}.required`, 'false'],
-  ])];
-  settings.forEach(([key, value], index) => { env['GIT_CONFIG_KEY_' + index] = key; env['GIT_CONFIG_VALUE_' + index] = value; });
-  env.GIT_CONFIG_COUNT = String(settings.length);
-  return env;
-}
-
-// The answer is decoded once and strictly: a name read wrongly would be overridden wrongly.
-const git = (args) => new Promise((resolve, reject) => {
-  execFile('git', args, { timeout: 10000, windowsHide: true, encoding: 'buffer', env: gitEnvironment() }, (error, stdout) => {
-    if (error) return reject(error);
-    try { resolve(new TextDecoder('utf-8', { fatal: true }).decode(stdout)); }
-    catch { reject(refusedSettings()); }
-  });
-});
-const refusedSettings = () => new Refused('This checkout has git settings the packs will not work with.');
-const network = folder => /^[\\/]{2}/.test(folder);
-
-// Any git command opens an included file, and opening a network path offers the user's sign-in to that host. So the
-// checkout's own settings are read alone first, without following anything.
-async function refuseNetworkIncludes(folder) {
-  let at = folder, pointer = null;
-  while (!await fs.stat(path.join(at, '.git')).catch(() => null)) {
-    if (path.dirname(at) === at) return;
-    at = path.dirname(at);
-  }
-  let directory = path.join(at, '.git');
-  pointer = await fs.readFile(directory, 'utf8').catch(() => null);
-  if (pointer !== null) directory = path.resolve(at, pointer.replace(/^gitdir:\s*/, '').trim());
-  if (network(directory)) throw refusedSettings();
-  const common = await fs.readFile(path.join(directory, 'commondir'), 'utf8').catch(() => null);
-  const shared = common === null ? directory : path.resolve(directory, common.trim());
-  if (network(shared)) throw refusedSettings();
-  for (const file of [path.join(shared, 'config'), path.join(directory, 'config.worktree')]) {
-    if (!await fs.stat(file).catch(() => null)) continue;
-    const entries = (await git(['config', '--file', file, '--no-includes', '-z', '--list'])).split('\0');
-    for (const entry of entries) {
-      const [key, ...value] = entry.split('\n');
-      if (/^include(if)?\..*path$/i.test(key) && network(value.join('\n'))) throw refusedSettings();
-    }
-  }
-}
-
 /**
  * The folder and the whole checkout around it must be inside a listed folder. A path is compared as text before
  * anything opens it: opening a network path offers the user's sign-in to that host and can stall the gateway.
@@ -164,20 +108,10 @@ async function checkDirectory(roots, dir) {
   const real = await realInside(dir);
   await refuseNetworkIncludes(real);
   let top;
-  try { top = (await git(['-C', real, 'rev-parse', '--show-toplevel'])).trim(); }
-  catch (error) { throw error instanceof Refused ? error : new Refused('dir is not inside a git checkout.'); }
-  const checkout = await realInside(path.resolve(top));
-  // Reading the settings starts nothing. A filter is a program git runs on a file's content, so each is blanked.
-  const fields = (await git(['-C', checkout, 'config', '--show-scope', '--name-only', '-z', '--list'])).split('\0');
-  const keys = [];
-  for (let index = 0; index + 1 < fields.length; index += 2) {
-    const scope = fields[index], key = fields[index + 1];
-    // A hook named in the checkout's settings cannot be switched off like a hook file.
-    if (scope !== 'system' && scope !== 'global' && scope !== 'command' && key.startsWith('hook.')) throw refusedSettings();
-    if (key.startsWith('filter.')) keys.push(key);
-  }
-  const filters = [...new Set(keys.map(key => key.slice('filter.'.length, key.lastIndexOf('.'))))];
-  return { dir: real, filters };
+  try { top = (await lockedGit(['-C', real, 'rev-parse', '--show-toplevel'])).trim(); }
+  catch (error) { throw error instanceof GitRefused ? error : new Refused('dir is not inside a git checkout.'); }
+  await realInside(path.resolve(top));
+  return real;
 }
 
 function checkRepository(repos, repo) {
@@ -258,15 +192,12 @@ function runWorker(worker, request, { nodePath, timeoutMs, env }) {
 
 async function runPack(config, pack, args, { run, timeoutMs }) {
   checkArguments(pack.inputSchema, args);
-  let filters = [], passed = args;
-  if (pack.needs === 'roots') {
-    const checked = await checkDirectory(config.packs.roots, args.dir);
-    filters = checked.filters;
-    passed = { ...args, dir: checked.dir };
-  } else checkRepository(config.packs.repos, args.repo);
+  let passed = args;
+  if (pack.needs === 'roots') passed = { ...args, dir: await checkDirectory(config.packs.roots, args.dir) };
+  else checkRepository(config.packs.repos, args.repo);
   const text = await run(pack.id + '-worker.mjs',
     { protocol: 'mterm-pack-stdio/1', id: randomUUID(), pack: pack.id, version: manifest(pack.id).version, tool: pack.toolName, arguments: passed },
-    { nodePath: config.nodePath, timeoutMs: timeoutMs ?? pack.timeoutMs, env: gitEnvironment(filters) });
+    { nodePath: config.nodePath, timeoutMs: timeoutMs ?? pack.timeoutMs, env: gitEnvironment() });
   return answer(text, text.startsWith('ERROR: '));
 }
 
@@ -304,6 +235,6 @@ export async function executePackTool(config, name, args = {}, { run = runWorker
     if (!q.trim()) throw new Refused('Give q (the job in words), or tool and args.');
     return answer(find(have, q));
   } catch (error) {
-    return answer(error instanceof Refused ? error.message : 'The pack tool failed.', true);
+    return answer(error instanceof Refused || error instanceof GitRefused ? error.message : 'The pack tool failed.', true);
   }
 }

@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-nt-relative-open",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "7dce73b4e8d30a322826789a54cbdba2753ccecd",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-nt-relative-open.ps1",
+    "tests/conversation-retention-nt-relative-open.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-nt-relative-open.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-nt-relative-open.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Build a standalone, non-mutating NtCreateFile RootDirectory relative-open feasibility diagnostic, not product integration.",
+    "Validate a single relative child component and hold parent handle during native relative open.",
+    "Return redacted identity only, retain unconditionally false mutation authorization."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-nt-relative-open.test.mjs",
+      "result": "PASS 3/3."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Native read-only experiment does not enable recording."
+    }
+  ],
+  "limitations": [
+    "ABI and race safety not independently reviewed.",
+    "Parent ancestor and leaf reparse observations remain pathname-based.",
+    "No ACL or production integration."
+  ]
+}

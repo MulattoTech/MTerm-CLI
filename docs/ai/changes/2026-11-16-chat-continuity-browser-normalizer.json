@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-browser-normalizer",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T17:20:00.000Z",
+  "base_sha": "9a396dfec1765d3f8b11264092065f115d231595",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-browser-normalizer.ts",
+    "tests/conversation-retention-browser-normalizer.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-browser-normalizer.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-browser-normalizer.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Normalize explicitly visible synthetic text snapshots only; strictly reject extra fields, DOM HTML, hidden elements, cookies, or form inputs.",
+    "Reuse existing canonical envelope and immutable observation validators; preserve chronological order and streaming/final states.",
+    "Require stable source message IDs; coalesce exact duplicates but reject conflicting identity.",
+    "Do not harvest attachment payloads or interact with a real ChatGPT tab in this slice."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-browser-normalizer.test.mjs",
+      "result": "PASS 5/5."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live capture/recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Normalizer source-only."
+    }
+  ],
+  "limitations": [
+    "Actual ChatGPT DOM selectors and stable message ID extraction are not yet verified against live UI.",
+    "An extension must independently prove visibility and permission before constructing snapshots.",
+    "No installed browser extension, background service, personal transcript capture, plugin release or cloud backup."
+  ]
+}

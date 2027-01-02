@@ -782,6 +782,8 @@ sequential thinking, screen image) that no command or MCP tool list loads. Befor
 - Desktop, clipboard and screen capture each need their own explicit opt-in, never reachable remotely.
 - The screenshot output path is not confined to the configured roots.
 - The git module has not been given main's protection against hooks and repository configuration.
+- The browser module was left out: it needs the Playwright package.
+
 - The browser module is covered separately below.
 
 ## Opt-in browser tools - 2027-01-02

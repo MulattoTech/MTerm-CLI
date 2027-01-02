@@ -1,0 +1,50 @@
+{
+  "change_id": "2026-11-16-chat-continuity-directory-identity",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "25ffd2b77877fb86d1ab979087d1cbfc1e9d133a",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-directory-identity.ts",
+    "tests/conversation-retention-directory-identity.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-directory-identity.json",
+    "docs/validation/2026-11-16-chat-continuity-directory-identity.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Source-only read-only Windows lstat bigint dev/inode sample yields SHA-256 opaque fingerprint.",
+    "Only ordinary directories with positive dev/ino can be observed; missing, symlink or non-Windows returns unavailable.",
+    "Comparison detects changed samples and refuses malformed inputs.",
+    "Fingerprints are diagnostic only and never set targetIdentityPinned or pathIntegrityVerified true.",
+    "No handle-anchored or permission-changing implementation."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-directory-identity.test.mjs",
+      "result": "PASS 4/4."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only identity observation."
+    }
+  ],
+  "limitations": [
+    "dev/ino snapshot is not a Windows native handle-pinned file ID proof; OS metadata may be reused and pathname races remain.",
+    "Hash is unsalted diagnostic metadata, not a security signature.",
+    "No ACL mutation, owner privilege grant or browser capture."
+  ]
+}

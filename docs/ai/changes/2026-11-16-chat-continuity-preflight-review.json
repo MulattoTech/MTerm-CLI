@@ -1,0 +1,49 @@
+{
+  "change_id": "2026-11-16-chat-continuity-preflight-review",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:58.000Z",
+  "base_sha": "c61d2e31b1ff489352baf72b30c11c8582f763ac",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-preflight-review.ts",
+    "tests/conversation-retention-preflight-review.test.mjs",
+    "docs/ai/changes/2026-11-16-chat-continuity-preflight-review.json",
+    "docs/validation/2026-11-16-chat-continuity-preflight-review.md",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Actual read-only provisioning evidence is canonicalized and checksum-compared before review.",
+    "Only ACL preflight acceptance may be reflected true; six unproven native safeguards are explicitly false.",
+    "Review contract remains non-executable and always denies apply authorization.",
+    "No ACL mutation, real owner authorization or production recording integration."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-preflight-review.test.mjs",
+      "result": "PASS 4/4 after assertion wording correction."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Source-only read-only preflight."
+    }
+  ],
+  "limitations": [
+    "Preflight review does not establish process provenance, handle-anchored identity, rollback or exclusive lease.",
+    "Evidence digest is unsigned and not an attestation.",
+    "No browser capture, personal transcript persistence or cloud sync."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "change_id": "2026-11-16-chat-continuity-win32-file-id",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T23:59:59.000Z",
+  "base_sha": "7ac6bd790eeb23007a81094fdde9834a9ee5b66d",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "scripts/conversation-retention-native-file-id-probe.ps1",
+    "tests/conversation-retention-win32-file-id.test.mjs",
+    "docs/validation/2026-11-16-chat-continuity-win32-file-id.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-win32-file-id.json",
+    "docs/HANDOFF.md",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use isolated PowerShell Add-Type Win32 interop only for a non-mutating FILE_ID_INFO capability diagnostic.",
+    "Diagnostic fingerprint combines native volume serial and 128-bit file identifier under SHA-256; no raw identifiers in output.",
+    "All outcomes explicitly deny mutation authority and nothing is wired into production."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/conversation-retention-win32-file-id.test.mjs",
+      "result": "PASS 3/3."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live recovery."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Native diagnostic alone does not enable capture or safe provisioning."
+    }
+  ],
+  "limitations": [
+    "Interop not independently security reviewed or product integrated.",
+    "Parent reparse and pre-open pathname race remain.",
+    "No ACL changes or recording activation."
+  ]
+}

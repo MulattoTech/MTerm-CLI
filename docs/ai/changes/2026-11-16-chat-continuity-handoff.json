@@ -1,0 +1,65 @@
+{
+  "change_id": "2026-11-16-chat-continuity-handoff",
+  "provider": "OpenAI",
+  "model": "GPT-6 (ChatGPT Web; exact variant not exposed)",
+  "updated_at": "2026-11-16T13:20:00.000Z",
+  "base_sha": "90645aac718c807b3c37e27f3c089bef4092d57a",
+  "issues": [],
+  "requirements": [
+    "CLI-012",
+    "CLI-242"
+  ],
+  "files": [
+    "src/conversation-retention-handoff.ts",
+    "tests/conversation-retention-handoff.test.mjs",
+    "docs/HANDOFF.md",
+    "docs/validation/2026-11-16-chat-continuity-handoff.md",
+    "docs/ai/changes/2026-11-16-chat-continuity-handoff.json",
+    "docs/roadmap/review.json"
+  ],
+  "decisions": [
+    "Use Chromium/Brave Native Messaging origin pinning as the proposed trusted extension-to-host handoff; do not trust origin strings in raw pipe messages.",
+    "Generate source-only manifests with exact 32-character extension ID and local .exe path; no registry modifications or browser extension installation.",
+    "Constrain extension page permissions to chatgpt.com, nativeMessaging and storage; no cookies or all-urls requests.",
+    "Keep existing named-pipe adapter disabled/uninstalled until OS ACL and signed host identity gates are reviewed."
+  ],
+  "tests": [
+    {
+      "command": "node --test --test-concurrency=1 tests/codex-budget-registration.test.mjs tests/conversation-retention-pipe.test.mjs",
+      "result": "PASS: 15/15 controlled Windows tests (previous broad-suite EPERM not reproduced)."
+    },
+    {
+      "command": "node --test tests/conversation-retention-handoff.test.mjs before module",
+      "result": "RED: ERR_MODULE_NOT_FOUND."
+    },
+    {
+      "command": "node --test tests/conversation-retention-handoff.test.mjs tests/conversation-retention-pipe.test.mjs tests/conversation-retention-gate.test.mjs tests/conversation-retention-recorder.test.mjs tests/conversation-retention-store.test.mjs tests/conversation-retention.test.mjs",
+      "result": "PASS: 41/41 focused tests."
+    },
+    {
+      "command": "npm run format:check",
+      "result": "PASS."
+    },
+    {
+      "command": "npm run build:code",
+      "result": "PASS."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-012",
+      "stage_change": false,
+      "reason": "No live capture or recovery acceptance."
+    },
+    {
+      "id": "CLI-242",
+      "stage_change": false,
+      "reason": "Manifest builders are source-only and not deployed/accepted."
+    }
+  ],
+  "limitations": [
+    "Native Messaging scripts and executable do not exist yet; builders generate contracts, not an installable extension.",
+    "Native host registration and Windows named-pipe ACLs are not installed or proven. No live ChatGPT content captured.",
+    "Previous broad check never finished; controlled 15/15 does not establish full-suite qualification."
+  ]
+}

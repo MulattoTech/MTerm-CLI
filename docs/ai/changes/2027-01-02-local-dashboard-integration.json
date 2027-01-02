@@ -1,0 +1,82 @@
+{
+  "change_id": "2027-01-02-local-dashboard-integration",
+  "provider": "Anthropic",
+  "model": "claude-sonnet-5-6",
+  "provenance": "Self-reported.",
+  "updated_at": "2027-01-02T06:07:54Z",
+  "base_sha": "e8782536e4285756b1619e31a9d64fd4d009b05a",
+  "issues": [],
+  "requirements": [
+    "CLI-264",
+    "CLI-265",
+    "CLI-286",
+    "CLI-289",
+    "CLI-290",
+    "CLI-291",
+    "CLI-300"
+  ],
+  "files": [
+    "docs/ai/changes/2027-01-02-local-dashboard-integration.json",
+    "docs/roadmap/review.json",
+    "docs/HANDOFF.md",
+    "docs/SECURITY.md",
+    "src/cli.ts",
+    "src/mcp.ts"
+  ],
+  "decisions": [
+    "Owner asked for the saved opt-in local dashboard to be brought into main.",
+    "It stays off unless --fleet-dir is given; the dashboard binds to 127.0.0.1 and is read-only.",
+    "Tool results flagged as errors count as failures."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/fleet*.test.mjs tests/local-parity-*.test.mjs tests/pack-router.test.mjs",
+      "result": "Windows local: 28 of 28 passed."
+    },
+    {
+      "command": "hosted checks",
+      "result": "NOT_RUN at the time of this record."
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-264",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-286",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-289",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-290",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-291",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    },
+    {
+      "id": "CLI-300",
+      "stage_change": false,
+      "reason": "Source integration only; no acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The dashboard was not viewed in a browser."
+  ],
+  "next_unverified_action": "Hosted checks and review."
+}

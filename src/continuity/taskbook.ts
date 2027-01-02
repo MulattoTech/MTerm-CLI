@@ -350,7 +350,9 @@ export function compareTaskbookSnapshots(
     coverage: 'partial_observations_only' as const,
     manualReviewRequired: true as const,
     beforeFreshness: before.freshness,
+    beforeStaleReasons: before.staleReasons,
     afterFreshness: after.freshness,
+    afterStaleReasons: after.staleReasons,
     sourceRevisionChanged: a.sourceRevision !== b.sourceRevision,
     stateDigestChanged: a.stateSha256 !== b.stateSha256,
     tasks: compareRows(

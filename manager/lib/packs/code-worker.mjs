@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Code lookup on top of git grep. No index and no cache: answers always match the working tree.
-// Copied from MTerm-CLI 5f1998d packs/src/code/worker.mjs. One addition for the web: readable() below.
+// The gateway ships a generated copy of this file: after a change, run node packs/sync-gateway.mjs.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { serve, run, Budget, PackError, cut } from './pack.mjs';

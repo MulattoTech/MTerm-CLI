@@ -239,3 +239,9 @@ Codex workers that Orca started for one private repository, building and reviewi
 - The job text in B and C gave the whole call with its arguments filled in, such as `text((await tools.mcp__mterm__mterm_pack_pr_review__bundle({repo:"OWNER/NAME",pr:N})).content[0].text)`, and said to start with it "as it stands, no lookup needed".
 - B and C also said: "When a command is still running, wait in long steps: set yield_time_ms to 30000 or more on exec_command, write_stdin and wait. Never check every second." Waits on a running command were 92 of 813 tool calls in A (13 of 2 seconds or less), 23 of 705 in B (9) and 17 of 344 in C (1). The input of the model calls that followed a wait was 11.9%, 4.4% and 8.8% of all input. C is small and had one long test run.
 - No token saving is claimed for the packs from these runs: nothing here ran the same jobs without them.
+
+## One source for the CLI and the gateway
+
+`packs/src` is the only pack source. `manager/lib/packs` is a generated copy, because the gateway is deployed as the `manager` folder alone: after a change, run `node packs/sync-gateway.mjs`; a test fails when the two differ.
+
+The packs in both places now read only files that git lists (not ignored files, nothing under `.git`), refuse files over 32 MB, leave out linked issues and pull requests of other repositories, and ignore submodules in `code_impact`. The limits on folders and repositories, and the locked git settings, are still applied by the gateway alone: the CLI host does not have them.

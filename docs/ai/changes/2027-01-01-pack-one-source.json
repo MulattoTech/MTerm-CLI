@@ -1,0 +1,62 @@
+{
+  "change_id": "2027-01-01-pack-one-source",
+  "provider": "Anthropic",
+  "model": "unknown",
+  "provenance": "Self-reported author; original MIT source.",
+  "updated_at": "2027-01-02T05:14:57Z",
+  "base_sha": "77978d8a",
+  "issues": [],
+  "requirements": ["CLI-265", "CLI-276", "CLI-287"],
+  "files": [
+    "docs/ORCA_TOOL_PACKS.md",
+    "docs/ai/changes/2027-01-01-pack-one-source.json",
+    "docs/roadmap/review.json",
+    "manager/lib/packs/code-worker.mjs",
+    "packs/src/code/worker.mjs",
+    "packs/src/github/worker.mjs",
+    "packs/src/pr-review/worker.mjs",
+    "packs/src/shared/github.mjs",
+    "packs/sync-gateway.mjs",
+    "tests/pack-one-source.test.mjs"
+  ],
+  "decisions": [
+    "packs/src is the only source; manager/lib/packs is generated from it and checked by a test, so gateway deployment does not change.",
+    "The gateway hardening inside the pack workers now applies to the CLI packs too.",
+    "Gateway-host protections (allowed roots and repositories, locked git environment) are not moved into the CLI host."
+  ],
+  "tests": [
+    {
+      "command": "node --test tests/pack*.test.mjs tests/orca-tool-packs.test.mjs tests/tool-packs.test.mjs tests/bench-runs.test.mjs",
+      "result": "Windows, Node 24.21.0: 146 pass, 1 skipped, 2 fail for this PC (an installed Orca; no npm beside this Node). The new tests failed before the change."
+    },
+    {
+      "command": "node --test manager/test/packs.test.mjs",
+      "result": "15 pass"
+    }
+  ],
+  "roadmap_updates": [
+    {
+      "id": "CLI-265",
+      "stage_change": false,
+      "reason": "Consolidates existing pack code; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-276",
+      "stage_change": false,
+      "reason": "Consolidates existing pack code; no broader acceptance uplift."
+    },
+    {
+      "id": "CLI-287",
+      "stage_change": false,
+      "reason": "Consolidates existing pack code; no broader acceptance uplift."
+    }
+  ],
+  "limitations": [
+    "The CLI code pack runs git without the gateway lock-down of filters, hooks and network includes.",
+    "No model run with the changed packs."
+  ],
+  "independent_review": {
+    "result": "NOT_RUN"
+  },
+  "next_unverified_action": "Move the git lock-down somewhere both hosts use it."
+}
